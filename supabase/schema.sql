@@ -186,3 +186,6 @@ create policy rec_select on storage.objects for select to authenticated
 drop policy if exists rec_delete_teacher on storage.objects;
 create policy rec_delete_teacher on storage.objects for delete to authenticated
   using (bucket_id = 'recordings' and public.teacher_owns_student((storage.foldername(name))[1]));
+
+-- Mã mời giáo viên: đổi bằng lệnh
+-- update public.app_settings set value = 'MA-MOI' where key = 'teacher_invite';

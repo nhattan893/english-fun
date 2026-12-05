@@ -39,13 +39,13 @@ function renderTeacherLogin() {
     h('button', { class: 'big', onclick: async () => {
       msg.textContent = '';
       try { await backend.teacherSignup(email.value.trim(), pw.value, name.value.trim(), invite.value.trim()); renderTeacher(); }
-      catch (e) { msg.textContent = e.message === 'confirm_email' ? 'Hãy mở email để xác nhận tài khoản, rồi quay lại bấm Đăng ký lần nữa.' : /bad_invite/.test(e.message) ? 'Mã mời không đúng.' : e.message; }
+      catch (e) { msg.textContent = e.message === 'confirm_email' ? 'Đã gửi email xác nhận. Hãy bấm đường link trong email (trong vài phút), rồi quay lại điền như trên và bấm "Tạo tài khoản giáo viên" lần nữa.' : /bad_invite/.test(e.message) ? 'Mã mời không đúng.' : e.message; }
     } }, 'Tạo tài khoản giáo viên'));
   mount(bar(), h('main', { class: 'form-page' }, h('h2', {}, 'Đăng nhập giáo viên'), email, pw,
     h('button', { class: 'big primary', onclick: async () => {
       msg.textContent = '';
       try { await backend.teacherLogin(email.value.trim(), pw.value); renderTeacher(); }
-      catch (e) { msg.textContent = e.message === 'not_teacher' ? 'Tài khoản này chưa là giáo viên. Hãy dùng phần "Tài khoản mới" bên dưới.' : /Invalid login/i.test(e.message) ? 'Sai email hoặc mật khẩu.' : e.message; }
+      catch (e) { msg.textContent = e.message === 'not_teacher' ? 'Tài khoản này chưa là giáo viên. Hãy dùng phần "Tài khoản mới" bên dưới.' : /Invalid login/i.test(e.message) ? 'Sai email hoặc mật khẩu.' : /not confirmed/i.test(e.message) ? 'Email chưa được xác nhận. Hãy bấm đường link trong email trước.' : e.message; }
     } }, 'Đăng nhập'), msg,
     h('button', { class: 'linklike', onclick: () => { signupBox.hidden = !signupBox.hidden; } }, 'Tài khoản mới?'), signupBox));
 }

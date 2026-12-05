@@ -159,10 +159,17 @@ class CloudBackend {
   }
   async teacherSignup(email, password, name, invite) {
     if (this.session) await this.sb.auth.signOut();
-    const { data, error } = await this.sb.auth.signUp({ email, password });
-    if (error) throw error;
-    if (!data.session) throw new Error('confirm_email');
-    this.session = data.session;
+    // tài khoản đã có (ví dụ đã xác nhận email xong) thì đăng nhập luôn
+    const pre = await this.sb.auth.signInWithPassword({ email, password });
+    if (pre.data && pre.data.session) {
+      this.session = pre.data.session;
+    } else {
+      const redirect = location.origin + location.pathname + '#/teacher';
+      const { data, error } = await this.sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect } });
+      if (error) throw error;
+      if (!data.session) throw new Error('confirm_email');
+      this.session = data.session;
+    }
     const r = await this.sb.rpc('register_teacher', { p_name: name, p_invite: invite });
     if (r.error) throw new Error(r.error.message);
     return this.teacherLogin(email, password);

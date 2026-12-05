@@ -1,0 +1,289 @@
+import { GRADES, getUnit } from '../content/units.js';
+import { backend, summarize, flushOffline } from './backend.js';
+import { say, beep, startTake, canRecord, canSpeak } from './speech.js';
+import { scoreIdeas, scoreRepeat, scoreWord, stars } from './scorer.js';
+import { h, mount, starsEl, toast, shuffle } from './ui.js';
+import { renderTeacher } from './teacher.js';
+
+const ACTS = [
+  { key: 'words',  icon: '🔤', name: 'Từ mới',            en: 'Words' },
+  { key: 'choose', icon: '👂', name: 'Nghe và chọn hình', en: 'Listen and choose' },
+  { key: 'repeat', icon: '🗣️', name: 'Nghe và nhắc lại',  en: 'Listen and repeat' },
+  { key: 'answer', icon: '💬', name: 'Trả lời câu hỏi',   en: 'Answer the questions' },
+];
+
+let progress = {};
+const state = { grade: Number(localStorage.getItem('eng_grade')) || 3 };
+
+// ---------- Tiến độ ----------
+function itemsOf(unit, act) {
+  if (act === 'words') return unit.w.length;
+  if (act === 'choose') return chooseWords(unit).length;
+  if (act === 'repeat') return unit.s.length;
+  return unit.q.length;
+}
+function actScore(grade, unit, act) {
+  const p = progress[`${grade}-${unit.u}`]; const a = p && p[act];
+  if (!a) return null;
+  const n = itemsOf(unit, act); let sum = 0;
+  for (let i = 0; i < n; i++) sum += a.items[i] ?? 0;
+  return n ? sum / n : 0;
+}
+function unitScore(grade, unit) {
+  const s = ACTS.map(a => actScore(grade, unit, a.key));
+  if (s.every(x => x == null)) return null;
+  return s.reduce((t, x) => t + (x ?? 0), 0) / ACTS.length;
+}
+function record(a) {
+  const k = `${a.grade}-${a.unit}`;
+  progress[k] = progress[k] || {};
+  const act = (progress[k][a.activity] = progress[k][a.activity] || { items: {}, count: 0 });
+  const sc = a.auto_score ?? 0.5; act.count++;
+  if ((act.items[a.item_index] ?? -1) < sc) act.items[a.item_index] = sc;
+}
+
+// ---------- Khung trang ----------
+function topbar(back) {
+  const st = backend.currentStudent();
+  return h('header', { class: 'top' },
+    back ? h('a', { class: 'back', href: back }, '←') : h('span', { class: 'logo' }, '🦉'),
+    h('div', { class: 'title' }, 'English Fun'),
+    st ? h('button', { class: 'who', onclick: async () => { if (confirm('Đăng xuất?')) { await backend.logout(); location.hash = '#/'; route(); } } }, '👤 ' + st.name) : null);
+}
+function demoBanner() {
+  return backend.mode === 'demo' ? h('div', { class: 'demo' }, 'Đang ở chế độ dùng thử: bài làm chỉ lưu trên máy này.') : null;
+}
+
+// ---------- Đăng nhập học sinh ----------
+function renderLogin() {
+  const input = h('input', { class: 'code', maxlength: 8, placeholder: 'MÃ CỦA EM', autocomplete: 'off', autocapitalize: 'characters', inputmode: 'text' });
+  const msg = h('p', { class: 'err' });
+  const go = async () => {
+    msg.textContent = '';
+    if (!input.value.trim()) { msg.textContent = 'Em hãy nhập mã do thầy cô gửi nhé.'; return; }
+    btn.disabled = true; btn.textContent = 'Đang vào...';
+    try { await backend.studentLogin(input.value); await loadProgress(); location.hash = '#/'; route(); }
+    catch (e) { msg.textContent = e.message === 'invalid_code' ? 'Mã chưa đúng. Em kiểm tra lại nhé!' : 'Có lỗi: ' + e.message; }
+    finally { btn.disabled = false; btn.textContent = 'Vào học ➜'; }
+  };
+  input.addEventListener('keydown', e => e.key === 'Enter' && go());
+  const btn = h('button', { class: 'big primary', onclick: go }, 'Vào học ➜');
+  mount(h('div', { class: 'login' },
+    h('div', { class: 'mascot' }, '🦉'),
+    h('h1', {}, 'English Fun'),
+    h('p', {}, 'Học tiếng Anh vui mỗi ngày'),
+    demoBanner(),
+    input, btn, msg,
+    backend.mode === 'demo' ? h('p', { class: 'hint' }, 'Thử ngay với mã: DEMO') : null,
+    h('a', { class: 'teacher-link', href: '#/teacher' }, 'Dành cho giáo viên')));
+  input.focus();
+}
+
+// ---------- Trang chủ: chọn lớp, chọn unit ----------
+function renderHome() {
+  const g = GRADES.find(x => x.grade === state.grade);
+  const tabs = h('div', { class: 'tabs' }, ...GRADES.map(x =>
+    h('button', { class: x.grade === state.grade ? 'on' : '', onclick: () => { state.grade = x.grade; localStorage.setItem('eng_grade', x.grade); renderHome(); } }, 'Lớp ' + x.grade)));
+  const grid = h('div', { class: 'units' }, ...g.units.map(u => {
+    const sc = unitScore(g.grade, u);
+    return h('a', { class: 'unit' + (sc != null ? ' started' : ''), href: `#/unit/${g.grade}/${u.u}` },
+      h('div', { class: 'num' }, 'Unit ' + u.u),
+      h('div', { class: 'pic' }, (u.w.find(w => w[2]) || ['', '', '📘'])[2]),
+      h('div', { class: 'name' }, u.t), h('div', { class: 'vi' }, u.vi),
+      sc != null ? starsEl(stars(sc)) : h('span', { class: 'new' }, 'Chưa học'));
+  }));
+  mount(topbar(), demoBanner(), h('main', {}, h('h2', { class: 'hello' }, `Chào ${backend.currentStudent().name}! Hôm nay học bài nào?`), tabs, grid));
+}
+
+// ---------- Trang unit ----------
+function renderUnit(grade, n) {
+  const u = getUnit(grade, n); if (!u) return renderHome();
+  mount(topbar('#/'), h('main', {},
+    h('div', { class: 'unit-head' }, h('div', { class: 'num' }, `Lớp ${grade} · Unit ${u.u}`), h('h1', {}, u.t), h('p', {}, u.vi)),
+    h('div', { class: 'acts' }, ...ACTS.map((a, i) => {
+      const sc = actScore(grade, u, a.key);
+      return h('a', { class: 'act', href: `#/act/${grade}/${n}/${a.key}` },
+        h('div', { class: 'step' }, i + 1), h('div', { class: 'icon' }, a.icon),
+        h('div', {}, h('div', { class: 'name' }, a.name), h('div', { class: 'en' }, a.en)),
+        sc != null ? starsEl(stars(sc)) : h('span', { class: 'new' }, 'Bắt đầu'));
+    }))));
+}
+
+// ---------- Nút micro dùng chung ----------
+function micButton(onDone) {
+  let take = null;
+  const label = h('span', {}, 'Bấm để nói');
+  const btn = h('button', { class: 'mic' }, h('span', { class: 'ico' }, '🎤'), label);
+  const stop = async () => {
+    if (!take) return;
+    const t = take; take = null;
+    btn.classList.remove('rec'); btn.classList.add('wait'); btn.disabled = true; label.textContent = 'Đang nghe...';
+    const r = await t.stop();
+    btn.classList.remove('wait'); btn.disabled = false; label.textContent = 'Bấm để nói';
+    if (r) onDone(r);
+  };
+  btn.addEventListener('click', async () => {
+    if (take) return stop();
+    if (!canRecord) { toast('Máy này chưa ghi âm được. Em thử bằng Chrome hoặc Safari nhé.', 4000); return; }
+    speechSynthesis && speechSynthesis.cancel();
+    try {
+      take = await startTake({ maxMs: 12000, onAutoStop: stop });
+      btn.classList.add('rec'); label.textContent = 'Đang ghi... bấm để dừng';
+    } catch (e) {
+      take = null;
+      toast(/denied|NotAllowed|Permission/i.test(e.name + e.message) ? 'Em cần cho phép dùng micro (bấm "Cho phép") nhé.' : 'Không mở được micro: ' + e.message, 5000);
+    }
+  });
+  return btn;
+}
+
+function feedback(result, sc, extra) {
+  const heard = result.transcripts[0];
+  if (sc == null) {
+    return h('div', { class: 'fb pending' }, h('div', { class: 'big-emoji' }, '📨'),
+      h('p', {}, 'Đã lưu bài nói của em! Thầy cô sẽ nghe và chấm nhé.'));
+  }
+  const n = stars(sc);
+  const msg = n === 3 ? ['🎉', 'Tuyệt vời!'] : n === 2 ? ['👍', 'Giỏi lắm! Gần đúng rồi.'] : n === 1 ? ['💪', 'Cố lên! Em thử lại nhé.'] : ['🙂', 'Máy chưa nghe rõ. Em nói lại to hơn nhé.'];
+  beep(n >= 2);
+  return h('div', { class: 'fb s' + n }, h('div', { class: 'big-emoji' }, msg[0]), starsEl(n), h('p', { class: 'msg' }, msg[1]),
+    heard ? h('p', { class: 'heard' }, 'Máy nghe được: “' + heard + '”') : null, extra || null);
+}
+
+const speakBtn = (text, label = '🔊 Nghe') => h('button', { class: 'sound', onclick: () => say(text) }, label);
+const slowBtn = text => h('button', { class: 'sound slow', onclick: () => say(text, true) }, '🐢 Chậm');
+
+// ---------- Hoạt động nói (từ mới / nhắc lại / trả lời) ----------
+function renderSpeakAct(grade, u, act) {
+  const items = act === 'words' ? u.w : act === 'repeat' ? u.s : u.q;
+  let i = 0;
+  const show = () => {
+    const it = items[i];
+    let support = 0, tries = 0;
+    const out = h('div', { class: 'result' });
+    let card, prompt, expected, speakText;
+    if (act === 'words') {
+      prompt = it[0]; expected = it[0]; speakText = it[0];
+      card = h('div', { class: 'card word' }, h('div', { class: 'pic' }, it[2] || '🔤'), h('div', { class: 'en' }, it[0]), h('div', { class: 'vi' }, it[1]),
+        h('div', { class: 'row' }, speakBtn(it[0]), slowBtn(it[0])));
+    } else if (act === 'repeat') {
+      prompt = it; expected = it; speakText = it;
+      card = h('div', { class: 'card sentence' }, h('div', { class: 'pic' }, '🗣️'), h('div', { class: 'en' }, it),
+        h('div', { class: 'row' }, speakBtn(it), slowBtn(it)), h('p', { class: 'tip' }, 'Nghe rồi bấm micro, nói lại câu này.'));
+    } else {
+      prompt = it.q; expected = it.model; speakText = it.q;
+      const hintBox = h('div', { class: 'hints' });
+      const hintBtns = h('div', { class: 'row hint-row' },
+        h('button', { class: 'hint', onclick: () => { support = Math.max(support, 1); hintBox.replaceChildren(h('p', {}, '💡 ' + it.vi)); } }, 'Gợi ý 1'),
+        h('button', { class: 'hint', onclick: () => { support = Math.max(support, 2); hintBox.replaceChildren(h('p', {}, '💡 ' + it.vi), h('p', { class: 'frame' }, '✏️ ' + it.frame)); } }, 'Gợi ý 2'),
+        h('button', { class: 'hint', onclick: () => { support = 3; hintBox.replaceChildren(h('p', {}, '💡 ' + it.vi), h('p', { class: 'frame' }, '✏️ ' + it.frame), h('p', { class: 'model' }, '🔊 ' + it.model)); say(it.model); } }, 'Gợi ý 3'));
+      card = h('div', { class: 'card question' }, h('div', { class: 'pic' }, it.pic || '💬'), h('div', { class: 'en' }, it.q),
+        h('div', { class: 'row' }, speakBtn(it.q, '🔊 Nghe câu hỏi'), slowBtn(it.q)), hintBtns, hintBox);
+    }
+    const onDone = async r => {
+      tries++;
+      let res = null;
+      if (r.transcripts.length) {
+        res = act === 'words' ? scoreWord(r.transcripts, it[0]) : act === 'repeat' ? scoreRepeat(r.transcripts, it) : scoreIdeas(r.transcripts, it.ideas);
+      }
+      const sc = res ? res.score : null;
+      const extra = act === 'answer' && sc != null && sc < 1 && support < 3
+        ? h('button', { class: 'hint', onclick: () => { support = 3; say(it.model); toast(it.model, 3500); } }, '🔊 Nghe câu mẫu') : null;
+      out.replaceChildren(feedback(r, sc, extra));
+      const row = { grade, unit: u.u, activity: act, item_index: i, prompt, expected,
+        transcript: res ? res.transcript : (r.transcripts[0] || null), alternatives: r.transcripts.length ? r.transcripts : null,
+        engine: r.engine || 'none', auto_score: sc, support_level: support, duration_ms: r.durationMs };
+      record(row);
+      next.classList.add('pulse');
+      try { await backend.saveAttempt(row, r); } catch (e) { console.warn(e); toast('Chưa lưu được, em kiểm tra mạng nhé.'); }
+    };
+    const next = h('button', { class: 'big primary', onclick: () => { if (i < items.length - 1) { i++; show(); } else finish(); } }, i < items.length - 1 ? 'Tiếp theo ➜' : 'Hoàn thành ✓');
+    const prev = i > 0 ? h('button', { class: 'big', onclick: () => { i--; show(); } }, '←') : null;
+    mount(topbar(`#/unit/${grade}/${u.u}`),
+      h('main', {}, h('div', { class: 'act-head' }, ACTS.find(a => a.key === act).icon + ' ' + ACTS.find(a => a.key === act).name, h('span', { class: 'count' }, `${i + 1}/${items.length}`)),
+        h('div', { class: 'bar' }, h('div', { style: `width:${(i / items.length) * 100}%` })),
+        card, micButton(onDone), out, h('div', { class: 'nav' }, prev, next)));
+    setTimeout(() => say(speakText), 300);
+  };
+  const finish = () => renderDone(grade, u, act);
+  show();
+}
+
+// ---------- Nghe và chọn hình ----------
+function chooseWords(u) {
+  const seen = new Set();
+  return u.w.map((w, idx) => ({ w, idx })).filter(x => { const k = x.w[2] || x.w[0]; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+function renderChoose(grade, u) {
+  const pool = chooseWords(u);
+  const rounds = shuffle(pool);
+  let r = 0;
+  const show = () => {
+    const target = rounds[r];
+    const opts = shuffle([target, ...shuffle(pool.filter(x => x !== target)).slice(0, 3)]);
+    let firstTry = true;
+    const grid = h('div', { class: 'choices' }, ...opts.map(o => h('button', { class: 'choice' + (o.w[2] ? '' : ' text'), onclick: async e => {
+      const ok = o === target;
+      e.currentTarget.classList.add(ok ? 'right' : 'wrong'); beep(ok);
+      if (firstTry) {
+        firstTry = false;
+        const row = { grade, unit: u.u, activity: 'choose', item_index: pool.indexOf(target), prompt: target.w[0], expected: target.w[0], transcript: o.w[0], engine: 'click', auto_score: ok ? 1 : 0, support_level: 0 };
+        record(row); backend.saveAttempt(row, null).catch(console.warn);
+      }
+      if (ok) { setTimeout(() => { if (r < rounds.length - 1) { r++; show(); } else renderDone(grade, u, 'choose'); }, 900); }
+      else setTimeout(() => say(target.w[0]), 500);
+    } }, o.w[2] || o.w[0]))));
+    mount(topbar(`#/unit/${grade}/${u.u}`),
+      h('main', {}, h('div', { class: 'act-head' }, '👂 Nghe và chọn hình', h('span', { class: 'count' }, `${r + 1}/${rounds.length}`)),
+        h('div', { class: 'bar' }, h('div', { style: `width:${(r / rounds.length) * 100}%` })),
+        h('div', { class: 'row center' }, h('button', { class: 'sound huge', onclick: () => say(target.w[0]) }, '🔊 Nghe'), slowBtn(target.w[0])),
+        grid));
+    setTimeout(() => say(target.w[0]), 400);
+  };
+  // lần đầu cần một cú chạm để trình duyệt cho phép phát âm thanh
+  mount(topbar(`#/unit/${grade}/${u.u}`), h('main', { class: 'center-page' },
+    h('div', { class: 'big-emoji' }, '👂'), h('h2', {}, 'Nghe và chọn hình đúng'),
+    h('p', {}, 'Em nghe từ tiếng Anh, rồi chạm vào hình đúng.'),
+    h('button', { class: 'big primary', onclick: show }, '▶ Bắt đầu')));
+}
+
+// ---------- Kết thúc hoạt động ----------
+function renderDone(grade, u, act) {
+  const sc = actScore(grade, u, act) ?? 0;
+  const idx = ACTS.findIndex(a => a.key === act);
+  const nextAct = ACTS[idx + 1];
+  mount(topbar(`#/unit/${grade}/${u.u}`), h('main', { class: 'center-page' },
+    h('div', { class: 'big-emoji' }, '🏆'), h('h2', {}, 'Em đã hoàn thành!'), starsEl(stars(sc)),
+    h('div', { class: 'nav' },
+      h('a', { class: 'big', href: `#/act/${grade}/${u.u}/${act}`, onclick: () => setTimeout(route, 0) }, '↻ Làm lại'),
+      nextAct ? h('a', { class: 'big primary', href: `#/act/${grade}/${u.u}/${nextAct.key}` }, 'Tiếp: ' + nextAct.name + ' ➜')
+              : h('a', { class: 'big primary', href: '#/' }, 'Chọn bài khác ➜'))));
+  beep(true);
+}
+
+// ---------- Điều hướng ----------
+async function loadProgress() {
+  try { progress = summarize(await backend.myAttempts()); } catch (e) { console.warn(e); }
+}
+
+function route() {
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  if (parts[0] === 'teacher') return renderTeacher();
+  if (!backend.currentStudent()) return renderLogin();
+  if (parts[0] === 'unit') return renderUnit(+parts[1], +parts[2]);
+  if (parts[0] === 'act') {
+    const grade = +parts[1], u = getUnit(grade, +parts[2]);
+    if (!u) return renderHome();
+    if (parts[3] === 'choose') return renderChoose(grade, u);
+    return renderSpeakAct(grade, u, parts[3]);
+  }
+  renderHome();
+}
+
+window.addEventListener('hashchange', route);
+(async () => {
+  try { await backend.init(); } catch (e) { console.error(e); }
+  if (backend.currentStudent()) { await loadProgress(); flushOffline(backend); }
+  if (!canSpeak) toast('Máy này chưa đọc được tiếng Anh. Em thử bằng Chrome nhé.', 4000);
+  route();
+})();

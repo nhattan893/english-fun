@@ -1,0 +1,206 @@
+// Lớp "kho dữ liệu". Giao diện dùng chung cho 2 loại:
+//  - DemoBackend: lưu trên chính máy đang dùng (để thử khi chưa có máy chủ)
+//  - CloudBackend: lưu lên Supabase (dùng thật)
+// Muốn đổi sang máy chủ khác sau này: viết một lớp mới có cùng các hàm.
+
+import { CONFIG } from './config.js';
+
+const LS = 'eng_';
+const ls = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(LS + k)) ?? d; } catch { return d; } },
+  set(k, v) { localStorage.setItem(LS + k, JSON.stringify(v)); },
+  del(k) { localStorage.removeItem(LS + k); },
+};
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id' + Date.now() + Math.random().toString(16).slice(2));
+const CODE_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from({ length: 6 }, () => CODE_ALPHA[Math.floor(Math.random() * CODE_ALPHA.length)]).join('');
+const extOf = mime => (/mp4|m4a|aac/.test(mime) ? 'm4a' : /ogg/.test(mime) ? 'ogg' : 'webm');
+const device = () => (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'mobile' : 'desktop') + ' ' +
+  ((navigator.userAgent.match(/(Edg|Chrome|Firefox|Safari|CriOS|FxiOS)\/[\d.]+/) || [''])[0]);
+
+// ---------- IndexedDB cho ghi âm ở chế độ dùng thử ----------
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('eng_audio', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('a');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function idbPut(key, blob) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('a', 'readwrite'); t.objectStore('a').put(blob, key); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function idbGet(key) { const db = await idb(); return new Promise((res, rej) => { const r = db.transaction('a').objectStore('a').get(key); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+
+// Tổng hợp tiến độ từ danh sách lượt làm
+export function summarize(attempts) {
+  const p = {};
+  for (const a of attempts) {
+    const k = `${a.grade}-${a.unit}`;
+    p[k] = p[k] || {};
+    const act = (p[k][a.activity] = p[k][a.activity] || { items: {}, count: 0 });
+    act.count++;
+    const sc = a.teacher_score ?? a.auto_score;
+    const prev = act.items[a.item_index];
+    if (prev === undefined || (sc ?? 0.5) > prev) act.items[a.item_index] = sc ?? 0.5;
+  }
+  return p;
+}
+
+// =================================================================
+class DemoBackend {
+  mode = 'demo';
+  async init() {}
+  currentStudent() { return ls.get('student', null); }
+  async studentLogin(code) {
+    const st = ls.get('db_students', []).find(s => s.code === code.trim().toUpperCase());
+    if (!st) {
+      if (code.trim().toUpperCase() === 'DEMO') {
+        const s = { id: 'demo-student', name: 'Bạn nhỏ', class_name: 'Lớp thử' };
+        ls.set('student', s); return s;
+      }
+      throw new Error('invalid_code');
+    }
+    const cls = ls.get('db_classes', []).find(c => c.id === st.class_id);
+    const s = { id: st.id, name: st.name, class_name: cls ? cls.name : '' };
+    ls.set('student', s); return s;
+  }
+  async logout() { ls.del('student'); }
+  async saveAttempt(a, audio) {
+    const st = this.currentStudent();
+    const row = { id: uid(), student_id: st.id, created_at: new Date().toISOString(), device: device(), teacher_score: null, ...a };
+    if (audio && audio.blob && audio.blob.size) {
+      row.audio_path = `${st.id}/${row.id}.${extOf(audio.blob.type)}`;
+      await idbPut(row.audio_path, audio.blob);
+    }
+    const all = ls.get('db_attempts', []); all.push(row); ls.set('db_attempts', all);
+    return row;
+  }
+  async myAttempts() { const st = this.currentStudent(); return ls.get('db_attempts', []).filter(a => a.student_id === st.id); }
+
+  // --- giáo viên ---
+  teacher() { return ls.get('teacher', null); }
+  async teacherLogin() { const t = { id: 'demo-teacher', name: 'Giáo viên (dùng thử)' }; ls.set('teacher', t); return t; }
+  async teacherSignup() { return this.teacherLogin(); }
+  async teacherLogout() { ls.del('teacher'); }
+  async listClasses() { return ls.get('db_classes', []); }
+  async createClass(name) { const c = { id: uid(), name, created_at: new Date().toISOString() }; const all = ls.get('db_classes', []); all.push(c); ls.set('db_classes', all); return c; }
+  async listStudents(classId) {
+    const sts = ls.get('db_students', []).filter(s => !classId || s.class_id === classId);
+    if (!classId || classId === 'demo') return sts.concat(ls.get('db_attempts', []).some(a => a.student_id === 'demo-student') ? [{ id: 'demo-student', name: 'Bạn nhỏ (mã DEMO)', code: 'DEMO', class_id: 'demo' }] : []);
+    return sts;
+  }
+  async addStudents(classId, names) {
+    const all = ls.get('db_students', []), out = [];
+    for (const n of names.map(x => x.trim()).filter(Boolean)) { const s = { id: uid(), class_id: classId, name: n, code: newCode(), active: true }; all.push(s); out.push(s); }
+    ls.set('db_students', all); return out;
+  }
+  async removeStudent(id) { ls.set('db_students', ls.get('db_students', []).filter(s => s.id !== id)); }
+  async listAttempts({ studentIds } = {}) {
+    let a = ls.get('db_attempts', []);
+    if (studentIds) a = a.filter(x => studentIds.includes(x.student_id));
+    return a.sort((x, y) => y.created_at.localeCompare(x.created_at));
+  }
+  async audioUrl(path) { const b = await idbGet(path); return b ? URL.createObjectURL(b) : null; }
+  async setTeacherScore(id, score, note) {
+    const all = ls.get('db_attempts', []); const r = all.find(x => x.id === id);
+    if (r) { r.teacher_score = score; r.teacher_note = note ?? r.teacher_note; r.scored_at = new Date().toISOString(); }
+    ls.set('db_attempts', all);
+  }
+}
+
+// =================================================================
+class CloudBackend {
+  mode = 'cloud';
+  async init() {
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    this.sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+    const { data } = await this.sb.auth.getSession();
+    this.session = data.session;
+    this.sb.auth.onAuthStateChange((_e, s) => { this.session = s; });
+  }
+  currentStudent() { return this.session && this.session.user.is_anonymous ? ls.get('student', null) : null; }
+  async studentLogin(code) {
+    if (!this.session || !this.session.user.is_anonymous) {
+      if (this.session) await this.sb.auth.signOut();
+      const { data, error } = await this.sb.auth.signInAnonymously();
+      if (error) throw error;
+      this.session = data.session;
+    }
+    const { data, error } = await this.sb.rpc('student_login', { p_code: code.trim() });
+    if (error) throw new Error(/invalid_code/.test(error.message) ? 'invalid_code' : error.message);
+    ls.set('student', data); return data;
+  }
+  async logout() { ls.del('student'); await this.sb.auth.signOut(); }
+  async saveAttempt(a, audio) {
+    const st = this.currentStudent();
+    const row = { student_id: st.id, device: device(), ...a };
+    if (audio && audio.blob && audio.blob.size) {
+      const path = `${st.id}/${a.grade}-${a.unit}/${uid()}.${extOf(audio.blob.type)}`;
+      const up = await this.sb.storage.from(CONFIG.AUDIO_BUCKET).upload(path, audio.blob, { contentType: audio.blob.type || 'audio/webm' });
+      if (!up.error) row.audio_path = path; else console.warn('upload', up.error);
+    }
+    const { data, error } = await this.sb.from('attempts').insert(row).select().single();
+    if (error) { queueOffline(row); console.warn(error); return row; }
+    return data;
+  }
+  async myAttempts() {
+    const st = this.currentStudent();
+    const { data, error } = await this.sb.from('attempts').select('grade,unit,activity,item_index,auto_score,teacher_score').eq('student_id', st.id).limit(5000);
+    if (error) throw error; return data;
+  }
+  // --- giáo viên ---
+  teacher() { return this.session && !this.session.user.is_anonymous ? ls.get('teacher', null) : null; }
+  async teacherLogin(email, password) {
+    if (this.session) await this.sb.auth.signOut();
+    const { data, error } = await this.sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    this.session = data.session;
+    const t = await this.sb.from('teachers').select('*').eq('id', data.user.id).maybeSingle();
+    if (!t.data) throw new Error('not_teacher');
+    ls.set('teacher', t.data); ls.del('student'); return t.data;
+  }
+  async teacherSignup(email, password, name, invite) {
+    if (this.session) await this.sb.auth.signOut();
+    const { data, error } = await this.sb.auth.signUp({ email, password });
+    if (error) throw error;
+    if (!data.session) throw new Error('confirm_email');
+    this.session = data.session;
+    const r = await this.sb.rpc('register_teacher', { p_name: name, p_invite: invite });
+    if (r.error) throw new Error(r.error.message);
+    return this.teacherLogin(email, password);
+  }
+  async teacherLogout() { ls.del('teacher'); await this.sb.auth.signOut(); }
+  async listClasses() { const { data, error } = await this.sb.from('classes').select('*').order('created_at'); if (error) throw error; return data; }
+  async createClass(name) { const t = this.teacher(); const { data, error } = await this.sb.from('classes').insert({ name, teacher_id: t.id }).select().single(); if (error) throw error; return data; }
+  async listStudents(classId) {
+    let q = this.sb.from('students').select('*').order('created_at');
+    if (classId) q = q.eq('class_id', classId);
+    const { data, error } = await q; if (error) throw error; return data;
+  }
+  async addStudents(classId, names) { const { data, error } = await this.sb.rpc('add_students', { p_class: classId, p_names: names }); if (error) throw error; return data; }
+  async removeStudent(id) { const { error } = await this.sb.from('students').update({ active: false }).eq('id', id); if (error) throw error; }
+  async listAttempts({ studentIds } = {}) {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      let q = this.sb.from('attempts').select('*').order('created_at', { ascending: false }).range(from, from + 999);
+      if (studentIds) q = q.in('student_id', studentIds);
+      const { data, error } = await q; if (error) throw error;
+      out.push(...data); if (data.length < 1000) break;
+    }
+    return out;
+  }
+  async audioUrl(path) { const { data } = await this.sb.storage.from(CONFIG.AUDIO_BUCKET).createSignedUrl(path, 3600); return data && data.signedUrl; }
+  async setTeacherScore(id, score, note) {
+    const { error } = await this.sb.from('attempts').update({ teacher_score: score, teacher_note: note ?? null, scored_at: new Date().toISOString() }).eq('id', id);
+    if (error) throw error;
+  }
+}
+
+// Lưu tạm khi mất mạng, gửi lại sau (không gồm ghi âm)
+function queueOffline(row) { const q = ls.get('offline', []); q.push(row); ls.set('offline', q); }
+export async function flushOffline(be) {
+  if (be.mode !== 'cloud') return;
+  const q = ls.get('offline', []); if (!q.length) return;
+  const { error } = await be.sb.from('attempts').insert(q);
+  if (!error) ls.set('offline', []);
+}
+
+export const backend = CONFIG.SUPABASE_URL ? new CloudBackend() : new DemoBackend();

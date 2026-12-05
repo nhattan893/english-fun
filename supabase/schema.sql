@@ -1,0 +1,188 @@
+-- ============================================================
+-- CƠ SỞ DỮ LIỆU cho web học tiếng Anh (Supabase / PostgreSQL)
+-- Chạy một lần trong Supabase > SQL Editor. Chạy lại cũng không hỏng.
+-- ============================================================
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.app_settings (
+  key text primary key,
+  value text not null
+);
+
+create table if not exists public.teachers (
+  id uuid primary key references auth.users(id) on delete cascade,
+  name text not null default '',
+  role text not null default 'teacher',      -- teacher | admin (để mở rộng nhiều GV / trung tâm)
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.classes (
+  id uuid primary key default gen_random_uuid(),
+  teacher_id uuid not null references public.teachers(id) on delete cascade,
+  name text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.students (
+  id uuid primary key default gen_random_uuid(),
+  class_id uuid not null references public.classes(id) on delete cascade,
+  name text not null,
+  code text not null unique,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- thiết bị (tài khoản ẩn danh) nào đang đăng nhập là học sinh nào
+create table if not exists public.student_devices (
+  auth_uid uuid primary key references auth.users(id) on delete cascade,
+  student_id uuid not null references public.students(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.attempts (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references public.students(id) on delete cascade,
+  grade int not null,
+  unit int not null,
+  activity text not null,            -- words | choose | repeat | answer
+  item_index int not null default 0,
+  prompt text,
+  expected text,
+  transcript text,
+  alternatives jsonb,
+  engine text,                        -- browser | whisper-local | none ...
+  auto_score real,                    -- 0..1, null nếu máy không nghe được
+  support_level int not null default 0,
+  audio_path text,
+  duration_ms int,
+  device text,
+  teacher_score real,                 -- 0..1 do giáo viên chấm
+  teacher_note text,
+  scored_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists attempts_student_idx on public.attempts(student_id, grade, unit);
+
+-- ---------- Hàm trợ giúp ----------
+create or replace function public.my_student_id() returns uuid
+language sql stable security definer set search_path = public as $$
+  select student_id from public.student_devices where auth_uid = auth.uid()
+$$;
+
+create or replace function public.is_teacher() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists(select 1 from public.teachers where id = auth.uid())
+$$;
+
+create or replace function public.teacher_owns_student(sid text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists(
+    select 1 from public.students s join public.classes c on c.id = s.class_id
+    where s.id::text = sid
+      and (c.teacher_id = auth.uid()
+           or exists(select 1 from public.teachers t where t.id = auth.uid() and t.role = 'admin')))
+$$;
+
+-- ---------- Học sinh đăng nhập bằng mã ----------
+create or replace function public.student_login(p_code text) returns json
+language plpgsql security definer set search_path = public as $$
+declare s record;
+begin
+  if auth.uid() is null then raise exception 'not_signed_in'; end if;
+  select st.id, st.name, c.name as class_name into s
+    from public.students st join public.classes c on c.id = st.class_id
+    where upper(st.code) = upper(trim(p_code)) and st.active;
+  if not found then raise exception 'invalid_code'; end if;
+  insert into public.student_devices(auth_uid, student_id) values (auth.uid(), s.id)
+    on conflict (auth_uid) do update set student_id = excluded.student_id, created_at = now();
+  return json_build_object('id', s.id, 'name', s.name, 'class_name', s.class_name);
+end $$;
+
+-- ---------- Đăng ký giáo viên (cần mã mời) ----------
+create or replace function public.register_teacher(p_name text, p_invite text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null or coalesce((auth.jwt()->>'is_anonymous')::boolean, false) then
+    raise exception 'not_signed_in';
+  end if;
+  if not exists(select 1 from public.app_settings where key = 'teacher_invite' and value = p_invite) then
+    raise exception 'bad_invite';
+  end if;
+  insert into public.teachers(id, name) values (auth.uid(), p_name)
+    on conflict (id) do update set name = excluded.name;
+end $$;
+
+-- ---------- Thêm học sinh, tự sinh mã ----------
+create or replace function public.add_students(p_class uuid, p_names text[]) returns setof public.students
+language plpgsql security definer set search_path = public as $$
+declare n text; c text; alphabet text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; i int;
+begin
+  if not exists(select 1 from public.classes where id = p_class and teacher_id = auth.uid()) then
+    raise exception 'not_your_class';
+  end if;
+  foreach n in array p_names loop
+    if length(trim(n)) = 0 then continue; end if;
+    loop
+      c := '';
+      for i in 1..6 loop c := c || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1); end loop;
+      exit when not exists(select 1 from public.students where code = c);
+    end loop;
+    return query insert into public.students(class_id, name, code) values (p_class, trim(n), c) returning *;
+  end loop;
+end $$;
+
+grant execute on function public.student_login(text), public.register_teacher(text, text),
+  public.add_students(uuid, text[]), public.my_student_id(), public.is_teacher(),
+  public.teacher_owns_student(text) to authenticated;
+
+-- ---------- Bảo mật theo dòng (RLS) ----------
+alter table public.app_settings enable row level security;
+alter table public.teachers enable row level security;
+alter table public.classes enable row level security;
+alter table public.students enable row level security;
+alter table public.student_devices enable row level security;
+alter table public.attempts enable row level security;
+
+drop policy if exists teachers_self on public.teachers;
+create policy teachers_self on public.teachers for select using (id = auth.uid());
+
+drop policy if exists classes_own on public.classes;
+create policy classes_own on public.classes for all
+  using (teacher_id = auth.uid()) with check (teacher_id = auth.uid() and public.is_teacher());
+
+drop policy if exists students_teacher on public.students;
+create policy students_teacher on public.students for all
+  using (public.teacher_owns_student(id::text)) with check (public.teacher_owns_student(id::text));
+drop policy if exists students_self on public.students;
+create policy students_self on public.students for select using (id = public.my_student_id());
+
+drop policy if exists attempts_insert_self on public.attempts;
+create policy attempts_insert_self on public.attempts for insert
+  with check (student_id = public.my_student_id() and teacher_score is null);
+drop policy if exists attempts_select on public.attempts;
+create policy attempts_select on public.attempts for select
+  using (student_id = public.my_student_id() or public.teacher_owns_student(student_id::text));
+drop policy if exists attempts_teacher_update on public.attempts;
+create policy attempts_teacher_update on public.attempts for update
+  using (public.teacher_owns_student(student_id::text));
+drop policy if exists attempts_teacher_delete on public.attempts;
+create policy attempts_teacher_delete on public.attempts for delete
+  using (public.teacher_owns_student(student_id::text));
+
+-- ---------- Kho ghi âm ----------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('recordings', 'recordings', false, 3145728, array['audio/webm','audio/mp4','audio/ogg','audio/mpeg','audio/wav','audio/aac','audio/x-m4a'])
+on conflict (id) do nothing;
+
+drop policy if exists rec_insert_self on storage.objects;
+create policy rec_insert_self on storage.objects for insert to authenticated
+  with check (bucket_id = 'recordings' and (storage.foldername(name))[1] = public.my_student_id()::text);
+drop policy if exists rec_select on storage.objects;
+create policy rec_select on storage.objects for select to authenticated
+  using (bucket_id = 'recordings' and (
+    (storage.foldername(name))[1] = public.my_student_id()::text
+    or public.teacher_owns_student((storage.foldername(name))[1])));
+drop policy if exists rec_delete_teacher on storage.objects;
+create policy rec_delete_teacher on storage.objects for delete to authenticated
+  using (bucket_id = 'recordings' and public.teacher_owns_student((storage.foldername(name))[1]));

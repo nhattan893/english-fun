@@ -232,7 +232,7 @@ function renderChoose(grade, u) {
       }
       if (ok) { setTimeout(() => { if (r < rounds.length - 1) { r++; show(); } else renderDone(grade, u, 'choose'); }, 900); }
       else setTimeout(() => say(target.w[0]), 500);
-    } }, o.w[2] || o.w[0]))));
+    } }, o.w[2] || o.w[0])));
     mount(topbar(`#/unit/${grade}/${u.u}`),
       h('main', {}, h('div', { class: 'act-head' }, '👂 Nghe và chọn hình', h('span', { class: 'count' }, `${r + 1}/${rounds.length}`)),
         h('div', { class: 'bar' }, h('div', { style: `width:${(r / rounds.length) * 100}%` })),

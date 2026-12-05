@@ -136,6 +136,11 @@ grant execute on function public.student_login(text), public.register_teacher(te
   public.add_students(uuid, text[]), public.my_student_id(), public.is_teacher(),
   public.teacher_owns_student(text) to authenticated;
 
+
+-- Quyền truy cập bảng (RLS bên dưới vẫn giới hạn từng dòng)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.teachers, public.classes, public.students, public.attempts to authenticated;
+
 -- ---------- Bảo mật theo dòng (RLS) ----------
 alter table public.app_settings enable row level security;
 alter table public.teachers enable row level security;

@@ -66,20 +66,49 @@ export const canRecord = !!(navigator.mediaDevices && window.MediaRecorder);
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 export const hasBrowserSTT = !!SR;
 
+export const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   // iPad đời mới báo là Mac
+const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Máy này đã từng bị nhận dạng giọng nói làm hỏng ghi âm (hoặc nhận dạng không dùng được) chưa.
+// Nếu có: các lần sau chỉ ghi âm, để bài nói luôn được lưu cho giáo viên chấm.
+const SR_OFF_KEY = 'eng_sr_off';
+const srOff = () => { try { return localStorage.getItem(SR_OFF_KEY) === '1'; } catch { return false; } };
+const setSrOff = () => { try { localStorage.setItem(SR_OFF_KEY, '1'); } catch {} };
+
+// Kiểm tra file ghi âm có tiếng hay im lặng hoàn toàn (null = không kiểm tra được)
+async function isSilent(blob) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+    ctx.close && ctx.close();
+    const d = buf.getChannelData(0); let peak = 0;
+    for (let i = 0; i < d.length; i += 16) { const v = Math.abs(d[i]); if (v > peak) peak = v; }
+    return peak < 0.01;
+  } catch { return null; }
+}
+
 // Bắt đầu một lượt nói. Trả về đối tượng có stop() -> Promise<{blob, mime, durationMs, transcripts, engine}>
+// Trên điện thoại, ghi âm và nhận dạng giọng nói dễ tranh nhau micro. Cách làm:
+//  - Chạy song song (Chrome máy tính mới cho nhận dạng dùng chung luồng micro: start(track)).
+//  - Nếu trên máy này nhận dạng làm ghi âm bị câm, hoặc báo lỗi micro / không được phép,
+//    thì ghi nhớ và từ lần sau chỉ ghi âm (bài nói vẫn lưu cho giáo viên chấm).
 export async function startTake({ maxMs = 12000, onAutoStop } = {}) {
-  const s = await getStream();
+  let s = await getStream();
+  if (!s.getAudioTracks().some(t => t.readyState === 'live')) { stream = null; s = await getStream(); }
+  const track = s.getAudioTracks()[0];
   const mime = pickMime();
-  const rec = new MediaRecorder(s, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined);
+  let rec;
+  try { rec = new MediaRecorder(s, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined); }
+  catch { rec = new MediaRecorder(s); }
   const chunks = [];
   rec.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
   const t0 = Date.now();
-  rec.start();
+  if (isIOS) rec.start(); else rec.start(1000);   // lấy dữ liệu từng giây (trừ iPhone: ghép đoạn dễ hỏng file)
 
-  // nhận dạng song song bằng trình duyệt
+  // nhận dạng bằng trình duyệt
   let transcripts = [], sttError = null, recog = null, recogDone = Promise.resolve();
   const mode = CONFIG.STT_MODE || 'auto';
-  if (SR && (mode === 'auto' || mode === 'browser')) {
+  if (SR && (mode === 'auto' || mode === 'browser') && !srOff()) {
     recogDone = new Promise(res => {
       try {
         recog = new SR();
@@ -98,8 +127,10 @@ export async function startTake({ maxMs = 12000, onAutoStop } = {}) {
         };
         recog.onerror = e => { sttError = e.error || 'error'; };
         recog.onend = () => res();
-        recog.start();
-      } catch (err) { sttError = String(err); res(); }
+        let started = false;
+        if (track) { try { recog.start(track); started = true; } catch { /* trình duyệt chưa hỗ trợ */ } }
+        if (!started) recog.start();
+      } catch (err) { sttError = String(err); recog = null; res(); }
     });
   }
 
@@ -107,22 +138,32 @@ export async function startTake({ maxMs = 12000, onAutoStop } = {}) {
   const stop = () => new Promise(resolve => {
     if (stopped) return resolve(null);
     stopped = true; clearTimeout(timer);
-    rec.onstop = async () => {
-      const blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
+    let finished = false;
+    const finish = async () => {
+      if (finished) return; finished = true;
+      const type = (rec.mimeType || mime || (chunks[0] && chunks[0].type) || 'audio/webm');
+      const blob = new Blob(chunks, { type });
       const durationMs = Date.now() - t0;
       // đợi nhận dạng trả kết quả (tối đa 2,5 giây)
       await Promise.race([recogDone, new Promise(r => setTimeout(r, 2500))]);
       let engine = transcripts.length ? 'browser' : null;
-      if (!transcripts.length && (mode === 'auto' || mode === 'whisper') && CONFIG.WHISPER_FALLBACK !== false) {
+      // nhận dạng không dùng được trên máy này (lỗi micro, bị chặn, iPhone chưa bật Siri) => lần sau chỉ ghi âm
+      if (/audio-capture|not-allowed|service-not-allowed/.test(sttError || '')) setSrOff();
+      const silent = blob.size ? await isSilent(blob) : true;
+      if (silent && transcripts.length) setSrOff();   // máy nghe ra chữ mà file ghi âm câm => tranh micro: lần sau chỉ ghi âm
+      // Whisper trong trình duyệt nặng (~40 MB): chỉ dùng trên máy tính, và tối đa 25 giây
+      if (!transcripts.length && !isMobile && (mode === 'auto' || mode === 'whisper') && CONFIG.WHISPER_FALLBACK !== false) {
         try {
-          const t = await whisperTranscribe(blob);
+          const t = await Promise.race([whisperTranscribe(blob), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 25000))]);
           if (t) { transcripts = [t]; engine = 'whisper-local'; }
         } catch (err) { sttError = sttError || 'whisper:' + err.message; }
       }
-      resolve({ blob, mime: blob.type, durationMs, transcripts, engine, sttError });
+      resolve({ blob, mime: blob.type, durationMs, transcripts, engine, sttError, silent });
     };
+    rec.onstop = finish;
     try { recog && recog.stop(); } catch {}
-    setTimeout(() => rec.state !== 'inactive' && rec.stop(), 300);
+    setTimeout(() => { try { rec.state !== 'inactive' ? rec.stop() : finish(); } catch { finish(); } }, 300);
+    setTimeout(finish, 3000);   // một số máy không báo "đã dừng": vẫn trả kết quả
   });
   timer = setTimeout(() => { onAutoStop && onAutoStop(); }, maxMs);
   return { stop };

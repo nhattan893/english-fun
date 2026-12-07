@@ -203,6 +203,11 @@ function renderSpeakAct(grade, u, act) {
         h('div', { class: 'row' }, speakBtn(it.q, '🔊 Nghe câu hỏi'), slowBtn(it.q)), hintBtns, hintBox);
     }
     const onDone = async r => {
+      if (r.silent === true && !r.transcripts.length) {
+        out.replaceChildren(h('div', { class: 'fb s0' }, h('div', { class: 'big-emoji' }, '🔇'),
+          h('p', { class: 'msg' }, 'Máy chưa thu được tiếng của em. Em nói to, gần micro hơn rồi thử lại nhé.')));
+        return;
+      }
       tries++;
       let res = null;
       if (r.transcripts.length) {

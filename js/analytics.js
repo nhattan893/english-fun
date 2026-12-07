@@ -4,6 +4,7 @@
 // thời gian học, số buổi, số lần thử... đều suy ra từ thời điểm của các lượt làm.
 
 import { GRADES } from '../content/units.js';
+import { EXAMS, EXAM_GRADES, EXAM_ACTS, isExamUnit, getExam, toTen } from '../content/exams.js';
 
 export const PASS = 0.75;            // điểm từ mức này trở lên = "đạt" một mục
 export const LEVELS = {              // mức nắm vững một unit / một kỹ năng
@@ -11,7 +12,7 @@ export const LEVELS = {              // mức nắm vững một unit / một k�
   mid:  { min: 0.5, name: 'Đang hình thành', icon: '~' },
   low:  { min: 0,   name: 'Cần hỗ trợ', icon: '!' },
 };
-export const ACT_NAMES = { words: 'Từ mới', choose: 'Nghe chọn hình', repeat: 'Nhắc lại câu', answer: 'Trả lời câu hỏi' };
+export const ACT_NAMES = { words: 'Từ mới', choose: 'Nghe chọn hình', repeat: 'Nhắc lại câu', answer: 'Trả lời câu hỏi', ...EXAM_ACTS };
 export const SKILLS = [
   { key: 'listen',  name: 'Nghe hiểu', acts: ['choose'],  hint: 'Nghe và chọn hình đúng' },
   { key: 'vocab',   name: 'Từ vựng',   acts: ['words'],   hint: 'Nói đúng từ mới' },
@@ -85,9 +86,13 @@ export function analyzeStudent(attempts, now = Date.now()) {
   }
   r.streak = streak;
 
+  // Bài ôn thi tính riêng (không trộn vào mức nắm vững theo unit)
+  r.exams = examResults(list);
+  const learn = list.filter(a => !isExamUnit(a.unit));
+
   // 2. Từng mục: các lần thử
   const items = {};
-  for (const a of list) {
+  for (const a of learn) {
     const k = `${a.grade}-${a.unit}-${a.activity}-${a.item_index}`;
     const it = (items[k] = items[k] || { key: k, grade: a.grade, unit: a.unit, act: a.activity, i: a.item_index, prompt: a.prompt, tries: [] });
     it.tries.push(a);
@@ -124,7 +129,7 @@ export function analyzeStudent(attempts, now = Date.now()) {
   // 4. Kỹ năng
   r.skills = {};
   for (const s of SKILLS) if (s.acts.length) r.skills[s.key] = mean(itemList.filter(it => s.acts.includes(it.act) && it.best != null).map(it => it.best));
-  const ans = list.filter(a => a.activity === 'answer');
+  const ans = learn.filter(a => a.activity === 'answer');
   r.skills.indep = ans.length ? ans.filter(a => !a.support_level).length / ans.length : null;
   r.supportAvg = mean(ans.map(a => a.support_level || 0));
   r.mastery = mean(itemList.filter(it => it.best != null).map(it => it.best));
@@ -135,11 +140,11 @@ export function analyzeStudent(attempts, now = Date.now()) {
   const passed = sp.filter(it => it.passTry);
   r.triesToPass = mean(passed.map(it => it.passTry));
   r.passRate = sp.length ? passed.length / sp.length : null;
-  r.unheard = list.filter(a => a.activity !== 'choose' && a.auto_score == null && a.teacher_score == null).length;
+  r.unheard = learn.filter(a => a.activity !== 'choose' && a.auto_score == null && a.teacher_score == null).length;
 
   // 5. Tiến bộ theo tuần (điểm nói trung bình mỗi tuần)
   const wk = {};
-  for (const a of list) {
+  for (const a of learn) {
     if (!SPEAK_ACTS.includes(a.activity)) continue;
     const s = scoreOf(a); if (s == null) continue;
     const w = weekStart(a.created_at); (wk[w] = wk[w] || []).push(s);
@@ -154,9 +159,40 @@ export function analyzeStudent(attempts, now = Date.now()) {
   r.improve = mean(r.pairs.map(p => p.delta));
 
   // unit hiện tại = unit làm gần nhất
-  r.current = list.length ? { grade: list[list.length - 1].grade, unit: list[list.length - 1].unit } : null;
+  r.current = learn.length ? { grade: learn[learn.length - 1].grade, unit: learn[learn.length - 1].unit } : null;
   return r;
 }
+
+// ---------- Ôn thi ----------
+// Kết quả mỗi đề, mỗi phần (nói / viết): điểm hệ 10 theo điểm tốt nhất từng câu, điểm lần làm đầu, số lần làm.
+export function examResults(list) {
+  const out = {};
+  for (const a of list) {
+    if (!isExamUnit(a.unit) || !EXAM_ACTS[a.activity]) continue;
+    const k = `${a.grade}-${a.unit}-${a.activity}`;
+    const e = (out[k] = out[k] || { grade: a.grade, unit: a.unit, id: a.unit - 100, part: a.activity === 'exam_speak' ? 'speak' : 'write', items: {}, last: null });
+    (e.items[a.item_index] = e.items[a.item_index] || []).push(a);
+    const t = new Date(a.created_at).getTime(); if (e.last == null || t > e.last) e.last = t;
+  }
+  for (const e of Object.values(out)) {
+    const ex = getExam(e.grade, e.id);
+    const n = ex ? ex[e.part].length : Object.keys(e.items).length;
+    const best = [], first = [];
+    let pending = 0, times = 0;
+    for (let i = 0; i < n; i++) {
+      const tries = e.items[i] || [];
+      const sc = tries.map(scoreOf);
+      const scored = sc.filter(x => x != null);
+      best.push(scored.length ? Math.max(...scored) : 0);
+      first.push(sc.length ? sc[0] ?? 0 : 0);
+      if (tries.length && !scored.length) pending++;
+      times = Math.max(times, tries.length);
+    }
+    Object.assign(e, { n, best: toTen(best, n), first: toTen(first, n), done: Object.keys(e.items).length, pending, times });
+  }
+  return out;
+}
+export { EXAMS, EXAM_GRADES };
 
 // ---------- Nhóm can thiệp và gợi ý ----------
 export const GROUPS = {
@@ -214,7 +250,7 @@ export function analyzeClass(students, attempts, now = Date.now()) {
     minutes: mean(active.map(x => x.r.minutes)),
     mastery: mean(active.filter(x => x.r.mastery != null).map(x => x.r.mastery)),
     skills: {},
-    pending: attempts.filter(a => a.activity !== 'choose' && a.teacher_score == null && a.audio_path).length,
+    pending: attempts.filter(a => a.activity !== 'choose' && a.activity !== 'exam_write' && a.teacher_score == null && a.audio_path).length,
   };
   for (const s of SKILLS) cls.skills[s.key] = mean(active.map(x => x.r.skills[s.key]).filter(v => v != null));
 

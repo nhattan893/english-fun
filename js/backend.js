@@ -53,16 +53,23 @@ class DemoBackend {
     const st = ls.get('db_students', []).find(s => s.code === code.trim().toUpperCase());
     if (!st) {
       if (code.trim().toUpperCase() === 'DEMO') {
-        const s = { id: 'demo-student', name: 'Bạn nhỏ', class_name: 'Lớp thử' };
+        const s = { id: 'demo-student', name: 'Bạn nhỏ', grade: null, class_name: 'Lớp thử' };
         ls.set('student', s); return s;
       }
       throw new Error('invalid_code');
     }
     const cls = ls.get('db_classes', []).find(c => c.id === st.class_id);
-    const s = { id: st.id, name: st.name, class_name: cls ? cls.name : '' };
+    const s = { id: st.id, name: st.name, grade: st.grade ?? null, class_name: cls ? cls.name : '' };
     ls.set('student', s); return s;
   }
   async logout() { ls.del('student'); }
+  // đọc lại thông tin học sinh (khối lớp có thể vừa được giáo viên đổi)
+  async refreshStudent() {
+    const cur = this.currentStudent(); if (!cur || cur.id === 'demo-student') return cur;
+    const st = ls.get('db_students', []).find(s => s.id === cur.id);
+    if (!st || st.active === false) { ls.del('student'); return null; }
+    const s = { ...cur, name: st.name, grade: st.grade ?? null }; ls.set('student', s); return s;
+  }
   async saveAttempt(a, audio) {
     const st = this.currentStudent();
     const row = { id: uid(), student_id: st.id, created_at: new Date().toISOString(), device: device(), teacher_score: null, ...a };
@@ -87,12 +94,17 @@ class DemoBackend {
     if (!classId || classId === 'demo') return sts.concat(ls.get('db_attempts', []).some(a => a.student_id === 'demo-student') ? [{ id: 'demo-student', name: 'Bạn nhỏ (mã DEMO)', code: 'DEMO', class_id: 'demo' }] : []);
     return sts;
   }
-  async addStudents(classId, names) {
+  async addStudents(classId, names, grade = null) {
     const all = ls.get('db_students', []), out = [];
-    for (const n of names.map(x => x.trim()).filter(Boolean)) { const s = { id: uid(), class_id: classId, name: n, code: newCode(), active: true }; all.push(s); out.push(s); }
+    for (const n of names.map(x => x.trim()).filter(Boolean)) { const s = { id: uid(), class_id: classId, name: n, code: newCode(), grade, active: true }; all.push(s); out.push(s); }
     ls.set('db_students', all); return out;
   }
   async removeStudent(id) { ls.set('db_students', ls.get('db_students', []).filter(s => s.id !== id)); }
+  async setStudentGrade(ids, grade) {
+    const all = ls.get('db_students', []);
+    for (const s of all) if (ids.includes(s.id)) s.grade = grade;
+    ls.set('db_students', all);
+  }
   async listAttempts({ studentIds } = {}) {
     let a = ls.get('db_attempts', []);
     if (studentIds) a = a.filter(x => studentIds.includes(x.student_id));
@@ -133,6 +145,13 @@ class CloudBackend {
     ls.set('student', data); return data;
   }
   async logout() { ls.del('student'); await this.sb.auth.signOut(); }
+  async refreshStudent() {
+    const cur = this.currentStudent(); if (!cur) return null;
+    const { data, error } = await this.sb.from('students').select('*').eq('id', cur.id).maybeSingle();
+    if (error) { console.warn(error); return cur; }           // mất mạng: dùng thông tin cũ
+    if (!data || data.active === false) { await this.logout(); return null; }
+    const s = { ...cur, name: data.name, grade: data.grade ?? null }; ls.set('student', s); return s;
+  }
   async saveAttempt(a, audio) {
     const st = this.currentStudent();
     const row = { student_id: st.id, device: device(), ...a };
@@ -186,8 +205,16 @@ class CloudBackend {
     if (classId) q = q.eq('class_id', classId);
     const { data, error } = await q; if (error) throw error; return data;
   }
-  async addStudents(classId, names) { const { data, error } = await this.sb.rpc('add_students', { p_class: classId, p_names: names }); if (error) throw error; return data; }
+  async addStudents(classId, names, grade = null) {
+    const { data, error } = await this.sb.rpc('add_students', { p_class: classId, p_names: names, p_grade: grade });
+    if (error) { if (/add_students|p_grade|schema cache/i.test(error.message)) throw new Error('need_sql_grade'); throw error; }
+    return data;
+  }
   async removeStudent(id) { const { error } = await this.sb.from('students').update({ active: false }).eq('id', id); if (error) throw error; }
+  async setStudentGrade(ids, grade) {
+    const { error } = await this.sb.from('students').update({ grade }).in('id', ids);
+    if (error) { if (/grade|schema cache|column/i.test(error.message)) throw new Error('need_sql_grade'); throw error; }
+  }
   async listAttempts({ studentIds } = {}) {
     const out = [];
     for (let from = 0; ; from += 1000) {
@@ -224,7 +251,14 @@ export async function flushOffline(be) {
   if (be.mode !== 'cloud') return;
   const q = ls.get('offline', []); if (!q.length) return;
   const { error } = await be.sb.from('attempts').insert(q);
-  if (!error) ls.set('offline', []);
+  if (!error) { ls.set('offline', []); return; }
+  // gửi từng bài; bài bị từ chối (ví dụ khác khối lớp đã được đổi) thì bỏ, lỗi mạng thì giữ lại
+  const keep = [];
+  for (const row of q) {
+    const r = await be.sb.from('attempts').insert(row);
+    if (r.error && !/row-level security|violates|42501/i.test(r.error.message + r.error.code)) keep.push(row);
+  }
+  ls.set('offline', keep);
 }
 
 export const backend = CONFIG.SUPABASE_URL ? new CloudBackend() : new DemoBackend();

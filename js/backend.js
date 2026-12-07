@@ -14,6 +14,8 @@ const ls = {
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id' + Date.now() + Math.random().toString(16).slice(2));
 const CODE_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from({ length: 6 }, () => CODE_ALPHA[Math.floor(Math.random() * CODE_ALPHA.length)]).join('');
+// kho ghi âm chỉ nhận kiểu gốc (audio/webm, audio/mp4...): bỏ phần ';codecs=...'
+const baseMime = t => ((t || '').split(';')[0].trim() || 'audio/webm').replace('audio/x-m4a', 'audio/mp4');
 const extOf = mime => (/mp4|m4a|aac/.test(mime) ? 'm4a' : /ogg/.test(mime) ? 'ogg' : 'webm');
 const device = () => (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'mobile' : 'desktop') + ' ' +
   ((navigator.userAgent.match(/(Edg|Chrome|Firefox|Safari|CriOS|FxiOS)\/[\d.]+/) || [''])[0]);
@@ -160,7 +162,7 @@ class CloudBackend {
     const row = { student_id: st.id, device: device(), ...a };
     if (audio && audio.blob && audio.blob.size) {
       const path = `${st.id}/${a.grade}-${a.unit}/${uid()}.${extOf(audio.blob.type)}`;
-      const up = await this.sb.storage.from(CONFIG.AUDIO_BUCKET).upload(path, audio.blob, { contentType: audio.blob.type || 'audio/webm' });
+      const up = await this.sb.storage.from(CONFIG.AUDIO_BUCKET).upload(path, audio.blob, { contentType: baseMime(audio.blob.type) });
       if (!up.error) row.audio_path = path;
       else {
         console.warn('upload', up.error);
@@ -279,7 +281,7 @@ export async function flushOffline(be) {
     try {
       const blob = await idbGet(row.audio_pending);
       if (!blob) { delete row.audio_pending; continue; }
-      const up = await be.sb.storage.from(CONFIG.AUDIO_BUCKET).upload(row.audio_pending, blob, { contentType: blob.type || 'audio/webm' });
+      const up = await be.sb.storage.from(CONFIG.AUDIO_BUCKET).upload(row.audio_pending, blob, { contentType: baseMime(blob.type) });
       if (!up.error || /exists|Duplicate/i.test(up.error.message)) { row.audio_path = row.audio_pending; delete row.audio_pending; idbDel(row.audio_path).catch(() => {}); }
       else if (/row-level security|violates|403|Unauthorized/i.test(up.error.message + up.error.statusCode)) { delete row.audio_pending; }
     } catch (e) { console.warn(e); }

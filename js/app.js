@@ -15,6 +15,14 @@ const ACTS = [
 let progress = {};
 const state = { grade: Number(localStorage.getItem('eng_grade')) || 3 };
 
+// Khối lớp học sinh được học: do giáo viên chỉ định (3 hoặc 4). Chưa chỉ định thì học được cả hai.
+function allowedGrades() {
+  const st = backend.currentStudent();
+  const g = st && Number(st.grade);
+  return GRADES.some(x => x.grade === g) ? [g] : GRADES.map(x => x.grade);
+}
+const canOpen = grade => allowedGrades().includes(grade);
+
 // ---------- Tiến độ ----------
 function itemsOf(unit, act) {
   if (act === 'words') return unit.w.length;
@@ -81,8 +89,11 @@ function renderLogin() {
 
 // ---------- Trang chủ: chọn lớp, chọn unit ----------
 function renderHome() {
+  const allowed = allowedGrades();
+  if (!allowed.includes(state.grade)) state.grade = allowed[0];
   const g = GRADES.find(x => x.grade === state.grade);
-  const tabs = h('div', { class: 'tabs' }, ...GRADES.map(x =>
+  const tabs = allowed.length === 1 ? h('div', { class: 'tabs' }, h('button', { class: 'on' }, 'Lớp ' + g.grade))
+    : h('div', { class: 'tabs' }, ...GRADES.map(x =>
     h('button', { class: x.grade === state.grade ? 'on' : '', onclick: () => { state.grade = x.grade; localStorage.setItem('eng_grade', x.grade); renderHome(); } }, 'Lớp ' + x.grade)));
   const grid = h('div', { class: 'units' }, ...g.units.map(u => {
     const sc = unitScore(g.grade, u);
@@ -270,6 +281,10 @@ function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   if (parts[0] === 'teacher') return renderTeacher();
   if (!backend.currentStudent()) return renderLogin();
+  if ((parts[0] === 'unit' || parts[0] === 'act') && !canOpen(+parts[1])) {
+    toast('Bài này không thuộc lớp của em. Em học bài Lớp ' + allowedGrades()[0] + ' nhé!', 3500);
+    history.replaceState(null, '', '#/'); return renderHome();
+  }
   if (parts[0] === 'unit') return renderUnit(+parts[1], +parts[2]);
   if (parts[0] === 'act') {
     const grade = +parts[1], u = getUnit(grade, +parts[2]);
@@ -283,7 +298,10 @@ function route() {
 window.addEventListener('hashchange', route);
 (async () => {
   try { await backend.init(); } catch (e) { console.error(e); }
-  if (backend.currentStudent()) { await loadProgress(); flushOffline(backend); }
+  if (backend.currentStudent()) {
+    try { await backend.refreshStudent(); } catch (e) { console.warn(e); }   // lấy khối lớp mới nhất
+    if (backend.currentStudent()) { await loadProgress(); flushOffline(backend); }
+  }
   if (!canSpeak) toast('Máy này chưa đọc được tiếng Anh. Em thử bằng Chrome nhé.', 4000);
   route();
 })();

@@ -32,6 +32,8 @@ export async function renderTeacher() {
     T.students = T.classId ? await backend.listStudents(T.classId) : [];
     if (backend.mode === 'demo') T.students = T.students.concat((await backend.listStudents('demo')).filter(s => s.id === 'demo-student'));
     T.students = T.students.filter(s => s.active !== false);
+    const gs = [...new Set(T.students.map(s => s.grade).filter(Boolean))];
+    if (gs.length === 1) T.grade = gs[0];
     await loadData();
   } catch (e) { toast('Lỗi tải dữ liệu: ' + e.message, 5000); T.attempts = T.attempts || []; }
   draw();
@@ -88,7 +90,7 @@ function draw() {
 function go(tab, patch) { if (patch) Object.assign(T, patch); T.tab = tab; draw(); }
 const openStudent = id => go('student', { sid: id });
 const openRecords = f => { T.f = { student: '', grade: '', unit: '', act: '', pending: false, ...f }; go('records'); };
-const body = (...n) => document.getElementById('tbody').replaceChildren(...n);
+const body = (...n) => document.getElementById('tbody').replaceChildren(...n.filter(x => x != null));
 const sname = id => (T.students.find(s => s.id === id) || {}).name || '?';
 const rowOf = id => T.cls.rows.find(x => x.student.id === id);
 
@@ -237,7 +239,7 @@ function tabStudent() {
     h('select', { onchange: e => openStudent(e.target.value) }, ...T.cls.rows.map(y => h('option', { value: y.student.id, selected: y === x }, y.student.name))),
     h('button', { class: 'small', onclick: () => openStudent(T.cls.rows[(idx + 1) % N].student.id) }, 'Em sau →'));
 
-  const head = h('div', { class: 'phead' }, h('div', {}, h('h2', {}, s.name), h('div', { class: 'hint' }, `Mã: ${s.code || ''}`, r.current ? ` · Đang học Lớp ${r.current.grade} Unit ${r.current.unit}` : '')),
+  const head = h('div', { class: 'phead' }, h('div', {}, h('h2', {}, s.name), h('div', { class: 'hint' }, `Mã: ${s.code || ''} · Học chương trình: ${gradeLabel(s.grade)}`, r.current ? ` · Đang học Lớp ${r.current.grade} Unit ${r.current.unit}` : '')),
     h('div', {}, groupBadge(x.group), x.why.length ? h('div', { class: 'hint' }, x.why.join(' · ')) : null));
 
   const kpis = h('div', { class: 'kpis' },
@@ -370,19 +372,44 @@ function card(a) {
 // =================================================================
 // LỚP & MÃ HỌC SINH
 // =================================================================
+const gradeLabel = g => (g ? 'Lớp ' + g : 'Chưa chọn');
+function needSqlGradeBox() {
+  return h('div', { class: 'warnbox' }, '⚠️ Phần chọn khối lớp cần cập nhật cơ sở dữ liệu một lần. Hãy mở Supabase > SQL Editor, dán nội dung file ',
+    h('b', {}, 'supabase/update-2026-12-khoi-lop.sql'), ' rồi bấm Run.');
+}
+async function changeGrade(ids, grade) {
+  try {
+    await backend.setStudentGrade(ids, grade);
+    for (const s of T.students) if (ids.includes(s.id)) s.grade = grade;
+    toast(`Đã chuyển ${ids.length} học sinh sang ${gradeLabel(grade)}`); draw();
+  } catch (e) { e.message === 'need_sql_grade' ? body(needSqlGradeBox()) : toast(e.message, 5000); }
+}
+
 function tabStudents() {
   if (!T.classId) return body(h('p', {}, 'Bấm "+ Tạo lớp" để bắt đầu.'));
   const ta = h('textarea', { rows: 5, placeholder: 'Mỗi dòng một tên học sinh\nNguyễn Văn An\nTrần Thị Bình' });
+  const real = T.students.filter(s => s.id !== 'demo-student');
+  const unassigned = real.filter(s => !s.grade);
+  const gradeOpts = cur => [['', 'Chưa chọn'], ...GRADES.map(g => [String(g.grade), 'Lớp ' + g.grade])].map(([v, l]) => h('option', { value: v, selected: String(cur || '') === v }, l));
+  const newGrade = h('select', {}, h('option', { value: '' }, '— Chọn khối —'), ...GRADES.map(g => h('option', { value: g.grade }, 'Lớp ' + g.grade)));
   body(
-    h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Học sinh'), h('th', {}, 'Mã đăng nhập'), h('th', {}, '')),
+    h('div', { class: 'hint' }, 'Mỗi học sinh chỉ thấy và học được bài của khối giáo viên chọn ở cột "Học chương trình". Đổi khối thì lần mở web tiếp theo học sinh sẽ thấy ngay bài của khối mới; bài làm cũ vẫn giữ.'),
+    unassigned.length ? h('div', { class: 'warnbox' }, `⚠️ ${unassigned.length} em chưa được chọn khối (đang thấy cả Lớp 3 và Lớp 4): `, unassigned.map(s => s.name).join(', '), '.') : null,
+    real.length ? h('div', { class: 'trow' }, h('span', {}, 'Chuyển cả lớp sang: '),
+      ...GRADES.map(g => h('button', { class: 'small', onclick: () => { if (confirm(`Cho cả ${real.length} học sinh của lớp này học chương trình Lớp ${g.grade}?`)) changeGrade(real.map(s => s.id), g.grade); } }, 'Lớp ' + g.grade))) : null,
+    h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Học sinh'), h('th', {}, 'Mã đăng nhập'), h('th', {}, 'Học chương trình'), h('th', {}, '')),
       ...T.students.map((s, i) => h('tr', {}, h('td', {}, i + 1), h('td', {}, s.name), h('td', { class: 'mono' }, s.code),
+        h('td', {}, s.id === 'demo-student' ? '' : h('select', { class: 'gsel' + (s.grade ? '' : ' unset'), onchange: e => changeGrade([s.id], e.target.value ? +e.target.value : null) }, ...gradeOpts(s.grade))),
         h('td', {}, s.id === 'demo-student' ? '' : h('button', { class: 'small', onclick: async () => { if (confirm('Ẩn học sinh ' + s.name + '? (dữ liệu vẫn giữ)')) { await backend.removeStudent(s.id); renderTeacher(); } } }, 'Ẩn'))))),
     h('h3', {}, 'Thêm học sinh'), ta,
     h('div', { class: 'trow' },
+      h('label', {}, 'Học chương trình: ', newGrade),
       h('button', { class: 'primary', onclick: async () => {
         const names = ta.value.split('\n').map(x => x.trim()).filter(Boolean);
         if (!names.length) return;
-        try { await backend.addStudents(T.classId, names); toast('Đã thêm ' + names.length + ' học sinh'); renderTeacher(); } catch (e) { toast(e.message, 5000); }
+        if (!newGrade.value) { toast('Hãy chọn khối (Lớp 3 hoặc Lớp 4) cho các em này.', 4000); newGrade.focus(); return; }
+        try { await backend.addStudents(T.classId, names, +newGrade.value); toast('Đã thêm ' + names.length + ' học sinh'); renderTeacher(); }
+        catch (e) { e.message === 'need_sql_grade' ? body(needSqlGradeBox()) : toast(e.message, 5000); }
       } }, 'Thêm và tạo mã'),
       h('button', { onclick: printCards }, '🖨️ In thẻ mã cho học sinh')));
 }
@@ -393,7 +420,7 @@ function printCards() {
   w.document.write(`<html><head><meta charset="utf-8"><title>Thẻ đăng nhập</title><style>
     body{font-family:sans-serif} .c{display:inline-block;width:45%;margin:1%;padding:14px;border:2px dashed #999;border-radius:12px;box-sizing:border-box;vertical-align:top}
     .code{font-size:28px;font-weight:bold;letter-spacing:4px;font-family:monospace} p{margin:4px 0}</style></head><body>
-    ${T.students.filter(s => s.id !== 'demo-student').map(s => `<div class="c"><p>🦉 <b>English Fun</b></p><p>Học sinh: <b>${esc(s.name)}</b></p>
+    ${T.students.filter(s => s.id !== 'demo-student').map(s => `<div class="c"><p>🦉 <b>English Fun</b></p><p>Học sinh: <b>${esc(s.name)}</b>${s.grade ? ' · Học chương trình <b>Lớp ' + s.grade + '</b>' : ''}</p>
     <p>Vào trang: ${esc(url)}</p><p>Mã của em: <span class="code">${esc(s.code)}</span></p></div>`).join('')}
     <script>print()<\/script></body></html>`);
   w.document.close();

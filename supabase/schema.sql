@@ -29,9 +29,12 @@ create table if not exists public.students (
   class_id uuid not null references public.classes(id) on delete cascade,
   name text not null,
   code text not null unique,
+  grade int check (grade is null or grade in (3, 4)),   -- khối GV chỉ định: 3 | 4 (trống = chưa chọn)
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
+
+alter table public.students add column if not exists grade int;   -- cho CSDL tạo trước 12/2026
 
 -- thiết bị (tài khoản ẩn danh) nào đang đăng nhập là học sinh nào
 create table if not exists public.student_devices (
@@ -95,19 +98,25 @@ language sql stable security definer set search_path = public as $$
            or exists(select 1 from public.teachers t where t.id = auth.uid() and t.role = 'admin')))
 $$;
 
+create or replace function public.my_grade() returns int
+language sql stable security definer set search_path = public as $$
+  select s.grade from public.student_devices d join public.students s on s.id = d.student_id
+  where d.auth_uid = auth.uid()
+$$;
+
 -- ---------- Học sinh đăng nhập bằng mã ----------
 create or replace function public.student_login(p_code text) returns json
 language plpgsql security definer set search_path = public as $$
 declare s record;
 begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
-  select st.id, st.name, c.name as class_name into s
+  select st.id, st.name, st.grade, c.name as class_name into s
     from public.students st join public.classes c on c.id = st.class_id
     where upper(st.code) = upper(trim(p_code)) and st.active;
   if not found then raise exception 'invalid_code'; end if;
   insert into public.student_devices(auth_uid, student_id) values (auth.uid(), s.id)
     on conflict (auth_uid) do update set student_id = excluded.student_id, created_at = now();
-  return json_build_object('id', s.id, 'name', s.name, 'class_name', s.class_name);
+  return json_build_object('id', s.id, 'name', s.name, 'grade', s.grade, 'class_name', s.class_name);
 end $$;
 
 -- ---------- Đăng ký giáo viên (cần mã mời) ----------
@@ -125,13 +134,15 @@ begin
 end $$;
 
 -- ---------- Thêm học sinh, tự sinh mã ----------
-create or replace function public.add_students(p_class uuid, p_names text[]) returns setof public.students
+drop function if exists public.add_students(uuid, text[]);   -- bản cũ chưa có khối lớp
+create or replace function public.add_students(p_class uuid, p_names text[], p_grade int default null) returns setof public.students
 language plpgsql security definer set search_path = public as $$
 declare n text; c text; alphabet text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; i int;
 begin
   if not exists(select 1 from public.classes where id = p_class and teacher_id = auth.uid()) then
     raise exception 'not_your_class';
   end if;
+  if p_grade is not null and p_grade not in (3, 4) then raise exception 'bad_grade'; end if;
   foreach n in array p_names loop
     if length(trim(n)) = 0 then continue; end if;
     loop
@@ -139,12 +150,12 @@ begin
       for i in 1..6 loop c := c || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1); end loop;
       exit when not exists(select 1 from public.students where code = c);
     end loop;
-    return query insert into public.students(class_id, name, code) values (p_class, trim(n), c) returning *;
+    return query insert into public.students(class_id, name, code, grade) values (p_class, trim(n), c, p_grade) returning *;
   end loop;
 end $$;
 
 grant execute on function public.student_login(text), public.register_teacher(text, text),
-  public.add_students(uuid, text[]), public.my_student_id(), public.is_teacher(),
+  public.add_students(uuid, text[], int), public.my_student_id(), public.my_grade(), public.is_teacher(),
   public.teacher_owns_student(text) to authenticated;
 
 
@@ -176,7 +187,8 @@ create policy students_self on public.students for select using (id = public.my_
 
 drop policy if exists attempts_insert_self on public.attempts;
 create policy attempts_insert_self on public.attempts for insert
-  with check (student_id = public.my_student_id() and teacher_score is null);
+  with check (student_id = public.my_student_id() and teacher_score is null
+              and (public.my_grade() is null or grade = public.my_grade()));
 drop policy if exists attempts_select on public.attempts;
 create policy attempts_select on public.attempts for select
   using (student_id = public.my_student_id() or public.teacher_owns_student(student_id::text));
@@ -199,7 +211,8 @@ on conflict (id) do nothing;
 
 drop policy if exists rec_insert_self on storage.objects;
 create policy rec_insert_self on storage.objects for insert to authenticated
-  with check (bucket_id = 'recordings' and (storage.foldername(name))[1] = public.my_student_id()::text);
+  with check (bucket_id = 'recordings' and (storage.foldername(name))[1] = public.my_student_id()::text
+              and (public.my_grade() is null or split_part((storage.foldername(name))[2], '-', 1) = public.my_grade()::text));
 drop policy if exists rec_select on storage.objects;
 create policy rec_select on storage.objects for select to authenticated
   using (bucket_id = 'recordings' and (

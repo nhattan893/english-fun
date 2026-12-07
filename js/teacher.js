@@ -8,8 +8,9 @@ import { radar, lineChart, barChart, COLORS, enableTips } from './charts.js';
 import { makeXlsx } from './xlsx.js';
 import {
   analyzeClass, suggestions, SKILLS, LEVELS, GROUPS, ACT_NAMES, PASS, levelOf, scoreOf, itemText,
-  pct, fmtDays, fmtMin, dayKey,
+  pct, fmtDays, fmtMin, dayKey, EXAMS, EXAM_GRADES,
 } from './analytics.js';
+import { isExamUnit, examLabel, examOfUnit } from '../content/exams.js';
 
 const T = {
   tab: 'overview', classId: null, classes: [], students: [], hidden: [], attempts: null, notes: [], notesOk: true, cls: null,
@@ -141,6 +142,7 @@ function tabOverview() {
     kpis, alert,
     panel('Nhóm học sinh và gợi ý can thiệp', 'Máy tự xếp nhóm theo mức độ tham gia và mức nắm vững. Bấm tên một em để xem hồ sơ và gợi ý cụ thể.', groups),
     panel('Tiến độ và mức độ tham gia', 'Bấm tiêu đề cột để sắp xếp. Bấm tên em để xem hồ sơ.', progressTable()),
+    examPanel(),
     heatmapPanel(),
     h('div', { class: 'two' },
       panel('Kỹ năng của cả lớp', 'Điểm trung bình theo kỹ năng. Kỹ năng nào thấp nhất nên được ưu tiên trên lớp.',
@@ -221,6 +223,44 @@ function heatmapPanel() {
     gsel, legend, enableTips(h('div', { class: 'scroll' }, tbl)));
 }
 
+// ---------- Kết quả ôn thi ----------
+const examGradesInUse = () => gradesInUse().filter(g => EXAM_GRADES.includes(g))
+  .concat([...new Set((T.cls ? T.cls.rows : []).flatMap(x => Object.values(x.r.exams).map(e => e.grade)))]).filter((g, i, a) => a.indexOf(g) === i).sort();
+const tenChip = (e, onclick) => {
+  if (!e) return h('span', { class: 'hint' }, '—');
+  const lv = levelOf(e.best / 10);
+  return h('span', { class: 'lv lv-' + lv + (onclick ? ' clickable' : ''), onclick, 'data-tip': `Điểm cao nhất ${e.best}/10 · lần đầu ${e.first}/10 · làm ${e.times} lần${e.pending ? ` · ${e.pending} câu chờ chấm tay` : ''} · lần cuối ${new Date(e.last).toLocaleDateString('vi-VN')}` },
+    String(e.best).replace('.', ',') + (e.pending ? '*' : ''));
+};
+function examPanel() {
+  const grades = examGradesInUse();
+  if (!grades.length) return null;
+  const rows = T.cls.rows;
+  const tables = grades.map(g => {
+    const mine = rows.filter(x => !x.student.grade || x.student.grade === g || Object.values(x.r.exams).some(e => e.grade === g));
+    const avg = (id, part) => { const v = mine.map(x => x.r.exams[`${g}-${100 + id}-exam_${part}`]).filter(Boolean).map(e => e.best); return v.length ? String(Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10).replace('.', ',') + ` (${v.length} em)` : '—'; };
+    return h('div', {}, grades.length > 1 ? h('h4', {}, 'Lớp ' + g) : null, enableTips(h('div', { class: 'scroll' }, h('table', { class: 'tbl rep' },
+      h('tr', {}, h('th', { rowspan: 2 }, 'Học sinh'), ...EXAMS.map(e => h('th', { colspan: 2, 'data-tip': `Unit ${e.from}–${e.to}` }, e.name))),
+      h('tr', {}, ...EXAMS.flatMap(() => [h('th', {}, '🗣️ Nói'), h('th', {}, '✍️ Viết')])),
+      ...mine.map(x => h('tr', {}, h('td', {}, h('a', { class: 'lnk', onclick: () => openStudent(x.student.id) }, x.student.name)),
+        ...EXAMS.flatMap(e => ['speak', 'write'].map(part => h('td', { class: 'num' }, tenChip(x.r.exams[`${g}-${100 + e.id}-exam_${part}`],
+          () => openRecords({ student: x.student.id, grade: String(g), unit: String(100 + e.id), act: 'exam_' + part }))))))),
+      h('tr', { class: 'avg' }, h('td', {}, 'Trung bình'), ...EXAMS.flatMap(e => ['speak', 'write'].map(part => h('td', { class: 'num' }, avg(e.id, part)))))))));
+  });
+  return panel('Kết quả ôn thi', 'Điểm hệ 10, lấy điểm cao nhất của từng câu qua các lần làm. Dấu * là còn câu nói máy không nghe được, cần giáo viên nghe và chấm tay. Rê chuột để xem điểm lần đầu và số lần làm; bấm điểm để xem bài làm.', ...tables);
+}
+function examStudentPanel(x) {
+  const list = Object.values(x.r.exams).sort((a, b) => a.grade - b.grade || a.id - b.id || a.part.localeCompare(b.part));
+  if (!list.length) return EXAM_GRADES.includes(x.student.grade) ? panel('Kết quả ôn thi', null, h('p', { class: 'hint' }, 'Em chưa làm đề ôn thi nào.')) : null;
+  return panel('Kết quả ôn thi', 'Điểm hệ 10. "Lần đầu" là điểm khi em làm đề lần đầu tiên, "Cao nhất" là điểm tốt nhất từng câu qua các lần làm.',
+    h('div', { class: 'scroll' }, h('table', { class: 'tbl rep' },
+      h('tr', {}, h('th', {}, 'Đề'), h('th', {}, 'Phần'), h('th', {}, 'Lần đầu'), h('th', {}, 'Cao nhất'), h('th', {}, 'Số lần làm'), h('th', {}, 'Lần cuối'), h('th', {}, '')),
+      ...list.map(e => h('tr', {}, h('td', {}, `Lớp ${e.grade} · ${(examOfUnit(e.unit) || {}).name || e.unit}`), h('td', {}, e.part === 'speak' ? '🗣️ Nói' : '✍️ Viết'),
+        h('td', { class: 'num' }, String(e.first).replace('.', ',')), h('td', { class: 'num' }, tenChip(e)), h('td', { class: 'num' }, e.times),
+        h('td', {}, new Date(e.last).toLocaleDateString('vi-VN'), e.pending ? h('div', { class: 'hint' }, `${e.pending} câu chờ chấm tay`) : null),
+        h('td', {}, h('button', { class: 'small', onclick: () => openRecords({ student: x.student.id, grade: String(e.grade), unit: String(e.unit), act: 'exam_' + e.part }) }, 'Xem bài')))))));
+}
+
 function hardTable() {
   const items = T.cls.hardItems;
   if (!items.length) return h('p', { class: 'hint' }, 'Chưa đủ dữ liệu (cần ít nhất 2 em làm cùng một mục).');
@@ -275,7 +315,7 @@ function tabStudent() {
     ...SKILLS.map(k => h('tr', {}, h('td', {}, k.name, h('div', { class: 'hint' }, k.hint)), h('td', {}, meter(r.skills[k.key])), h('td', { class: 'num' }, pct(C.skills[k.key])), h('td', {}, r.skills[k.key] == null ? '—' : levelChip(levelOf(r.skills[k.key]))))));
 
   body(pick, head, kpis, sugg, charts, panel('Bảng điểm kỹ năng', null, h('div', { class: 'scroll' }, skillTbl)),
-    unitStrips(x), pairsPanel(x), recentPanel(x), notesPanel(s));
+    unitStrips(x), examStudentPanel(x), pairsPanel(x), recentPanel(x), notesPanel(s));
 }
 
 function unitStrips(x) {
@@ -346,13 +386,14 @@ function tabRecords() {
   const out = h('div', {});
   const list = () => {
     const rows = all.filter(a => (!f.student || a.student_id === f.student) && (!f.grade || a.grade === +f.grade) && (!f.unit || a.unit === +f.unit)
-      && (!f.act || a.activity === f.act) && (!f.pending || (a.teacher_score == null && a.activity !== 'choose')));
+      && (!f.act || a.activity === f.act) && (!f.pending || (a.teacher_score == null && a.activity !== 'choose' && a.activity !== 'exam_write')));
     out.replaceChildren(h('p', { class: 'hint' }, `${rows.length} lượt${rows.length > 200 ? ' (hiện 200 lượt mới nhất)' : ''}`), ...rows.slice(0, 200).map(card));
   };
   body(h('div', { class: 'filters' },
     sel('student', [['', 'Tất cả học sinh'], ...T.students.map(s => [s.id, s.name])]),
     sel('grade', [['', 'Mọi lớp'], ...GRADES.map(g => [String(g.grade), 'Lớp ' + g.grade])]),
-    sel('unit', [['', 'Mọi unit'], ...Array.from({ length: f.grade ? unitCount(+f.grade) : Math.max(...GRADES.map(g => g.units.length)) }, (_, i) => [String(i + 1), 'Unit ' + (i + 1)])]),
+    sel('unit', [['', 'Mọi unit'], ...Array.from({ length: f.grade ? unitCount(+f.grade) : Math.max(...GRADES.map(g => g.units.length)) }, (_, i) => [String(i + 1), 'Unit ' + (i + 1)]),
+      ...(!f.grade || EXAM_GRADES.includes(+f.grade) ? EXAMS.map(e => [String(100 + e.id), 'Đề ôn ' + e.name]) : [])]),
     sel('act', [['', 'Mọi hoạt động'], ...Object.entries(ACT_NAMES)]),
     h('label', {}, pend, ' Chỉ bài chưa chấm')), out);
   list();
@@ -366,14 +407,16 @@ function card(a) {
     } }, l)));
   const d = new Date(a.created_at);
   const sc = scoreOf(a);
+  const written = a.activity === 'exam_write', isEx = isExamUnit(a.unit);
   return h('div', { class: 'rec' },
-    h('div', { class: 'rec-head' }, h('a', { class: 'lnk', onclick: () => openStudent(a.student_id) }, h('b', {}, sname(a.student_id))), ` · Lớp ${a.grade} U${a.unit} · ${ACT_NAMES[a.activity] || a.activity}`,
+    h('div', { class: 'rec-head' }, h('a', { class: 'lnk', onclick: () => openStudent(a.student_id) }, h('b', {}, sname(a.student_id))), ` · Lớp ${a.grade} ${isEx ? examLabel(a.unit) : 'U' + a.unit} · ${ACT_NAMES[a.activity] || a.activity}`,
       h('span', { class: 'time' }, d.toLocaleString('vi-VN'))),
-    h('div', {}, 'Đề: ', h('i', {}, a.prompt || ''), a.activity === 'answer' && a.expected ? h('span', { class: 'hint' }, ' · Mẫu: ' + a.expected) : null),
+    h('div', {}, 'Đề: ', h('i', {}, a.prompt || ''), (a.activity === 'answer' || isEx) && a.expected ? h('span', { class: 'hint' }, (written ? ' · Đáp án: ' : ' · Mẫu: ') + a.expected) : null),
+    written ? h('div', {}, 'Em viết: ', h('b', {}, a.transcript || '(bỏ trống)')) :
     a.activity !== 'choose' ? h('div', {}, 'Máy nghe: ', h('b', {}, a.transcript || '(không nghe được)'), a.engine && a.engine !== 'none' ? h('span', { class: 'hint' }, ' [' + a.engine + ']') : null) : h('div', {}, 'Đã chọn: ', h('b', {}, a.transcript)),
     h('div', {}, 'Máy chấm: ', h('b', {}, pct(a.auto_score)), a.activity === 'answer' ? ` · Gợi ý dùng: mức ${a.support_level || 0}` : '',
       sc != null ? h('span', { class: 'hint' }, sc >= PASS ? ' · Đạt' : ' · Chưa đạt') : null),
-    a.activity !== 'choose' ? audioBtn(a, '▶ Nghe bài nói') : null,
+    a.activity !== 'choose' && !written ? audioBtn(a, '▶ Nghe bài nói') : null,
     a.activity !== 'choose' ? h('div', { class: 'trow' }, 'Giáo viên chấm: ', scoreBtns) : null);
 }
 
@@ -461,6 +504,9 @@ function buildSheets() {
     ...Object.fromEntries(g.units.map(u => { const k = x.r.units[`${g.grade}-${u.u}`]; return [`U${u.u}`, k ? P(k.mastery) : '']; })) }))]);
   for (const g of GRADES.filter(x => gradesInUse().includes(x.grade))) sheets.push([`Hoàn thành Unit lớp ${g.grade}`, C.rows.map(x => ({ 'Họ tên': x.student.name,
     ...Object.fromEntries(g.units.map(u => { const k = x.r.units[`${g.grade}-${u.u}`]; return [`U${u.u}`, k ? P(k.completion) : '']; })) }))]);
+  if (C.rows.some(x => Object.keys(x.r.exams).length)) sheets.push(['Ôn thi', C.rows.flatMap(x => Object.values(x.r.exams).sort((a, b) => a.grade - b.grade || a.id - b.id).map(e => ({
+    'Họ tên': x.student.name, 'Mã': x.student.code || '', 'Lớp': e.grade, 'Đề': (examOfUnit(e.unit) || {}).name || e.unit, 'Phần': e.part === 'speak' ? 'Nói' : 'Viết',
+    'Điểm lần đầu (/10)': e.first, 'Điểm cao nhất (/10)': e.best, 'Số câu đã làm': e.done, 'Tổng số câu': e.n, 'Số lần làm': e.times, 'Câu chờ chấm tay': e.pending, 'Lần cuối': D(e.last) })))]);
   sheets.push(['Câu hay sai', C.hardItems.map(it => ({ 'Lớp': it.grade, 'Unit': it.unit, 'Hoạt động': ACT_NAMES[it.act], 'Câu / từ': it.text, 'Câu mẫu': it.model,
     'Đúng lần đầu (%)': P(it.first), 'Điểm tốt nhất TB (%)': P(it.best), 'Số em đã làm': it.bests.length, 'Số em chưa đạt': it.failed }))]);
   sheets.push(['Tiến bộ theo tuần', C.rows.flatMap(x => x.r.weekly.map(w => ({ 'Họ tên': x.student.name, 'Tuần bắt đầu': new Date(w.week).toLocaleDateString('vi-VN'), 'Điểm nói TB (%)': P(w.score), 'Số lượt': w.n })))]);
@@ -469,7 +515,7 @@ function buildSheets() {
     'Chênh lệch': P(p.delta), 'Máy nghe lần đầu': p.firstTry.transcript || '', 'Máy nghe sau cùng': p.lastTry.transcript || '', 'Thời điểm đầu': D(p.firstTry.created_at), 'Thời điểm sau cùng': D(p.lastTry.created_at) })))]);
   const code = id => (T.students.find(s => s.id === id) || {}).code || '';
   sheets.push(['Lượt làm bài (thô)', (T.attempts || []).slice().reverse().map(a => ({ 'Thời điểm': D(a.created_at), 'Ngày': dayKey(a.created_at), 'Họ tên': sname(a.student_id), 'Mã': code(a.student_id),
-    'Lớp': a.grade, 'Unit': a.unit, 'Hoạt động': ACT_NAMES[a.activity] || a.activity, 'Mục số': a.item_index, 'Đề': a.prompt || '', 'Đáp án / câu mẫu': a.expected || '',
+    'Lớp': a.grade, 'Unit': isExamUnit(a.unit) ? examLabel(a.unit) : a.unit, 'Hoạt động': ACT_NAMES[a.activity] || a.activity, 'Mục số': a.item_index, 'Đề': a.prompt || '', 'Đáp án / câu mẫu': a.expected || '',
     'Máy nghe được': a.transcript || '', 'Bộ nhận dạng': a.engine || '', 'Máy chấm (%)': P(a.auto_score), 'GV chấm (%)': P(a.teacher_score), 'Điểm dùng (%)': P(scoreOf(a)),
     'Mức gợi ý': a.support_level ?? '', 'Độ dài ghi âm (giây)': a.duration_ms ? +(a.duration_ms / 1000).toFixed(1) : '', 'Thiết bị': a.device || '', 'File ghi âm': a.audio_path || '' }))]);
   sheets.push(['Ghi chú giáo viên', T.notes.map(n => ({ 'Thời điểm': D(n.created_at), 'Họ tên': sname(n.student_id), 'Ghi chú': n.note }))]);

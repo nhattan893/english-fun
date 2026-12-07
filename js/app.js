@@ -4,6 +4,8 @@ import { say, beep, startTake, canRecord, canSpeak, inAppBrowser, isIOSDevice } 
 import { scoreAnswer, scoreRepeat, scoreWord, stars } from './scorer.js';
 import { h, mount, starsEl, toast, shuffle } from './ui.js';
 import { renderTeacher } from './teacher.js';
+import { EXAM_GRADES } from '../content/exams.js';
+import { initExam, renderExamList, renderExamSpeak, renderExamWrite } from './exam.js';
 
 const ACTS = [
   { key: 'words',  icon: '🔤', name: 'Từ mới',            en: 'Words' },
@@ -109,7 +111,9 @@ function renderHome() {
       h('div', { class: 'name' }, u.t), h('div', { class: 'vi' }, u.vi),
       sc != null ? starsEl(stars(sc)) : h('span', { class: 'new' }, 'Chưa học'));
   }));
-  mount(topbar(), demoBanner(), inAppBanner(), h('main', {}, h('h2', { class: 'hello' }, `Chào ${backend.currentStudent().name}! Hôm nay học bài nào?`), tabs, grid));
+  const examLink = EXAM_GRADES.includes(g.grade) ? h('a', { class: 'exam-banner', href: '#/exams/' + g.grade },
+    h('span', { class: 'ico' }, '📝'), h('div', {}, h('b', {}, 'Ôn thi Lớp ' + g.grade), h('div', { class: 'hint' }, 'Thi nói và thi viết · 4 đề giữa kỳ, cuối kỳ')), h('span', { class: 'go' }, '➜')) : null;
+  mount(topbar(), demoBanner(), inAppBanner(), h('main', {}, h('h2', { class: 'hello' }, `Chào ${backend.currentStudent().name}! Hôm nay học bài nào?`), tabs, examLink, grid));
 }
 
 // ---------- Trang unit ----------
@@ -303,6 +307,15 @@ function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   if (parts[0] === 'teacher') return renderTeacher();
   if (!backend.currentStudent()) return renderLogin();
+  if ((parts[0] === 'exams' || parts[0] === 'exam') && !(canOpen(+parts[1]) && EXAM_GRADES.includes(+parts[1]))) {
+    history.replaceState(null, '', '#/'); return renderHome();
+  }
+  if (parts[0] === 'exams') return renderExamList(+parts[1], allowedGrades().filter(g => EXAM_GRADES.includes(g)));
+  if (parts[0] === 'exam') {
+    const ok = parts[3] === 'write' ? renderExamWrite(+parts[1], +parts[2]) : renderExamSpeak(+parts[1], +parts[2]);
+    if (!ok) { history.replaceState(null, '', '#/exams/' + parts[1]); return renderExamList(+parts[1], allowedGrades().filter(g => EXAM_GRADES.includes(g))); }
+    return;
+  }
   if ((parts[0] === 'unit' || parts[0] === 'act') && !canOpen(+parts[1])) {
     toast('Bài này không thuộc lớp của em. Em học bài Lớp ' + allowedGrades()[0] + ' nhé!', 3500);
     history.replaceState(null, '', '#/'); return renderHome();
@@ -318,6 +331,7 @@ function route() {
   renderHome();
 }
 
+initExam({ topbar, micButton, feedback, record, progress: () => progress, banners: () => [demoBanner(), inAppBanner()].filter(Boolean) });
 window.addEventListener('hashchange', route);
 window.addEventListener('online', () => { if (backend.currentStudent()) flushOffline(backend).catch(console.warn); });
 (async () => {

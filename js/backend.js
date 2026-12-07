@@ -4,6 +4,7 @@
 // Muốn đổi sang máy chủ khác sau này: viết một lớp mới có cùng các hàm.
 
 import { CONFIG } from './config.js';
+import { driveGet } from './media.js';
 
 const LS = 'eng_';
 const ls = {
@@ -114,7 +115,24 @@ class DemoBackend {
     if (studentIds) a = a.filter(x => studentIds.includes(x.student_id));
     return a.sort((x, y) => y.created_at.localeCompare(x.created_at));
   }
-  async audioUrl(path) { const b = await idbGet(path); return b ? URL.createObjectURL(b) : null; }
+  async audioUrl(path) {
+    if (/^(drive|archived):/.test(path || '')) return null;
+    const b = await idbGet(path); return b ? URL.createObjectURL(b) : null;
+  }
+  // --- dự án cuối unit ---
+  async accessToken() { return null; }
+  async myProjects(grade, unit) {
+    const st = this.currentStudent();
+    return ls.get('db_attempts', []).filter(a => a.student_id === st.id && a.activity === 'project' && a.grade === grade && a.unit === unit)
+      .sort((x, y) => y.created_at.localeCompare(x.created_at));
+  }
+  async setProjectReview(id, alternatives, score, note) {
+    const all = ls.get('db_attempts', []); const r = all.find(x => x.id === id);
+    if (r) { r.alternatives = alternatives; r.teacher_score = score; r.teacher_note = note; r.scored_at = new Date().toISOString(); }
+    ls.set('db_attempts', all);
+  }
+  // --- dọn dung lượng (chế độ dùng thử: ghi âm nằm trên máy, không cần dọn) ---
+  async listRecordings() { return []; }
   async setTeacherScore(id, score, note) {
     const all = ls.get('db_attempts', []); const r = all.find(x => x.id === id);
     if (r) { r.teacher_score = score; r.teacher_note = note ?? r.teacher_note; r.scored_at = new Date().toISOString(); }
@@ -244,7 +262,63 @@ class CloudBackend {
     }
     return out;
   }
-  async audioUrl(path) { const { data } = await this.sb.storage.from(CONFIG.AUDIO_BUCKET).createSignedUrl(path, 3600); return data && data.signedUrl; }
+  async audioUrl(path) {
+    if (!path || path.startsWith('archived:')) return null;          // đã tải về máy giáo viên và xóa khỏi máy chủ
+    if (path.startsWith('drive:')) {                                  // đã chuyển sang Google Drive
+      const b = await driveGet(await this.accessToken(), path.slice(6)); return URL.createObjectURL(b);
+    }
+    const { data } = await this.sb.storage.from(CONFIG.AUDIO_BUCKET).createSignedUrl(path, 3600); return data && data.signedUrl;
+  }
+  // --- dự án cuối unit ---
+  async accessToken() {
+    const { data } = await this.sb.auth.getSession();          // tự làm mới phiên nếu sắp hết hạn
+    this.session = data.session || this.session;
+    return this.session && this.session.access_token;
+  }
+  async myProjects(grade, unit) {
+    const st = this.currentStudent();
+    const { data, error } = await this.sb.from('attempts').select('*').eq('student_id', st.id).eq('activity', 'project')
+      .eq('grade', grade).eq('unit', unit).order('created_at', { ascending: false });
+    if (error) throw error; return data;
+  }
+  async setProjectReview(id, alternatives, score, note) {
+    const { error } = await this.sb.from('attempts').update({ alternatives, teacher_score: score, teacher_note: note, scored_at: new Date().toISOString() }).eq('id', id);
+    if (error) throw error;
+  }
+  // --- dọn dung lượng máy chủ: liệt kê ghi âm của các học sinh (mỗi em một thư mục, trong đó mỗi unit một thư mục) ---
+  async listRecordings(studentIds, onStep) {
+    const B = this.sb.storage.from(CONFIG.AUDIO_BUCKET), out = [];
+    const listAll = async prefix => {
+      const rows = [];
+      for (let off = 0; ; off += 1000) {
+        const { data, error } = await B.list(prefix, { limit: 1000, offset: off });
+        if (error) throw error; rows.push(...data); if (data.length < 1000) break;
+      }
+      return rows;
+    };
+    let k = 0;
+    for (const sid of studentIds) {
+      onStep && onStep(++k, studentIds.length);
+      for (const e of await listAll(sid)) {
+        if (e.id) { out.push({ path: `${sid}/${e.name}`, size: (e.metadata && e.metadata.size) || 0, created_at: e.created_at, student_id: sid }); continue; }
+        for (const f of await listAll(`${sid}/${e.name}`)) {
+          if (f.id) out.push({ path: `${sid}/${e.name}/${f.name}`, size: (f.metadata && f.metadata.size) || 0, created_at: f.created_at, student_id: sid });
+        }
+      }
+    }
+    return out;
+  }
+  async downloadRecording(path) { const { data, error } = await this.sb.storage.from(CONFIG.AUDIO_BUCKET).download(path); if (error) throw error; return data; }
+  async removeRecordings(paths) {
+    for (let i = 0; i < paths.length; i += 100) {
+      const { error } = await this.sb.storage.from(CONFIG.AUDIO_BUCKET).remove(paths.slice(i, i + 100));
+      if (error) throw error;
+    }
+  }
+  async setAudioPath(oldPath, newPath) {
+    const { error } = await this.sb.from('attempts').update({ audio_path: newPath }).eq('audio_path', oldPath);
+    if (error) throw error;
+  }
   async setTeacherScore(id, score, note) {
     const patch = { teacher_score: score, scored_at: new Date().toISOString() };
     if (note !== undefined) patch.teacher_note = note;          // chấm lại không xóa nhận xét cũ

@@ -13,7 +13,7 @@ export const LEVELS = {              // mức nắm vững một unit / một k�
   mid:  { min: 0.5, name: 'Đang hình thành', icon: '~' },
   low:  { min: 0,   name: 'Cần hỗ trợ', icon: '!' },
 };
-export const ACT_NAMES = { words: 'Từ mới', choose: 'Nghe chọn hình', repeat: 'Nhắc lại câu', answer: 'Trả lời câu hỏi', ...STORY_ACT_NAMES, ...EXAM_ACTS };
+export const ACT_NAMES = { words: 'Từ mới', choose: 'Nghe chọn hình', repeat: 'Nhắc lại câu', answer: 'Trả lời câu hỏi', ...STORY_ACT_NAMES, ...EXAM_ACTS, project: 'Dự án cuối unit' };
 // Hoạt động chạm chọn (không có ghi âm); dòng tổng kết nhiệm vụ (engine 'task') cũng không có ghi âm
 export const CLICK_ACTS = ['choose', 'story', 'task_find'];
 export const noAudio = a => CLICK_ACTS.includes(a.activity) || a.engine === 'task';
@@ -99,7 +99,8 @@ export function analyzeStudent(attempts, now = Date.now()) {
 
   // Bài ôn thi tính riêng (không trộn vào mức nắm vững theo unit)
   r.exams = examResults(list);
-  const learn = list.filter(a => !isExamUnit(a.unit));
+  // Bài dự án cuối unit cũng tính riêng (giáo viên chấm theo tiêu chí trong thẻ "Dự án")
+  const learn = list.filter(a => !isExamUnit(a.unit) && a.activity !== 'project');
 
   // 2. Từng mục: các lần thử
   const items = {};
@@ -261,7 +262,8 @@ export function analyzeClass(students, attempts, now = Date.now()) {
     minutes: mean(active.map(x => x.r.minutes)),
     mastery: mean(active.filter(x => x.r.mastery != null).map(x => x.r.mastery)),
     skills: {},
-    pending: attempts.filter(a => !noAudio(a) && a.activity !== 'exam_write' && a.teacher_score == null && a.audio_path).length,
+    pending: attempts.filter(a => !noAudio(a) && a.activity !== 'exam_write' && a.activity !== 'project' && a.teacher_score == null && a.audio_path).length,
+    projectsPending: attempts.filter(a => a.activity === 'project' && a.teacher_score == null).length,
   };
   for (const s of SKILLS) cls.skills[s.key] = mean(active.map(x => x.r.skills[s.key]).filter(v => v != null));
 

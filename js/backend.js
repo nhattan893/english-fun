@@ -104,6 +104,10 @@ class DemoBackend {
     if (r) { r.teacher_score = score; r.teacher_note = note ?? r.teacher_note; r.scored_at = new Date().toISOString(); }
     ls.set('db_attempts', all);
   }
+  // ghi chú / nhận xét của giáo viên cho từng học sinh
+  async listNotes(studentIds) { return ls.get('db_notes', []).filter(n => !studentIds || studentIds.includes(n.student_id)).sort((a, b) => b.created_at.localeCompare(a.created_at)); }
+  async addNote(studentId, note) { const n = { id: uid(), student_id: studentId, note, created_at: new Date().toISOString() }; const all = ls.get('db_notes', []); all.push(n); ls.set('db_notes', all); return n; }
+  async deleteNote(id) { ls.set('db_notes', ls.get('db_notes', []).filter(n => n.id !== id)); }
 }
 
 // =================================================================
@@ -199,6 +203,19 @@ class CloudBackend {
     const { error } = await this.sb.from('attempts').update({ teacher_score: score, teacher_note: note ?? null, scored_at: new Date().toISOString() }).eq('id', id);
     if (error) throw error;
   }
+  async listNotes(studentIds) {
+    let q = this.sb.from('student_notes').select('*').order('created_at', { ascending: false });
+    if (studentIds) q = q.in('student_id', studentIds);
+    const { data, error } = await q;
+    if (error) { if (/student_notes|relation|schema cache/i.test(error.message)) throw new Error('need_sql'); throw error; }
+    return data;
+  }
+  async addNote(studentId, note) {
+    const { data, error } = await this.sb.from('student_notes').insert({ student_id: studentId, teacher_id: this.teacher().id, note }).select().single();
+    if (error) { if (/student_notes|relation|schema cache/i.test(error.message)) throw new Error('need_sql'); throw error; }
+    return data;
+  }
+  async deleteNote(id) { const { error } = await this.sb.from('student_notes').delete().eq('id', id); if (error) throw error; }
 }
 
 // Lưu tạm khi mất mạng, gửi lại sau (không gồm ghi âm)

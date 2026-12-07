@@ -64,6 +64,17 @@ create table if not exists public.attempts (
 );
 create index if not exists attempts_student_idx on public.attempts(student_id, grade, unit);
 
+-- ghi chú / nhận xét của giáo viên cho từng học sinh (thêm 12/2026 cho báo cáo mới)
+create table if not exists public.student_notes (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references public.students(id) on delete cascade,
+  teacher_id uuid not null references public.teachers(id) on delete cascade default auth.uid(),
+  note text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists student_notes_student_idx on public.student_notes(student_id, created_at desc);
+create index if not exists attempts_time_idx on public.attempts(student_id, created_at);
+
 -- ---------- Hàm trợ giúp ----------
 create or replace function public.my_student_id() returns uuid
 language sql stable security definer set search_path = public as $$
@@ -139,7 +150,7 @@ grant execute on function public.student_login(text), public.register_teacher(te
 
 -- Quyền truy cập bảng (RLS bên dưới vẫn giới hạn từng dòng)
 grant usage on schema public to authenticated;
-grant select, insert, update, delete on public.teachers, public.classes, public.students, public.attempts to authenticated;
+grant select, insert, update, delete on public.teachers, public.classes, public.students, public.attempts, public.student_notes to authenticated;
 
 -- ---------- Bảo mật theo dòng (RLS) ----------
 alter table public.app_settings enable row level security;
@@ -148,6 +159,7 @@ alter table public.classes enable row level security;
 alter table public.students enable row level security;
 alter table public.student_devices enable row level security;
 alter table public.attempts enable row level security;
+alter table public.student_notes enable row level security;
 
 drop policy if exists teachers_self on public.teachers;
 create policy teachers_self on public.teachers for select using (id = auth.uid());
@@ -174,6 +186,11 @@ create policy attempts_teacher_update on public.attempts for update
 drop policy if exists attempts_teacher_delete on public.attempts;
 create policy attempts_teacher_delete on public.attempts for delete
   using (public.teacher_owns_student(student_id::text));
+
+drop policy if exists notes_teacher on public.student_notes;
+create policy notes_teacher on public.student_notes for all
+  using (public.teacher_owns_student(student_id::text))
+  with check (public.teacher_owns_student(student_id::text) and teacher_id = auth.uid());
 
 -- ---------- Kho ghi âm ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

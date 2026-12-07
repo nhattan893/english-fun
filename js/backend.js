@@ -128,7 +128,7 @@ class DemoBackend {
 class CloudBackend {
   mode = 'cloud';
   async init() {
-    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm');
     this.sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
     const { data } = await this.sb.auth.getSession();
     this.session = data.session;

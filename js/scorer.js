@@ -26,7 +26,8 @@ export function normalize(text) {
     .replace(/(\d{1,2}):00\b/g, (_, h) => numWord(h) + " o'clock")
     .replace(/(\d{1,2}):30\b/g, (_, h) => numWord(h) + ' thirty')
     .replace(/(\d),(\d{3})/g, '$1$2')
-    .replace(/o'clock/g, 'oclock');
+    .replace(/o'clock/g, 'oclock')
+    .replace(/\bvietnam\b/g, 'viet nam');
   for (const [re, rep] of CONTRACTIONS) t = t.replace(re, rep);
   t = t.replace(/\b\d{1,2}\b/g, d => numWord(d));
   t = t.replace(/[^a-z0-9' ]+/g, ' ').replace(/'/g, '').replace(/\s+/g, ' ').trim();
@@ -110,7 +111,7 @@ export function scoreRepeat(transcripts, sentence) {
 
 // Chấm một từ: có nói ra từ đó không
 export function scoreWord(transcripts, word) {
-  return scoreIdeas(transcripts, [[word]]);
+  return scoreIdeas(transcripts, [[word, word.replace(/[\s-]+/g, '')]]);
 }
 
 // 0..1 -> số sao 0..3

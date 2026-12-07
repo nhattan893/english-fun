@@ -1,4 +1,5 @@
 // Hàm nhỏ để dựng giao diện
+import { EMOJI_ART } from './art-index.js';
 export function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -12,7 +13,54 @@ export function h(tag, attrs = {}, ...kids) {
   return el;
 }
 export const $ = s => document.querySelector(s);
-export function mount(...nodes) { const app = $('#app'); app.replaceChildren(...nodes); window.scrollTo(0, 0); }
+export function mount(...nodes) { const app = $('#app'); app.replaceChildren(...nodes.filter(n => n != null && n !== false)); artify(app); window.scrollTo(0, 0); }
+
+// ---------- Hình minh họa ----------
+// Đổi emoji trong chữ thành hình vẽ 3D cùng một phong cách (Microsoft Fluent Emoji, giấy phép MIT, lưu sẵn trong art/emoji/).
+// Hình vẽ riêng cho từ khó hiểu: viết "art:tên" trong nội dung (ví dụ 'art:this'), lấy từ art/scenes/tên.svg.
+const EMO_RE = /(\p{Extended_Pictographic}|[0-9#*]\uFE0F?\u20E3|art:[a-z0-9-]+)/u;
+const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('en', { granularity: 'grapheme' }) : null;
+const emoKey = g => [...g.replace(/\uFE0F/g, '')].map(c => c.codePointAt(0).toString(16)).join('-');
+const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'OPTION', 'SELECT', 'INPUT', 'TITLE']);
+export function artImg(g, cls = 'emo') {
+  const m = /^art:([a-z0-9-]+)$/.exec(g);
+  if (m) return h('img', { class: cls + ' scene', src: `art/scenes/${m[1]}.svg`, alt: '', draggable: 'false' });
+  const k = emoKey(g);
+  return EMOJI_ART.has(k) ? h('img', { class: cls, src: `art/emoji/${k}.webp`, alt: g, draggable: 'false' }) : null;
+}
+function artText(node) {
+  const t = node.nodeValue;
+  if (!t || !EMO_RE.test(t)) return;
+  const parts = [];
+  // tách "art:..." trước, rồi tách từng ký tự hiển thị (emoji ghép nhiều mã vẫn là một hình)
+  for (const chunk of t.split(/(art:[a-z0-9-]+)/)) {
+    if (!chunk) continue;
+    if (chunk.startsWith('art:')) { parts.push(artImg(chunk) || chunk); continue; }
+    const gs = seg ? [...seg.segment(chunk)].map(x => x.segment) : [chunk];
+    let buf = '';
+    for (const g of gs) {
+      const img = EMO_RE.test(g) ? artImg(g) : null;
+      if (img) { if (buf) parts.push(buf); buf = ''; parts.push(img); } else buf += g;
+    }
+    if (buf) parts.push(buf);
+  }
+  if (parts.length === 1 && typeof parts[0] === 'string') return;
+  node.replaceWith(...parts);
+}
+export function artify(root) {
+  if (!root) return;
+  if (root.nodeType === 3) { if (root.parentNode && !SKIP.has(root.parentNode.nodeName) && !root.parentNode.closest('svg,[data-noart]')) artText(root); return; }
+  if (root.nodeType !== 1 || SKIP.has(root.nodeName) || root.closest('svg,[data-noart]')) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => {
+    const p = n.parentNode; return !p || SKIP.has(p.nodeName) || p.closest('svg,[data-noart]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
+  const list = []; while (w.nextNode()) list.push(w.currentNode);
+  list.forEach(artText);
+}
+// Phần giao diện thay đổi sau khi dựng trang (gợi ý, kết quả chấm, thông báo...) cũng được đổi hình
+if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) artify(n); })
+    .observe(document.body || document.documentElement, { childList: true, subtree: true });
+}
 export function starsEl(n, max = 3) {
   return h('span', { class: 'stars', 'aria-label': `${n} sao` }, ...Array.from({ length: max }, (_, i) => h('span', { class: i < n ? 'on' : 'off' }, '★')));
 }

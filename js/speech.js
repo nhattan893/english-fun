@@ -19,7 +19,7 @@ if ('speechSynthesis' in window) {
 }
 export const canSpeak = 'speechSynthesis' in window;
 
-export function say(text, slow = false) {
+export function say(text, slow = false, opts = {}) {
   return new Promise(resolve => {
     if (!canSpeak) return resolve();
     speechSynthesis.cancel();
@@ -27,6 +27,7 @@ export function say(text, slow = false) {
     if (voice) u.voice = voice;
     u.lang = voice ? voice.lang : 'en-US';
     u.rate = slow ? 0.6 : 0.85;
+    if (opts.pitch) u.pitch = opts.pitch;   // giọng nhân vật: trẻ em cao hơn
     u.onend = u.onerror = () => resolve();
     speechSynthesis.speak(u);
     setTimeout(resolve, 8000 + text.length * 150);

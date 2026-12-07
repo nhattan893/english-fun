@@ -8,6 +8,8 @@ import { EXAM_GRADES } from '../content/exams.js';
 import { initExam, renderExamList, renderExamSpeak, renderExamWrite } from './exam.js';
 import { getStory, STORY_ACTS, storyItemCount } from '../content/stories.js';
 import { initStory, storySection, renderStory, renderRoleplay, renderFind, renderTell, renderWordCtx } from './story.js';
+import { getProject } from '../content/projects.js';
+import { initProject, projectCard, renderProject } from './project.js';
 
 const ACTS = [
   { key: 'words',  icon: '🔤', name: 'Từ mới',            en: 'Words' },
@@ -129,9 +131,11 @@ function renderHome() {
 function renderUnit(grade, n) {
   const u = getUnit(grade, n); if (!u) return renderHome();
   const st = getStory(grade, u.u);
+  const pj = getProject(grade, u.u);
   mount(topbar('#/'), h('main', {},
     h('div', { class: 'unit-head' }, h('div', { class: 'num' }, `Lớp ${grade} · Unit ${u.u}`), h('h1', {}, u.t), h('p', {}, u.vi)),
     st ? storySection(grade, u, st, actScore) : null,
+    pj && st ? projectCard(grade, u, pj, projectDone(grade, u)) : null,
     st ? h('div', { class: 'path-head small' }, h('div', { class: 'path-pic' }, '🔁'), h('div', {}, h('b', {}, 'Luyện thêm'), h('div', { class: 'hint' }, 'Ôn từ và mẫu câu của unit'))) : null,
     h('div', { class: 'acts' + (st ? ' compact' : '') }, ...ACTS.map((a, i) => {
       const sc = actScore(grade, u, a.key);
@@ -139,8 +143,10 @@ function renderUnit(grade, n) {
         h('div', { class: 'step' }, i + 1), h('div', { class: 'icon' }, a.icon),
         h('div', {}, h('div', { class: 'name' }, a.name), h('div', { class: 'en' }, a.en)),
         sc != null ? starsEl(stars(sc)) : h('span', { class: 'new' }, 'Bắt đầu'));
-    }))));
+    })),
+    pj && !st ? projectCard(grade, u, pj, projectDone(grade, u)) : null));
 }
+const projectDone = (grade, u) => { const p = progress[`${grade}-${u.u}`]; return !!(p && p.project); };
 
 // ---------- Nút micro dùng chung ----------
 function micButton(onDone) {
@@ -337,6 +343,7 @@ function route() {
     const grade = +parts[1], u = getUnit(grade, +parts[2]);
     if (!u) return renderHome();
     if (parts[3] === 'choose') return renderChoose(grade, u);
+    if (parts[3] === 'project') { const pj = getProject(grade, u.u); return pj ? renderProject(grade, u, pj) : renderUnit(grade, u.u); }
     const st = getStory(grade, u.u);
     const storyR = { story: renderStory, roleplay: renderRoleplay, task_find: renderFind, task_tell: renderTell, wordctx: renderWordCtx }[parts[3]];
     if (storyR) return st ? storyR(grade, u, st) : renderUnit(grade, u.u);
@@ -347,6 +354,7 @@ function route() {
 }
 
 initStory({ topbar, micButton, feedback, record, progress: () => progress, storyCount: (grade, u, act) => itemsOf(u, act, grade) });
+initProject({ topbar, record });
 initExam({ topbar, micButton, feedback, record, progress: () => progress, banners: () => [demoBanner(), inAppBanner()].filter(Boolean) });
 window.addEventListener('hashchange', route);
 window.addEventListener('online', () => { if (backend.currentStudent()) flushOffline(backend).catch(console.warn); });

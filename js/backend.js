@@ -27,6 +27,7 @@ function idb() {
   });
 }
 async function idbPut(key, blob) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('a', 'readwrite'); t.objectStore('a').put(blob, key); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function idbDel(key) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('a', 'readwrite'); t.objectStore('a').delete(key); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
 async function idbGet(key) { const db = await idb(); return new Promise((res, rej) => { const r = db.transaction('a').objectStore('a').get(key); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 
 // Tổng hợp tiến độ từ danh sách lượt làm
@@ -99,7 +100,8 @@ class DemoBackend {
     for (const n of names.map(x => x.trim()).filter(Boolean)) { const s = { id: uid(), class_id: classId, name: n, code: newCode(), grade, active: true }; all.push(s); out.push(s); }
     ls.set('db_students', all); return out;
   }
-  async removeStudent(id) { ls.set('db_students', ls.get('db_students', []).filter(s => s.id !== id)); }
+  async removeStudent(id) { const all = ls.get('db_students', []); for (const s of all) if (s.id === id) s.active = false; ls.set('db_students', all); }
+  async restoreStudent(id) { const all = ls.get('db_students', []); for (const s of all) if (s.id === id) s.active = true; ls.set('db_students', all); }
   async setStudentGrade(ids, grade) {
     const all = ls.get('db_students', []);
     for (const s of all) if (ids.includes(s.id)) s.grade = grade;
@@ -142,6 +144,7 @@ class CloudBackend {
     }
     const { data, error } = await this.sb.rpc('student_login', { p_code: code.trim() });
     if (error) throw new Error(/invalid_code/.test(error.message) ? 'invalid_code' : error.message);
+    if (data && data.error) throw new Error(data.error);          // invalid_code | too_many_tries
     ls.set('student', data); return data;
   }
   async logout() { ls.del('student'); await this.sb.auth.signOut(); }
@@ -158,16 +161,29 @@ class CloudBackend {
     if (audio && audio.blob && audio.blob.size) {
       const path = `${st.id}/${a.grade}-${a.unit}/${uid()}.${extOf(audio.blob.type)}`;
       const up = await this.sb.storage.from(CONFIG.AUDIO_BUCKET).upload(path, audio.blob, { contentType: audio.blob.type || 'audio/webm' });
-      if (!up.error) row.audio_path = path; else console.warn('upload', up.error);
+      if (!up.error) row.audio_path = path;
+      else {
+        console.warn('upload', up.error);
+        // mất mạng: giữ ghi âm trên máy để gửi lại sau
+        try { await idbPut(path, audio.blob); row.audio_pending = path; } catch (e) { console.warn(e); }
+      }
     }
+    if (row.audio_pending) { queueOffline(row); return row; }
     const { data, error } = await this.sb.from('attempts').insert(row).select().single();
     if (error) { queueOffline(row); console.warn(error); return row; }
     return data;
   }
   async myAttempts() {
     const st = this.currentStudent();
-    const { data, error } = await this.sb.from('attempts').select('grade,unit,activity,item_index,auto_score,teacher_score').eq('student_id', st.id).limit(5000);
-    if (error) throw error; return data;
+    // máy chủ trả tối đa 1.000 dòng mỗi lần: lấy từng trang cho đủ
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.sb.from('attempts').select('grade,unit,activity,item_index,auto_score,teacher_score')
+        .eq('student_id', st.id).order('created_at').range(from, from + 999);
+      if (error) throw error;
+      out.push(...data); if (data.length < 1000) break;
+    }
+    return out;
   }
   // --- giáo viên ---
   teacher() { return this.session && !this.session.user.is_anonymous ? ls.get('teacher', null) : null; }
@@ -211,6 +227,7 @@ class CloudBackend {
     return data;
   }
   async removeStudent(id) { const { error } = await this.sb.from('students').update({ active: false }).eq('id', id); if (error) throw error; }
+  async restoreStudent(id) { const { error } = await this.sb.from('students').update({ active: true }).eq('id', id); if (error) throw error; }
   async setStudentGrade(ids, grade) {
     const { error } = await this.sb.from('students').update({ grade }).in('id', ids);
     if (error) { if (/grade|schema cache|column/i.test(error.message)) throw new Error('need_sql_grade'); throw error; }
@@ -227,7 +244,9 @@ class CloudBackend {
   }
   async audioUrl(path) { const { data } = await this.sb.storage.from(CONFIG.AUDIO_BUCKET).createSignedUrl(path, 3600); return data && data.signedUrl; }
   async setTeacherScore(id, score, note) {
-    const { error } = await this.sb.from('attempts').update({ teacher_score: score, teacher_note: note ?? null, scored_at: new Date().toISOString() }).eq('id', id);
+    const patch = { teacher_score: score, scored_at: new Date().toISOString() };
+    if (note !== undefined) patch.teacher_note = note;          // chấm lại không xóa nhận xét cũ
+    const { error } = await this.sb.from('attempts').update(patch).eq('id', id);
     if (error) throw error;
   }
   async listNotes(studentIds) {
@@ -249,12 +268,30 @@ class CloudBackend {
 function queueOffline(row) { const q = ls.get('offline', []); q.push(row); ls.set('offline', q); }
 export async function flushOffline(be) {
   if (be.mode !== 'cloud') return;
-  const q = ls.get('offline', []); if (!q.length) return;
-  const { error } = await be.sb.from('attempts').insert(q);
-  if (!error) { ls.set('offline', []); return; }
-  // gửi từng bài; bài bị từ chối (ví dụ khác khối lớp đã được đổi) thì bỏ, lỗi mạng thì giữ lại
-  const keep = [];
+  const st = be.currentStudent(); if (!st) return;
+  const all = ls.get('offline', []); if (!all.length) return;
+  // chỉ gửi bài của học sinh đang đăng nhập; bài của bạn khác dùng chung máy được giữ lại tới khi bạn đó vào
+  const q = all.filter(r => r.student_id === st.id), others = all.filter(r => r.student_id !== st.id);
+  if (!q.length) return;
+  // gửi lại ghi âm còn giữ trên máy trước
   for (const row of q) {
+    if (!row.audio_pending) continue;
+    try {
+      const blob = await idbGet(row.audio_pending);
+      if (!blob) { delete row.audio_pending; continue; }
+      const up = await be.sb.storage.from(CONFIG.AUDIO_BUCKET).upload(row.audio_pending, blob, { contentType: blob.type || 'audio/webm' });
+      if (!up.error || /exists|Duplicate/i.test(up.error.message)) { row.audio_path = row.audio_pending; delete row.audio_pending; idbDel(row.audio_path).catch(() => {}); }
+      else if (/row-level security|violates|403|Unauthorized/i.test(up.error.message + up.error.statusCode)) { delete row.audio_pending; }
+    } catch (e) { console.warn(e); }
+  }
+  const pendingAudio = q.filter(r => r.audio_pending);          // vẫn chưa gửi được ghi âm: giữ lại, thử lần sau
+  const ready = q.filter(r => !r.audio_pending);
+  if (!ready.length) { ls.set('offline', others.concat(pendingAudio)); return; }
+  const { error } = await be.sb.from('attempts').insert(ready);
+  if (!error) { ls.set('offline', others.concat(pendingAudio)); return; }
+  // gửi từng bài; bài bị từ chối (ví dụ khác khối lớp đã được đổi) thì bỏ, lỗi mạng thì giữ lại
+  const keep = others.concat(pendingAudio);
+  for (const row of ready) {
     const r = await be.sb.from('attempts').insert(row);
     if (r.error && !/row-level security|violates|42501/i.test(r.error.message + r.error.code)) keep.push(row);
   }

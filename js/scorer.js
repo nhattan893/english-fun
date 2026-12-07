@@ -14,7 +14,7 @@ function numWord(n) {
 }
 
 const CONTRACTIONS = [
-  [/\bi'm\b/g, 'i am'], [/\b(it|he|she|that|what|who|where|there|here|name)'s\b/g, '$1 is'],
+  [/\bwon't\b/g, 'will not'], [/\bi'm\b/g, 'i am'], [/\b(it|he|she|that|what|who|where|there|here|name)'s\b/g, '$1 is'],
   [/\b(you|we|they)'re\b/g, '$1 are'], [/\bi'd\b/g, 'i would'], [/\b(\w+)n't\b/g, '$1 not'],
   [/\bcannot\b/g, 'can not'], [/\bcan not\b/g, 'can not'], [/\bwon not\b/g, 'will not'],
   [/\bca not\b/g, 'can not'], [/\blet's\b/g, 'let us'], [/\b(\w+)'ll\b/g, '$1 will'],
@@ -74,6 +74,29 @@ export function scoreIdeas(transcripts, ideas) {
     if (score > best.score) best = { score, found, missing, transcript: tr };
   }
   return best;
+}
+
+// Chấm câu TRẢ LỜI: như scoreIdeas, nhưng không cho điểm khi
+//  - học sinh chỉ đọc lại câu hỏi (lời nói gần như trùng câu hỏi, không thêm từ mới), hoặc
+//  - học sinh nói "I don't know" / "no idea".
+const NO_IDEA = /\b(do not know|dont know|no idea|not sure)\b/;
+export function isParrot(transcript, question) {
+  const t = normalize(transcript).split(' ').filter(Boolean).map(stem);
+  const q = new Set(normalize(question).split(' ').filter(Boolean).map(stem));
+  if (!t.length || !q.size) return false;
+  if (t.some(w => !q.has(w))) return false;           // có từ mới => là câu trả lời thật
+  // đọc lại gần đúng thứ tự câu hỏi (chuỗi con chung dài nhất >= 80% câu hỏi)
+  const qa = normalize(question).split(' ').filter(Boolean).map(stem);
+  const L = Array.from({ length: t.length + 1 }, () => new Array(qa.length + 1).fill(0));
+  for (let i = 1; i <= t.length; i++) for (let j = 1; j <= qa.length; j++)
+    L[i][j] = t[i - 1] === qa[j - 1] ? L[i - 1][j - 1] + 1 : Math.max(L[i - 1][j], L[i][j - 1]);
+  return L[t.length][qa.length] / qa.length >= 0.8;
+}
+export function scoreAnswer(transcripts, item) {
+  const list = (Array.isArray(transcripts) ? transcripts : [transcripts]).filter(Boolean);
+  const ok = list.filter(tr => !NO_IDEA.test(normalize(tr)) && !isParrot(tr, item.q));
+  if (!ok.length) return { score: 0, found: [], missing: item.ideas.map((_, i) => i), transcript: list[0] || '', rejected: list.length ? 'parrot' : null };
+  return scoreIdeas(ok, item.ideas);
 }
 
 // Chấm câu nhắc lại: tỉ lệ từ nội dung của câu mẫu xuất hiện trong lời nói

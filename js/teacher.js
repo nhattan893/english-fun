@@ -12,7 +12,7 @@ import {
 } from './analytics.js';
 
 const T = {
-  tab: 'overview', classId: null, classes: [], students: [], attempts: null, notes: [], notesOk: true, cls: null,
+  tab: 'overview', classId: null, classes: [], students: [], hidden: [], attempts: null, notes: [], notesOk: true, cls: null,
   sid: null, grade: 3, sort: { key: 'name', dir: 1 },
   f: { student: '', grade: '', unit: '', act: '', pending: false },
 };
@@ -31,6 +31,7 @@ export async function renderTeacher() {
     if (!T.classId && T.classes.length) T.classId = T.classes[0].id;
     T.students = T.classId ? await backend.listStudents(T.classId) : [];
     if (backend.mode === 'demo') T.students = T.students.concat((await backend.listStudents('demo')).filter(s => s.id === 'demo-student'));
+    T.hidden = T.students.filter(s => s.active === false);
     T.students = T.students.filter(s => s.active !== false);
     const gs = [...new Set(T.students.map(s => s.grade).filter(Boolean))];
     if (gs.length === 1) T.grade = gs[0];
@@ -404,10 +405,13 @@ function tabStudents() {
     unassigned.length ? h('div', { class: 'warnbox' }, `⚠️ ${unassigned.length} em chưa được chọn khối (đang thấy tất cả các lớp): `, unassigned.map(s => s.name).join(', '), '.') : null,
     real.length ? h('div', { class: 'trow' }, h('span', {}, 'Chuyển cả lớp sang: '),
       ...GRADES.map(g => h('button', { class: 'small', onclick: () => { if (confirm(`Cho cả ${real.length} học sinh của lớp này học chương trình Lớp ${g.grade}?`)) changeGrade(real.map(s => s.id), g.grade); } }, 'Lớp ' + g.grade))) : null,
-    h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Học sinh'), h('th', {}, 'Mã đăng nhập'), h('th', {}, 'Học chương trình'), h('th', {}, '')),
+    h('div', { class: 'scroll' }, h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Học sinh'), h('th', {}, 'Mã đăng nhập'), h('th', {}, 'Học chương trình'), h('th', {}, '')),
       ...T.students.map((s, i) => h('tr', {}, h('td', {}, i + 1), h('td', {}, s.name), h('td', { class: 'mono' }, s.code),
         h('td', {}, s.id === 'demo-student' ? '' : h('select', { class: 'gsel' + (s.grade ? '' : ' unset'), onchange: e => changeGrade([s.id], e.target.value ? +e.target.value : null) }, ...gradeOpts(s.grade))),
-        h('td', {}, s.id === 'demo-student' ? '' : h('button', { class: 'small', onclick: async () => { if (confirm('Ẩn học sinh ' + s.name + '? (dữ liệu vẫn giữ)')) { await backend.removeStudent(s.id); renderTeacher(); } } }, 'Ẩn'))))),
+        h('td', {}, s.id === 'demo-student' ? '' : h('button', { class: 'small', onclick: async () => { if (confirm('Ẩn học sinh ' + s.name + '? (dữ liệu vẫn giữ)')) { await backend.removeStudent(s.id); renderTeacher(); } } }, 'Ẩn')))))),
+    (T.hidden || []).length ? h('details', { class: 'hidden-st' }, h('summary', {}, `Học sinh đã ẩn (${T.hidden.length})`),
+      h('table', { class: 'tbl' }, ...T.hidden.map(s => h('tr', {}, h('td', {}, s.name), h('td', { class: 'mono' }, s.code),
+        h('td', {}, h('button', { class: 'small', onclick: async () => { try { await backend.restoreStudent(s.id); toast('Đã hiện lại ' + s.name); renderTeacher(); } catch (e) { toast(e.message, 5000); } } }, 'Hiện lại')))))) : null,
     h('h3', {}, 'Thêm học sinh'), ta,
     h('div', { class: 'trow' },
       h('label', {}, 'Học chương trình: ', newGrade),

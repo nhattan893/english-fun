@@ -1,10 +1,21 @@
+// BẢNG GIÁO VIÊN — báo cáo hai tầng:
+//   Tầng 1 "Tổng quan lớp": xem nhanh trong 30 giây (ai cần giúp, lớp yếu ở đâu)
+//   Tầng 2 "Hồ sơ học sinh": chi tiết từng em (kỹ năng, tiến bộ, ghi âm, ghi chú)
 import { GRADES } from '../content/units.js';
-import { backend, summarize } from './backend.js';
-import { h, mount, starsEl, toast, esc } from './ui.js';
-import { stars } from './scorer.js';
+import { backend } from './backend.js';
+import { h, mount, toast, esc } from './ui.js';
+import { radar, lineChart, barChart, COLORS, enableTips } from './charts.js';
+import { makeXlsx } from './xlsx.js';
+import {
+  analyzeClass, suggestions, SKILLS, LEVELS, GROUPS, ACT_NAMES, PASS, levelOf, scoreOf, itemText,
+  pct, fmtDays, fmtMin, dayKey,
+} from './analytics.js';
 
-const ACT_NAMES = { words: 'Từ mới', choose: 'Nghe chọn hình', repeat: 'Nhắc lại', answer: 'Trả lời' };
-const T = { tab: 'students', classId: null, classes: [], students: [], attempts: null, f: { student: '', grade: '', unit: '', act: '', pending: false } };
+const T = {
+  tab: 'overview', classId: null, classes: [], students: [], attempts: null, notes: [], notesOk: true, cls: null,
+  sid: null, grade: 3, sort: { key: 'name', dir: 1 },
+  f: { student: '', grade: '', unit: '', act: '', pending: false },
+};
 
 function bar() {
   const t = backend.teacher();
@@ -14,14 +25,25 @@ function bar() {
 
 export async function renderTeacher() {
   if (!backend.teacher()) return renderTeacherLogin();
+  mount(bar(), h('main', { class: 'tmain' }, h('p', {}, 'Đang tải dữ liệu lớp...')));
   try {
     T.classes = await backend.listClasses();
     if (!T.classId && T.classes.length) T.classId = T.classes[0].id;
     T.students = T.classId ? await backend.listStudents(T.classId) : [];
     if (backend.mode === 'demo') T.students = T.students.concat((await backend.listStudents('demo')).filter(s => s.id === 'demo-student'));
     T.students = T.students.filter(s => s.active !== false);
-  } catch (e) { toast('Lỗi tải dữ liệu: ' + e.message, 5000); }
+    await loadData();
+  } catch (e) { toast('Lỗi tải dữ liệu: ' + e.message, 5000); T.attempts = T.attempts || []; }
   draw();
+}
+
+async function loadData() {
+  const ids = T.students.map(s => s.id);
+  T.attempts = ids.length ? await backend.listAttempts({ studentIds: ids }) : [];
+  try { T.notes = ids.length ? await backend.listNotes(ids) : []; T.notesOk = true; }
+  catch (e) { T.notes = []; T.notesOk = e.message !== 'need_sql'; if (T.notesOk) console.warn(e); }
+  T.cls = analyzeClass(T.students, T.attempts);
+  if (!T.sid || !T.students.some(s => s.id === T.sid)) T.sid = T.students[0] ? T.students[0].id : null;
 }
 
 function renderTeacherLogin() {
@@ -50,27 +72,304 @@ function renderTeacherLogin() {
     h('button', { class: 'linklike', onclick: () => { signupBox.hidden = !signupBox.hidden; } }, 'Tài khoản mới?'), signupBox));
 }
 
+const TABS = [['overview', '📊 Tổng quan lớp'], ['student', '👤 Hồ sơ học sinh'], ['records', '🎧 Chấm bài nói'], ['students', '👥 Lớp & mã HS'], ['export', '⬇️ Xuất Excel']];
 function draw() {
-  const tabs = [['students', '👥 Lớp & học sinh'], ['progress', '📊 Tiến độ'], ['records', '🎧 Bài nói'], ['export', '⬇️ Xuất dữ liệu']];
-  const classSel = h('select', { onchange: e => { T.classId = e.target.value; T.attempts = null; renderTeacher(); } },
+  const classSel = h('select', { onchange: e => { T.classId = e.target.value; T.attempts = null; T.sid = null; renderTeacher(); } },
     ...T.classes.map(c => h('option', { value: c.id, selected: c.id === T.classId }, c.name)));
   mount(bar(), h('main', { class: 'tmain' },
     backend.mode === 'demo' ? h('div', { class: 'demo' }, 'Chế độ dùng thử') : null,
     h('div', { class: 'trow' }, T.classes.length ? h('label', {}, 'Lớp: ', classSel) : h('span', {}, 'Chưa có lớp nào.'),
-      h('button', { onclick: async () => { const n = prompt('Tên lớp mới (ví dụ: Lớp thử nghiệm 2026):'); if (n && n.trim()) { const c = await backend.createClass(n.trim()); T.classId = c.id; renderTeacher(); } } }, '+ Tạo lớp')),
-    h('nav', { class: 'ttabs' }, ...tabs.map(([k, l]) => h('button', { class: T.tab === k ? 'on' : '', onclick: () => { T.tab = k; draw(); } }, l))),
-    h('section', { id: 'tbody' }, 'Đang tải...')));
-  ({ students: tabStudents, progress: tabProgress, records: tabRecords, export: tabExport })[T.tab]();
+      h('button', { onclick: async () => { const n = prompt('Tên lớp mới (ví dụ: Lớp thử nghiệm 2026):'); if (n && n.trim()) { const c = await backend.createClass(n.trim()); T.classId = c.id; renderTeacher(); } } }, '+ Tạo lớp'),
+      h('button', { class: 'small', title: 'Tải lại số liệu mới nhất', onclick: () => renderTeacher() }, '↻ Cập nhật')),
+    h('nav', { class: 'ttabs' }, ...TABS.map(([k, l]) => h('button', { class: T.tab === k ? 'on' : '', onclick: () => go(k) }, l))),
+    h('section', { id: 'tbody' })));
+  ({ overview: tabOverview, student: tabStudent, students: tabStudents, records: tabRecords, export: tabExport })[T.tab]();
 }
+function go(tab, patch) { if (patch) Object.assign(T, patch); T.tab = tab; draw(); }
+const openStudent = id => go('student', { sid: id });
+const openRecords = f => { T.f = { student: '', grade: '', unit: '', act: '', pending: false, ...f }; go('records'); };
 const body = (...n) => document.getElementById('tbody').replaceChildren(...n);
-
-async function attempts() {
-  if (!T.attempts) T.attempts = await backend.listAttempts({ studentIds: T.students.map(s => s.id) });
-  return T.attempts;
-}
 const sname = id => (T.students.find(s => s.id === id) || {}).name || '?';
+const rowOf = id => T.cls.rows.find(x => x.student.id === id);
 
-// ----- Lớp & học sinh -----
+// ---------- mảnh giao diện dùng chung ----------
+const tile = (label, value, sub, tone) => h('div', { class: 'kpi' + (tone ? ' ' + tone : '') }, h('div', { class: 'kpi-l' }, label), h('div', { class: 'kpi-v' }, value), sub ? h('div', { class: 'kpi-s' }, sub) : null);
+const panel = (title, help, ...kids) => h('div', { class: 'panel' }, h('h3', {}, title), help ? h('p', { class: 'hint' }, help) : null, ...kids);
+const levelChip = lv => (lv ? h('span', { class: 'lv lv-' + lv }, LEVELS[lv].icon + ' ' + LEVELS[lv].name) : h('span', { class: 'lv lv-none' }, 'Chưa học'));
+const groupBadge = g => h('span', { class: 'grp grp-' + g }, GROUPS[g].icon + ' ' + GROUPS[g].name);
+function meter(v, label) {
+  const w = Math.round((v || 0) * 100);
+  return h('div', { class: 'meter', 'data-tip': label || '' }, h('div', { class: 'meter-bar' }, h('div', { style: `width:${w}%` })), h('span', {}, label ?? pct(v)));
+}
+function needSqlBox() {
+  return h('div', { class: 'warnbox' }, '⚠️ Phần ghi chú giáo viên cần cập nhật cơ sở dữ liệu một lần. Hãy mở Supabase > SQL Editor, dán nội dung file ',
+    h('b', {}, 'supabase/update-2026-12-bao-cao.sql'), ' rồi bấm Run.');
+}
+
+// =================================================================
+// TẦNG 1: TỔNG QUAN LỚP
+// =================================================================
+function tabOverview() {
+  const C = T.cls;
+  if (!T.students.length) return body(h('p', {}, 'Lớp chưa có học sinh. Vào thẻ "Lớp & mã HS" để thêm.'));
+  const n = T.students.length;
+  const absent = C.rows.filter(x => x.r.daysSince == null || x.r.daysSince > 3).sort((a, b) => (b.r.daysSince ?? 999) - (a.r.daysSince ?? 999));
+
+  const kpis = h('div', { class: 'kpis' },
+    tile('Học trong 7 ngày qua', `${C.active7}/${n}`, 'học sinh', C.active7 < n * 0.6 ? 'bad' : ''),
+    tile('Số buổi học / tuần', C.sessionsPerWeek == null ? '—' : C.sessionsPerWeek.toFixed(1), 'trung bình mỗi em'),
+    tile('Thời gian học', fmtMin(C.minutes), 'trung bình mỗi em (ước tính)'),
+    tile('Mức nắm vững', pct(C.mastery), 'trung bình cả lớp', levelOf(C.mastery) === 'low' ? 'bad' : ''),
+    tile('Bài nói chờ chấm', String(C.pending), 'bấm để chấm', C.pending ? 'warn' : ''));
+  kpis.lastChild.style.cursor = 'pointer'; kpis.lastChild.onclick = () => openRecords({ pending: true });
+
+  const alert = absent.length ? h('div', { class: 'alertbox' }, h('b', {}, `⚠️ ${absent.length} em chưa học hơn 3 ngày: `),
+    ...absent.map((x, i) => [i ? ', ' : '', h('a', { class: 'lnk', onclick: () => openStudent(x.student.id) }, x.student.name), h('span', { class: 'hint' }, ` (${fmtDays(x.r.daysSince)})`)])) : h('div', { class: 'okbox' }, '✓ Tất cả học sinh đều học trong 3 ngày qua.');
+
+  // Nhóm can thiệp
+  const groups = h('div', { class: 'groups' }, ...Object.keys(GROUPS).map(g => {
+    const mem = C.rows.filter(x => x.group === g);
+    return h('div', { class: 'gcol grp-bg-' + g }, h('div', { class: 'gtitle' }, GROUPS[g].icon + ' ' + GROUPS[g].name + ` (${mem.length})`), h('div', { class: 'hint' }, GROUPS[g].desc),
+      ...mem.map(x => h('button', { class: 'gchip', onclick: () => openStudent(x.student.id) }, h('b', {}, x.student.name), x.why.length ? h('span', {}, x.why.join(' · ')) : null)),
+      mem.length ? null : h('div', { class: 'hint' }, '(không có)'));
+  }));
+
+  body(
+    kpis, alert,
+    panel('Nhóm học sinh và gợi ý can thiệp', 'Máy tự xếp nhóm theo mức độ tham gia và mức nắm vững. Bấm tên một em để xem hồ sơ và gợi ý cụ thể.', groups),
+    panel('Tiến độ và mức độ tham gia', 'Bấm tiêu đề cột để sắp xếp. Bấm tên em để xem hồ sơ.', progressTable()),
+    heatmapPanel(),
+    h('div', { class: 'two' },
+      panel('Kỹ năng của cả lớp', 'Điểm trung bình theo kỹ năng. Kỹ năng nào thấp nhất nên được ưu tiên trên lớp.',
+        radar(SKILLS.map(s => ({ label: s.name })), [{ name: 'Trung bình lớp', color: COLORS.me, values: SKILLS.map(s => C.skills[s.key]) }])),
+      panel('Số học sinh học mỗi ngày', '14 ngày gần nhất.',
+        barChart(C.daily.map(d => ({ v: d.students, label: d.day.slice(8) + '/' + +d.day.slice(5, 7), tip: `${d.day.slice(8)}/${d.day.slice(5, 7)}: ${d.students} học sinh` })), { max: n }))),
+    panel('Câu và từ cả lớp hay sai nhất', 'Sắp xếp theo tỉ lệ đúng ngay lần đầu, thấp nhất ở trên. Đây là những chỗ nên dạy lại trên lớp.', hardTable()),
+    panel('Tiến bộ của cả lớp theo tuần', 'Điểm nói trung bình mỗi tuần (từ mới, nhắc lại câu, trả lời câu hỏi).',
+      lineChart([{ name: 'Trung bình lớp', color: COLORS.me, points: C.weekly.map(w => ({ x: w.week, y: w.score, label: 'Tuần ' + fmtDate(w.week) })) }])),
+  );
+}
+const fmtDate = t => { const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}`; };
+
+function progressTable() {
+  const cols = [
+    ['name', 'Học sinh', x => x.student.name],
+    ['group', 'Nhóm', x => ['support', 'ontrack', 'advanced'].indexOf(x.group)],
+    ['cur', 'Đang học', x => (x.r.current ? x.r.current.grade * 100 + x.r.current.unit : -1)],
+    ['g3', 'Lớp 3 (unit xong)', x => doneUnits(x.r, 3)],
+    ['g4', 'Lớp 4 (unit xong)', x => doneUnits(x.r, 4)],
+    ['spw', 'Buổi/tuần', x => x.r.sessionsPerWeek],
+    ['streak', 'Chuỗi ngày', x => x.r.streak],
+    ['min', 'Thời gian', x => x.r.minutes],
+    ['last', 'Lần cuối', x => -(x.r.daysSince ?? 9999)],
+    ['mastery', 'Nắm vững', x => x.r.mastery ?? -1],
+  ];
+  const S = T.sort, getter = cols.find(c => c[0] === S.key)[2];
+  const rows = T.cls.rows.slice().sort((a, b) => { const p = getter(a), q = getter(b); return (typeof p === 'string' ? p.localeCompare(q, 'vi') : p - q) * S.dir; });
+  const tbl = h('table', { class: 'tbl rep' },
+    h('tr', {}, ...cols.map(([k, l]) => h('th', { class: 'sortable' + (S.key === k ? ' on' : ''), onclick: () => { T.sort = { key: k, dir: S.key === k ? -S.dir : 1 }; draw(); } }, l, S.key === k ? (S.dir > 0 ? ' ▲' : ' ▼') : ''))),
+    ...rows.map(x => {
+      const r = x.r;
+      return h('tr', {},
+        h('td', {}, h('a', { class: 'lnk', onclick: () => openStudent(x.student.id) }, x.student.name)),
+        h('td', {}, groupBadge(x.group)),
+        h('td', {}, r.current ? `L${r.current.grade} · U${r.current.unit}` : '—'),
+        h('td', {}, meter(doneUnits(r, 3) / 20, `${doneUnits(r, 3)}/20`)),
+        h('td', {}, meter(doneUnits(r, 4) / 20, `${doneUnits(r, 4)}/20`)),
+        h('td', { class: 'num' }, r.n ? r.sessionsPerWeek.toFixed(1) : '—'),
+        h('td', { class: 'num' }, r.streak ? '🔥 ' + r.streak : '0'),
+        h('td', { class: 'num' }, r.n ? fmtMin(r.minutes) : '—'),
+        h('td', { class: r.daysSince == null || r.daysSince > 3 ? 'num bad' : 'num' }, fmtDays(r.daysSince)),
+        h('td', {}, r.mastery == null ? '—' : levelChipPct(r.mastery)));
+    }));
+  return enableTips(h('div', { class: 'scroll' }, tbl));
+}
+const doneUnits = (r, g) => Object.values(r.units).filter(u => u.grade === g && u.finished).length;
+const levelChipPct = v => h('span', { class: 'lv lv-' + levelOf(v) }, LEVELS[levelOf(v)].icon + ' ' + pct(v));
+
+function heatmapPanel() {
+  const gsel = h('div', { class: 'seg' }, ...GRADES.map(g => h('button', { class: T.grade === g.grade ? 'on' : '', onclick: () => { T.grade = g.grade; draw(); } }, 'Lớp ' + g.grade)));
+  const g = GRADES.find(x => x.grade === T.grade);
+  const cell = (u, x) => {
+    const k = x.r.units[`${g.grade}-${u.u}`];
+    if (!k) return h('td', { class: 'hm hm-none', 'data-tip': `${x.student.name} · Unit ${u.u} ${u.t}: chưa học` }, '');
+    const lv = k.level || 'none';
+    return h('td', { class: 'hm hm-' + lv + (k.finished ? '' : ' part'), onclick: () => openRecords({ student: x.student.id, grade: String(g.grade), unit: String(u.u) }),
+      'data-tip': `${x.student.name} · Unit ${u.u} ${u.t}: ${k.level ? LEVELS[k.level].name + ' ' + pct(k.mastery) : 'chưa có điểm'} · làm ${k.done}/${k.total} mục` },
+    k.mastery == null ? '·' : Math.round(k.mastery * 100));
+  };
+  const avgRow = h('tr', { class: 'avg' }, h('td', { class: 'sticky' }, 'Trung bình lớp'), ...g.units.map(u => {
+    const k = T.cls.units[`${g.grade}-${u.u}`];
+    return k ? h('td', { class: 'hm hm-' + levelOf(k.mastery), 'data-tip': `Unit ${u.u}: ${pct(k.mastery)} (${k.n} em đã học)` }, Math.round(k.mastery * 100)) : h('td', { class: 'hm hm-none' }, '');
+  }));
+  const tbl = h('table', { class: 'tbl heat' },
+    h('tr', {}, h('th', { class: 'sticky' }, 'Học sinh'), ...g.units.map(u => h('th', { 'data-tip': `Unit ${u.u}: ${u.t} (${u.vi})` }, 'U' + u.u))),
+    ...T.cls.rows.map(x => h('tr', {}, h('td', { class: 'sticky' }, h('a', { class: 'lnk', onclick: () => openStudent(x.student.id) }, x.student.name)), ...g.units.map(u => cell(u, x)))),
+    avgRow);
+  const legend = h('div', { class: 'hm-legend' }, ...['good', 'mid', 'low'].map(l => h('span', { class: 'hm hm-' + l }, `${LEVELS[l].icon} ${LEVELS[l].name} (${l === 'good' ? 'từ 80%' : l === 'mid' ? '50–79%' : 'dưới 50%'})`)),
+    h('span', { class: 'hm hm-none' }, 'Chưa học'), h('span', { class: 'hm hm-mid part' }, 'Viền chấm = chưa làm hết unit'));
+  return panel('Bản đồ nắm vững theo Unit', 'Mỗi ô là điểm nắm vững (%) của một em trong một unit. Rê chuột để xem chi tiết, bấm ô để nghe bài nói của em trong unit đó.',
+    gsel, legend, enableTips(h('div', { class: 'scroll' }, tbl)));
+}
+
+function hardTable() {
+  const items = T.cls.hardItems;
+  if (!items.length) return h('p', { class: 'hint' }, 'Chưa đủ dữ liệu (cần ít nhất 2 em làm cùng một mục).');
+  return h('div', { class: 'scroll' }, h('table', { class: 'tbl rep' },
+    h('tr', {}, h('th', {}, 'Bài'), h('th', {}, 'Hoạt động'), h('th', {}, 'Câu / từ'), h('th', {}, 'Đúng ngay lần đầu'), h('th', {}, 'Số em chưa đạt'), h('th', {}, '')),
+    ...items.map(it => h('tr', {},
+      h('td', {}, `L${it.grade} · U${it.unit}`), h('td', {}, ACT_NAMES[it.act] || it.act),
+      h('td', {}, h('b', {}, it.text), it.model ? h('div', { class: 'hint' }, 'Mẫu: ' + it.model) : null),
+      h('td', {}, meter(it.first)), h('td', { class: 'num' }, `${it.failed}/${it.bests.length}`),
+      h('td', {}, it.act !== 'choose' ? h('button', { class: 'small', onclick: () => openRecords({ grade: String(it.grade), unit: String(it.unit), act: it.act }) }, '🎧 Nghe') : null)))));
+}
+
+// =================================================================
+// TẦNG 2: HỒ SƠ HỌC SINH
+// =================================================================
+function tabStudent() {
+  if (!T.students.length) return body(h('p', {}, 'Lớp chưa có học sinh.'));
+  const x = rowOf(T.sid) || T.cls.rows[0];
+  const r = x.r, s = x.student, C = T.cls;
+  const idx = T.cls.rows.indexOf(x), N = T.cls.rows.length;
+  const pick = h('div', { class: 'trow' },
+    h('button', { class: 'small', onclick: () => openStudent(T.cls.rows[(idx - 1 + N) % N].student.id) }, '← Em trước'),
+    h('select', { onchange: e => openStudent(e.target.value) }, ...T.cls.rows.map(y => h('option', { value: y.student.id, selected: y === x }, y.student.name))),
+    h('button', { class: 'small', onclick: () => openStudent(T.cls.rows[(idx + 1) % N].student.id) }, 'Em sau →'));
+
+  const head = h('div', { class: 'phead' }, h('div', {}, h('h2', {}, s.name), h('div', { class: 'hint' }, `Mã: ${s.code || ''}`, r.current ? ` · Đang học Lớp ${r.current.grade} Unit ${r.current.unit}` : '')),
+    h('div', {}, groupBadge(x.group), x.why.length ? h('div', { class: 'hint' }, x.why.join(' · ')) : null));
+
+  const kpis = h('div', { class: 'kpis' },
+    tile('Lần học gần nhất', fmtDays(r.daysSince), r.last ? new Date(r.last).toLocaleString('vi-VN') : '', r.daysSince == null || r.daysSince > 3 ? 'bad' : ''),
+    tile('Số ngày đã học', String(r.daysActive), `${r.sessions.length} buổi · ${r.sessions7} buổi trong 7 ngày qua`),
+    tile('Chuỗi ngày liên tiếp', r.streak ? '🔥 ' + r.streak : '0', 'ngày'),
+    tile('Buổi học / tuần', r.n ? r.sessionsPerWeek.toFixed(1) : '—', `lớp: ${C.sessionsPerWeek == null ? '—' : C.sessionsPerWeek.toFixed(1)}`),
+    tile('Thời gian học', fmtMin(r.minutes), 'ước tính từ các lượt làm'),
+    tile('Mức nắm vững', pct(r.mastery), `lớp: ${pct(C.mastery)}`, levelOf(r.mastery) === 'low' ? 'bad' : ''),
+    tile('Số lần thử để đạt', r.triesToPass == null ? '—' : r.triesToPass.toFixed(1), `trung bình mỗi câu nói · đạt ${pct(r.passRate)} số câu`),
+    tile('Tiến bộ lần đầu → lần cuối', r.improve == null ? '—' : (r.improve >= 0 ? '+' : '') + Math.round(r.improve * 100) + ' điểm', `trên ${r.pairs.length} câu làm lại`, r.improve > 0 ? 'good' : ''));
+
+  const sugg = panel('Gợi ý can thiệp', null, h('ul', { class: 'sugg' }, ...suggestions(r, C).map(t => h('li', {}, t))));
+
+  const charts = h('div', { class: 'two' },
+    panel('Kỹ năng', 'Đường liền: em. Đường đứt: trung bình lớp. "Tự lực" = tỉ lệ câu trả lời không bấm gợi ý.',
+      radar(SKILLS.map(k => ({ label: k.name })), [
+        { name: 'Trung bình lớp', color: COLORS.cls, dashed: true, values: SKILLS.map(k => C.skills[k.key]) },
+        { name: s.name, color: COLORS.me, values: SKILLS.map(k => r.skills[k.key]) }])),
+    panel('Tiến bộ theo tuần', 'Điểm nói trung bình mỗi tuần.',
+      lineChart([
+        { name: 'Trung bình lớp', color: COLORS.cls, dashed: true, points: C.weekly.map(w => ({ x: w.week, y: w.score, label: 'Tuần ' + fmtDate(w.week) })) },
+        { name: s.name, color: COLORS.me, points: r.weekly.map(w => ({ x: w.week, y: w.score, label: `Tuần ${fmtDate(w.week)} (${w.n} lượt)` })) }], { empty: 'Em chưa có bài nói nào được chấm.' })));
+
+  const skillTbl = h('table', { class: 'tbl rep' }, h('tr', {}, h('th', {}, 'Kỹ năng'), h('th', {}, 'Em'), h('th', {}, 'Lớp'), h('th', {}, 'Mức')),
+    ...SKILLS.map(k => h('tr', {}, h('td', {}, k.name, h('div', { class: 'hint' }, k.hint)), h('td', {}, meter(r.skills[k.key])), h('td', { class: 'num' }, pct(C.skills[k.key])), h('td', {}, r.skills[k.key] == null ? '—' : levelChip(levelOf(r.skills[k.key]))))));
+
+  body(pick, head, kpis, sugg, charts, panel('Bảng điểm kỹ năng', null, h('div', { class: 'scroll' }, skillTbl)),
+    unitStrips(x), pairsPanel(x), recentPanel(x), notesPanel(s));
+}
+
+function unitStrips(x) {
+  return panel('Tiến độ theo Unit', 'Mỗi ô là một unit: màu là mức nắm vững, thanh dưới là phần đã làm. Bấm ô để nghe bài nói của em trong unit đó.',
+    ...GRADES.map(g => h('div', { class: 'strip-row' }, h('div', { class: 'strip-l' }, 'Lớp ' + g.grade),
+      enableTips(h('div', { class: 'strip' }, ...g.units.map(u => {
+        const k = x.r.units[`${g.grade}-${u.u}`];
+        const lv = k ? k.level || 'none' : 'none';
+        return h('button', { class: 'ucell hm-' + lv, onclick: () => k && openRecords({ student: x.student.id, grade: String(g.grade), unit: String(u.u) }),
+          'data-tip': `Unit ${u.u} ${u.t}: ${k ? (k.level ? LEVELS[k.level].name + ' ' + pct(k.mastery) : 'chưa có điểm') + ` · làm ${k.done}/${k.total} mục` : 'chưa học'}` },
+        h('span', {}, u.u), h('i', { style: `width:${k ? Math.round(k.completion * 100) : 0}%` }));
+      }))))));
+}
+
+function audioBtn(a, label) {
+  const box = h('span', { class: 'audio' });
+  if (!a || !a.audio_path) return h('span', { class: 'hint' }, 'không có ghi âm');
+  box.append(h('button', { class: 'small', onclick: async () => {
+    const url = await backend.audioUrl(a.audio_path);
+    if (!url) return toast('Không mở được ghi âm');
+    const el = h('audio', { controls: true, src: url }); box.replaceChildren(el); el.play();
+  } }, label || '▶ Nghe'));
+  return box;
+}
+
+function pairsPanel(x) {
+  const ps = x.r.pairs.slice(0, 10);
+  return panel('So sánh lần thử đầu và lần thử sau cùng', 'Những câu em đã nói lại nhiều lần, sắp xếp theo mức tiến bộ. Nghe hai bản ghi để thấy em tiến bộ thế nào.',
+    ps.length ? h('div', { class: 'scroll' }, h('table', { class: 'tbl rep' },
+      h('tr', {}, h('th', {}, 'Câu / từ'), h('th', {}, 'Lần đầu'), h('th', {}, 'Lần sau cùng'), h('th', {}, 'Số lần thử'), h('th', {}, 'Thay đổi')),
+      ...ps.map(p => h('tr', {},
+        h('td', {}, h('b', {}, itemText(p.grade, p.unit, p.act, p.i, p.prompt)), h('div', { class: 'hint' }, `L${p.grade} U${p.unit} · ${ACT_NAMES[p.act]}`)),
+        h('td', {}, pct(scoreOf(p.firstTry)), ' ', audioBtn(p.firstTry), h('div', { class: 'hint' }, '“' + (p.firstTry.transcript || '…') + '”')),
+        h('td', {}, pct(scoreOf(p.lastTry)), ' ', audioBtn(p.lastTry), h('div', { class: 'hint' }, '“' + (p.lastTry.transcript || '…') + '”')),
+        h('td', { class: 'num' }, p.n),
+        h('td', { class: 'num ' + (p.delta > 0 ? 'good' : p.delta < 0 ? 'bad' : '') }, (p.delta > 0 ? '+' : '') + Math.round(p.delta * 100)))))) : h('p', { class: 'hint' }, 'Em chưa làm lại câu nào.'));
+}
+
+function recentPanel(x) {
+  const recent = x.r.attempts.filter(a => a.activity !== 'choose').slice(-6).reverse();
+  return panel('Bài nói gần đây', null, ...recent.map(card),
+    recent.length ? h('button', { onclick: () => openRecords({ student: x.student.id }) }, 'Xem và chấm tất cả bài của em →') : h('p', { class: 'hint' }, 'Chưa có bài nói.'));
+}
+
+function notesPanel(s) {
+  if (!T.notesOk) return panel('Ghi chú của giáo viên', null, needSqlBox());
+  const ta = h('textarea', { rows: 3, placeholder: 'Nhận xét, quan sát về em (ví dụ: em phát âm rõ hơn, cần nhắc nói to; đã gọi phụ huynh ngày...)' });
+  const list = T.notes.filter(n => n.student_id === s.id);
+  return panel('Ghi chú của giáo viên', 'Chỉ giáo viên thấy. Được xuất kèm trong file Excel.', ta,
+    h('div', { class: 'trow' }, h('button', { class: 'primary', onclick: async () => {
+      const t = ta.value.trim(); if (!t) return;
+      try { const n = await backend.addNote(s.id, t); T.notes.unshift(n); toast('Đã lưu ghi chú'); draw(); }
+      catch (e) { if (e.message === 'need_sql') { T.notesOk = false; draw(); } else toast(e.message, 5000); }
+    } }, 'Lưu ghi chú')),
+    ...list.map(n => h('div', { class: 'note' }, h('div', { class: 'hint' }, new Date(n.created_at).toLocaleString('vi-VN'),
+      h('button', { class: 'linklike', onclick: async () => { if (!confirm('Xóa ghi chú này?')) return; await backend.deleteNote(n.id); T.notes = T.notes.filter(y => y.id !== n.id); draw(); } }, 'xóa')), h('div', {}, n.note))));
+}
+
+// =================================================================
+// CHẤM BÀI NÓI
+// =================================================================
+function tabRecords() {
+  const all = T.attempts || [];
+  const f = T.f;
+  const sel = (key, opts) => h('select', { onchange: e => { f[key] = e.target.value; list(); } }, ...opts.map(([v, l]) => h('option', { value: v, selected: String(f[key]) === String(v) }, l)));
+  const pend = h('input', { type: 'checkbox', checked: f.pending, onchange: e => { f.pending = e.target.checked; list(); } });
+  const out = h('div', {});
+  const list = () => {
+    const rows = all.filter(a => (!f.student || a.student_id === f.student) && (!f.grade || a.grade === +f.grade) && (!f.unit || a.unit === +f.unit)
+      && (!f.act || a.activity === f.act) && (!f.pending || (a.teacher_score == null && a.activity !== 'choose')));
+    out.replaceChildren(h('p', { class: 'hint' }, `${rows.length} lượt${rows.length > 200 ? ' (hiện 200 lượt mới nhất)' : ''}`), ...rows.slice(0, 200).map(card));
+  };
+  body(h('div', { class: 'filters' },
+    sel('student', [['', 'Tất cả học sinh'], ...T.students.map(s => [s.id, s.name])]),
+    sel('grade', [['', 'Mọi lớp'], ['3', 'Lớp 3'], ['4', 'Lớp 4']]),
+    sel('unit', [['', 'Mọi unit'], ...Array.from({ length: 20 }, (_, i) => [String(i + 1), 'Unit ' + (i + 1)])]),
+    sel('act', [['', 'Mọi hoạt động'], ...Object.entries(ACT_NAMES)]),
+    h('label', {}, pend, ' Chỉ bài chưa chấm')), out);
+  list();
+}
+
+function card(a) {
+  const scoreBtns = h('div', { class: 'score-btns' }, ...[[0, '✗ 0'], [0.5, '½'], [1, '✓ 1']].map(([v, l]) =>
+    h('button', { class: 'small' + (a.teacher_score === v ? ' on' : ''), onclick: async e => {
+      try { await backend.setTeacherScore(a.id, v); a.teacher_score = v; [...e.target.parentNode.children].forEach(b => b.classList.remove('on')); e.target.classList.add('on'); T.cls = analyzeClass(T.students, T.attempts); }
+      catch (err) { toast(err.message); }
+    } }, l)));
+  const d = new Date(a.created_at);
+  const sc = scoreOf(a);
+  return h('div', { class: 'rec' },
+    h('div', { class: 'rec-head' }, h('a', { class: 'lnk', onclick: () => openStudent(a.student_id) }, h('b', {}, sname(a.student_id))), ` · Lớp ${a.grade} U${a.unit} · ${ACT_NAMES[a.activity] || a.activity}`,
+      h('span', { class: 'time' }, d.toLocaleString('vi-VN'))),
+    h('div', {}, 'Đề: ', h('i', {}, a.prompt || ''), a.activity === 'answer' && a.expected ? h('span', { class: 'hint' }, ' · Mẫu: ' + a.expected) : null),
+    a.activity !== 'choose' ? h('div', {}, 'Máy nghe: ', h('b', {}, a.transcript || '(không nghe được)'), a.engine && a.engine !== 'none' ? h('span', { class: 'hint' }, ' [' + a.engine + ']') : null) : h('div', {}, 'Đã chọn: ', h('b', {}, a.transcript)),
+    h('div', {}, 'Máy chấm: ', h('b', {}, pct(a.auto_score)), a.activity === 'answer' ? ` · Gợi ý dùng: mức ${a.support_level || 0}` : '',
+      sc != null ? h('span', { class: 'hint' }, sc >= PASS ? ' · Đạt' : ' · Chưa đạt') : null),
+    a.activity !== 'choose' ? audioBtn(a, '▶ Nghe bài nói') : null,
+    a.activity !== 'choose' ? h('div', { class: 'trow' }, 'Giáo viên chấm: ', scoreBtns) : null);
+}
+
+// =================================================================
+// LỚP & MÃ HỌC SINH
+// =================================================================
 function tabStudents() {
   if (!T.classId) return body(h('p', {}, 'Bấm "+ Tạo lớp" để bắt đầu.'));
   const ta = h('textarea', { rows: 5, placeholder: 'Mỗi dòng một tên học sinh\nNguyễn Văn An\nTrần Thị Bình' });
@@ -100,81 +399,58 @@ function printCards() {
   w.document.close();
 }
 
-// ----- Tiến độ -----
-async function tabProgress() {
-  const all = await attempts();
-  const gsel = h('select', { onchange: () => draw2() }, ...GRADES.map(g => h('option', { value: g.grade }, 'Lớp ' + g.grade)));
-  const wrap = h('div', { class: 'scroll' });
-  const draw2 = () => {
-    const g = GRADES.find(x => x.grade === +gsel.value);
-    const rows = T.students.map(s => {
-      const p = summarize(all.filter(a => a.student_id === s.id));
-      return h('tr', {}, h('td', { class: 'sticky' }, s.name), ...g.units.map(u => {
-        const k = p[`${g.grade}-${u.u}`];
-        if (!k) return h('td', { class: 'empty' }, '·');
-        const acts = Object.keys(k).length;
-        const avg = Object.values(k).reduce((t, a) => { const v = Object.values(a.items); return t + v.reduce((x, y) => x + y, 0) / Math.max(v.length, 1); }, 0) / acts;
-        return h('td', { class: 'cell s' + stars(avg), title: `${acts}/4 hoạt động`, onclick: () => { Object.assign(T.f, { student: s.id, grade: String(g.grade), unit: String(u.u) }); T.tab = 'records'; draw(); } }, `${acts}/4`);
-      }));
-    });
-    wrap.replaceChildren(h('table', { class: 'tbl prog' }, h('tr', {}, h('th', { class: 'sticky' }, 'Học sinh'), ...g.units.map(u => h('th', { title: u.t }, 'U' + u.u))), ...rows));
-  };
-  body(h('div', { class: 'trow' }, gsel, h('span', { class: 'hint' }, 'Ô ghi số hoạt động đã làm trong unit (trên 4). Màu xanh đậm = làm tốt. Bấm vào ô để nghe bài nói.')), wrap);
-  draw2();
+// =================================================================
+// XUẤT EXCEL
+// =================================================================
+const P = v => (v == null || isNaN(v) ? '' : Math.round(v * 100));
+const D = t => (t ? new Date(t).toLocaleString('vi-VN') : '');
+function buildSheets() {
+  const C = T.cls, sheets = [];
+  sheets.push(['Tổng hợp học sinh', C.rows.map((x, i) => {
+    const r = x.r;
+    return {
+      'STT': i + 1, 'Họ tên': x.student.name, 'Mã': x.student.code || '', 'Nhóm': GROUPS[x.group].name, 'Lý do xếp nhóm': x.why.join('; '),
+      'Lần học cuối': D(r.last), 'Số ngày nghỉ gần nhất': r.daysSince ?? '', 'Số ngày đã học': r.daysActive, 'Số buổi học': r.sessions.length,
+      'Buổi/tuần': r.n ? +r.sessionsPerWeek.toFixed(2) : '', 'Chuỗi ngày liên tiếp': r.streak, 'Thời gian học (phút, ước tính)': r.minutes, 'Số lượt làm': r.n,
+      'Đang học': r.current ? `L${r.current.grade} U${r.current.unit}` : '', 'Unit lớp 3 đã xong': doneUnits(r, 3), 'Unit lớp 4 đã xong': doneUnits(r, 4),
+      'Nắm vững (%)': P(r.mastery), ...Object.fromEntries(SKILLS.map(k => [k.name + ' (%)', P(r.skills[k.key])])),
+      'Mức gợi ý TB (0-3)': r.supportAvg == null ? '' : +r.supportAvg.toFixed(2), 'Số lần thử TB để đạt': r.triesToPass == null ? '' : +r.triesToPass.toFixed(2),
+      'Tỉ lệ câu nói đạt (%)': P(r.passRate), 'Tiến bộ đầu→cuối (điểm)': P(r.improve), 'Bài máy không nghe được': r.unheard,
+      'Gợi ý can thiệp': suggestions(r, C).join(' | '), 'Ghi chú giáo viên': T.notes.filter(n => n.student_id === x.student.id).map(n => `[${D(n.created_at)}] ${n.note}`).join(' | '),
+    };
+  })]);
+  for (const g of GRADES) sheets.push([`Nắm vững Unit lớp ${g.grade}`, C.rows.map(x => ({ 'Họ tên': x.student.name,
+    ...Object.fromEntries(g.units.map(u => { const k = x.r.units[`${g.grade}-${u.u}`]; return [`U${u.u}`, k ? P(k.mastery) : '']; })) }))]);
+  for (const g of GRADES) sheets.push([`Hoàn thành Unit lớp ${g.grade}`, C.rows.map(x => ({ 'Họ tên': x.student.name,
+    ...Object.fromEntries(g.units.map(u => { const k = x.r.units[`${g.grade}-${u.u}`]; return [`U${u.u}`, k ? P(k.completion) : '']; })) }))]);
+  sheets.push(['Câu hay sai', C.hardItems.map(it => ({ 'Lớp': it.grade, 'Unit': it.unit, 'Hoạt động': ACT_NAMES[it.act], 'Câu / từ': it.text, 'Câu mẫu': it.model,
+    'Đúng lần đầu (%)': P(it.first), 'Điểm tốt nhất TB (%)': P(it.best), 'Số em đã làm': it.bests.length, 'Số em chưa đạt': it.failed }))]);
+  sheets.push(['Tiến bộ theo tuần', C.rows.flatMap(x => x.r.weekly.map(w => ({ 'Họ tên': x.student.name, 'Tuần bắt đầu': new Date(w.week).toLocaleDateString('vi-VN'), 'Điểm nói TB (%)': P(w.score), 'Số lượt': w.n })))]);
+  sheets.push(['Lần đầu vs sau cùng', C.rows.flatMap(x => x.r.pairs.map(p => ({ 'Họ tên': x.student.name, 'Lớp': p.grade, 'Unit': p.unit, 'Hoạt động': ACT_NAMES[p.act],
+    'Câu / từ': itemText(p.grade, p.unit, p.act, p.i, p.prompt), 'Số lần thử': p.n, 'Điểm lần đầu (%)': P(scoreOf(p.firstTry)), 'Điểm sau cùng (%)': P(scoreOf(p.lastTry)),
+    'Chênh lệch': P(p.delta), 'Máy nghe lần đầu': p.firstTry.transcript || '', 'Máy nghe sau cùng': p.lastTry.transcript || '', 'Thời điểm đầu': D(p.firstTry.created_at), 'Thời điểm sau cùng': D(p.lastTry.created_at) })))]);
+  const code = id => (T.students.find(s => s.id === id) || {}).code || '';
+  sheets.push(['Lượt làm bài (thô)', (T.attempts || []).slice().reverse().map(a => ({ 'Thời điểm': D(a.created_at), 'Ngày': dayKey(a.created_at), 'Họ tên': sname(a.student_id), 'Mã': code(a.student_id),
+    'Lớp': a.grade, 'Unit': a.unit, 'Hoạt động': ACT_NAMES[a.activity] || a.activity, 'Mục số': a.item_index, 'Đề': a.prompt || '', 'Đáp án / câu mẫu': a.expected || '',
+    'Máy nghe được': a.transcript || '', 'Bộ nhận dạng': a.engine || '', 'Máy chấm (%)': P(a.auto_score), 'GV chấm (%)': P(a.teacher_score), 'Điểm dùng (%)': P(scoreOf(a)),
+    'Mức gợi ý': a.support_level ?? '', 'Độ dài ghi âm (giây)': a.duration_ms ? +(a.duration_ms / 1000).toFixed(1) : '', 'Thiết bị': a.device || '', 'File ghi âm': a.audio_path || '' }))]);
+  sheets.push(['Ghi chú giáo viên', T.notes.map(n => ({ 'Thời điểm': D(n.created_at), 'Họ tên': sname(n.student_id), 'Ghi chú': n.note }))]);
+  return sheets;
 }
 
-// ----- Bài nói -----
-async function tabRecords() {
-  const all = await attempts();
-  const f = T.f;
-  const sel = (key, opts) => h('select', { onchange: e => { f[key] = e.target.value; list(); } }, ...opts.map(([v, l]) => h('option', { value: v, selected: String(f[key]) === String(v) }, l)));
-  const pend = h('input', { type: 'checkbox', checked: f.pending, onchange: e => { f.pending = e.target.checked; list(); } });
-  const out = h('div', {});
-  const list = () => {
-    const rows = all.filter(a => (!f.student || a.student_id === f.student) && (!f.grade || a.grade === +f.grade) && (!f.unit || a.unit === +f.unit)
-      && (!f.act || a.activity === f.act) && (!f.pending || (a.teacher_score == null && a.activity !== 'choose')));
-    out.replaceChildren(h('p', { class: 'hint' }, `${rows.length} lượt`), ...rows.slice(0, 200).map(card));
-  };
-  body(h('div', { class: 'filters' },
-    sel('student', [['', 'Tất cả học sinh'], ...T.students.map(s => [s.id, s.name])]),
-    sel('grade', [['', 'Mọi lớp'], ['3', 'Lớp 3'], ['4', 'Lớp 4']]),
-    sel('unit', [['', 'Mọi unit'], ...Array.from({ length: 20 }, (_, i) => [String(i + 1), 'Unit ' + (i + 1)])]),
-    sel('act', [['', 'Mọi hoạt động'], ...Object.entries(ACT_NAMES)]),
-    h('label', {}, pend, ' Chỉ bài chưa chấm')), out);
-  list();
+async function downloadExcel() {
+  const sheets = buildSheets();
+  const cls = (T.classes.find(c => c.id === T.classId) || { name: 'lop' }).name;
+  const fname = `bao-cao-${cls.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').replace(/[^A-Za-z0-9]+/g, '-')}-${dayKey(Date.now())}.xlsx`;
+  const blob = makeXlsx(sheets);
+  const a = h('a', { href: URL.createObjectURL(blob), download: fname });
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
 
-function pct(x) { return x == null ? '—' : Math.round(x * 100) + '%'; }
-function card(a) {
-  const audio = h('div', { class: 'audio' });
-  if (a.audio_path) audio.append(h('button', { class: 'small', onclick: async () => {
-    const url = await backend.audioUrl(a.audio_path);
-    if (!url) return toast('Không mở được ghi âm');
-    const el = h('audio', { controls: true, src: url }); audio.replaceChildren(el); el.play();
-  } }, '▶ Nghe bài nói'));
-  const scoreBtns = h('div', { class: 'score-btns' }, ...[[0, '✗ 0'], [0.5, '½'], [1, '✓ 1']].map(([v, l]) =>
-    h('button', { class: 'small' + (a.teacher_score === v ? ' on' : ''), onclick: async e => {
-      try { await backend.setTeacherScore(a.id, v); a.teacher_score = v; [...e.target.parentNode.children].forEach(b => b.classList.remove('on')); e.target.classList.add('on'); }
-      catch (err) { toast(err.message); }
-    } }, l)));
-  const d = new Date(a.created_at);
-  return h('div', { class: 'rec' },
-    h('div', { class: 'rec-head' }, h('b', {}, sname(a.student_id)), ` · Lớp ${a.grade} U${a.unit} · ${ACT_NAMES[a.activity] || a.activity}`,
-      h('span', { class: 'time' }, d.toLocaleString('vi-VN'))),
-    h('div', {}, 'Đề: ', h('i', {}, a.prompt || '')),
-    a.activity !== 'choose' ? h('div', {}, 'Máy nghe: ', h('b', {}, a.transcript || '(không nghe được)'), a.engine && a.engine !== 'none' ? h('span', { class: 'hint' }, ' [' + a.engine + ']') : null) : h('div', {}, 'Đã chọn: ', h('b', {}, a.transcript)),
-    h('div', {}, 'Máy chấm: ', h('b', {}, pct(a.auto_score)), a.activity === 'answer' ? ` · Gợi ý dùng: mức ${a.support_level}` : ''),
-    audio, a.activity !== 'choose' ? h('div', { class: 'trow' }, 'Giáo viên chấm: ', scoreBtns) : null);
-}
-
-// ----- Xuất dữ liệu -----
-async function tabExport() {
-  const all = await attempts();
-  body(h('p', {}, `Có ${all.length} lượt làm bài của lớp này. File CSV mở được bằng Excel, dùng để phân tích cho nghiên cứu (so sánh máy chấm và giáo viên chấm).`),
-    h('button', { class: 'primary', onclick: () => {
-      const cols = ['created_at', 'student', 'grade', 'unit', 'activity', 'item_index', 'prompt', 'expected', 'transcript', 'engine', 'auto_score', 'teacher_score', 'support_level', 'duration_ms', 'device', 'audio_path'];
-      const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-      const csv = '﻿' + cols.join(',') + '\n' + all.map(a => cols.map(c => q(c === 'student' ? sname(a.student_id) : a[c])).join(',')).join('\n');
-      const link = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'du-lieu-bai-noi.csv' }); link.click();
-    } }, '⬇️ Tải file CSV'));
+function tabExport() {
+  const sheets = buildSheets();
+  body(panel('Xuất báo cáo ra Excel', `File gồm ${sheets.length} trang tính, dùng được cho luận văn và phân tích thống kê:`,
+    h('ul', {}, ...sheets.map(([n, rows]) => h('li', {}, h('b', {}, n), ` (${rows.length} dòng)`))),
+    h('p', { class: 'hint' }, 'Điểm ghi bằng số từ 0 đến 100. "Điểm dùng" là điểm giáo viên chấm nếu có, nếu không thì là điểm máy chấm. Thời gian học được ước tính từ thời điểm các lượt làm (nghỉ quá 15 phút tính là buổi mới).'),
+    h('button', { class: 'big primary', onclick: downloadExcel }, '⬇️ Tải file Excel')));
 }

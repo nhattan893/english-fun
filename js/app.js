@@ -1,6 +1,6 @@
 import { GRADES, getUnit } from '../content/units.js';
 import { backend, summarize, flushOffline } from './backend.js';
-import { say, beep, startTake, canRecord, canSpeak } from './speech.js';
+import { say, beep, startTake, canRecord, canSpeak, inAppBrowser, isIOSDevice } from './speech.js';
 import { scoreAnswer, scoreRepeat, scoreWord, stars } from './scorer.js';
 import { h, mount, starsEl, toast, shuffle } from './ui.js';
 import { renderTeacher } from './teacher.js';
@@ -58,6 +58,12 @@ function topbar(back) {
     h('div', { class: 'title' }, 'English Fun'),
     st ? h('button', { class: 'who', onclick: async () => { if (confirm('Đăng xuất?')) { await backend.logout(); location.hash = '#/'; route(); } } }, '👤 ' + st.name) : null);
 }
+// Mở web từ Zalo/Facebook: micro thường bị chặn. Nhắc mở bằng Safari/Chrome.
+function inAppBanner() {
+  if (!inAppBrowser && canRecord) return null;
+  const app = isIOSDevice ? 'Safari' : 'Chrome';
+  return h('div', { class: 'demo warn-mic' }, `⚠️ Trình duyệt này chưa cho ghi âm. Hãy bấm nút "…" hoặc "⋮" ở góc màn hình, chọn "Mở bằng ${app}" (hoặc chép địa chỉ web dán vào ${app}).`);
+}
 function demoBanner() {
   return backend.mode === 'demo' ? h('div', { class: 'demo' }, 'Đang ở chế độ dùng thử: bài làm chỉ lưu trên máy này.') : null;
 }
@@ -80,7 +86,7 @@ function renderLogin() {
     h('div', { class: 'mascot' }, '🦉'),
     h('h1', {}, 'English Fun'),
     h('p', {}, 'Học tiếng Anh vui mỗi ngày'),
-    demoBanner(),
+    demoBanner(), inAppBanner(),
     input, btn, msg,
     backend.mode === 'demo' ? h('p', { class: 'hint' }, 'Thử ngay với mã: DEMO') : null,
     h('a', { class: 'teacher-link', href: '#/teacher' }, 'Dành cho giáo viên')));
@@ -103,7 +109,7 @@ function renderHome() {
       h('div', { class: 'name' }, u.t), h('div', { class: 'vi' }, u.vi),
       sc != null ? starsEl(stars(sc)) : h('span', { class: 'new' }, 'Chưa học'));
   }));
-  mount(topbar(), demoBanner(), h('main', {}, h('h2', { class: 'hello' }, `Chào ${backend.currentStudent().name}! Hôm nay học bài nào?`), tabs, grid));
+  mount(topbar(), demoBanner(), inAppBanner(), h('main', {}, h('h2', { class: 'hello' }, `Chào ${backend.currentStudent().name}! Hôm nay học bài nào?`), tabs, grid));
 }
 
 // ---------- Trang unit ----------
@@ -135,14 +141,14 @@ function micButton(onDone) {
   };
   btn.addEventListener('click', async () => {
     if (take) return stop();
-    if (!canRecord) { toast('Máy này chưa ghi âm được. Em thử bằng Chrome hoặc Safari nhé.', 4000); return; }
+    if (!canRecord) { toast(inAppBrowser || isIOSDevice ? 'Máy này chưa ghi âm được ở đây. Hãy mở web bằng ' + (isIOSDevice ? 'Safari' : 'Chrome') + ' nhé.' : 'Máy này chưa ghi âm được. Em thử bằng Chrome hoặc Safari nhé.', 5000); return; }
     speechSynthesis && speechSynthesis.cancel();
     try {
       take = await startTake({ maxMs: 12000, onAutoStop: stop });
       btn.classList.add('rec'); label.textContent = 'Đang ghi... bấm để dừng';
     } catch (e) {
       take = null;
-      toast(/denied|NotAllowed|Permission/i.test(e.name + e.message) ? 'Em cần cho phép dùng micro (bấm "Cho phép") nhé.' : 'Không mở được micro: ' + e.message, 5000);
+      toast(/denied|NotAllowed|Permission/i.test(e.name + e.message) ? (isIOSDevice ? 'Web chưa được dùng micro. Trên iPhone: vào Cài đặt > Safari > Micrô, chọn "Cho phép" (hoặc bấm "aA" trên thanh địa chỉ > Cài đặt trang web > Micrô), rồi tải lại trang.' : 'Em cần cho phép dùng micro (bấm "Cho phép") nhé.') : 'Không mở được micro: ' + e.message, 7000);
     }
   });
   return btn;

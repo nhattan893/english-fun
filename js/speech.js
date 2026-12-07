@@ -57,8 +57,14 @@ async function getStream() {
   stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   return stream;
 }
+const IOS_UA = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Trình duyệt nằm trong ứng dụng khác (Zalo, Facebook, Messenger...): thường không cho dùng micro / nhận dạng giọng nói
+export const inAppBrowser = /Zalo|FBAN|FBAV|FB_IAB|FBIOS|Instagram|Line\/|Messenger|TikTok|musical_ly|Snapchat/i.test(navigator.userAgent);
+export const isIOSDevice = IOS_UA;
 function pickMime() {
-  const c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+  // iPhone: ưu tiên mp4 (nghe lại được trên mọi máy); máy khác: webm
+  const c = IOS_UA ? ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm']
+                   : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
   return c.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
 }
 export const canRecord = !!(navigator.mediaDevices && window.MediaRecorder);
@@ -72,8 +78,9 @@ const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platfo
 // Máy này đã từng bị nhận dạng giọng nói làm hỏng ghi âm (hoặc nhận dạng không dùng được) chưa.
 // Nếu có: các lần sau chỉ ghi âm, để bài nói luôn được lưu cho giáo viên chấm.
 const SR_OFF_KEY = 'eng_sr_off';
-const srOff = () => { try { return localStorage.getItem(SR_OFF_KEY) === '1'; } catch { return false; } };
-const setSrOff = () => { try { localStorage.setItem(SR_OFF_KEY, '1'); } catch {} };
+// ghi nhớ 3 ngày rồi thử lại (ví dụ phụ huynh đã bật Siri hoặc cập nhật máy)
+const srOff = () => { try { return Date.now() - Number(localStorage.getItem(SR_OFF_KEY) || 0) < 3 * 864e5; } catch { return false; } };
+const setSrOff = () => { try { localStorage.setItem(SR_OFF_KEY, String(Date.now())); } catch {} };
 
 // Kiểm tra file ghi âm có tiếng hay im lặng hoàn toàn (null = không kiểm tra được)
 async function isSilent(blob) {

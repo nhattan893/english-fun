@@ -1,6 +1,6 @@
 // ÔN THI (lớp 3, 4, 5): mỗi đề có THI NÓI (ghi âm, máy chấm ngay từng câu) và THI VIẾT (làm hết rồi nộp, máy chấm tự động).
 // Nội dung đề: content/exams.js. Bài làm lưu vào bảng attempts như các hoạt động khác.
-import { EXAMS, getExam, SPEAK_PARTS, WRITE_PARTS, normWrite, letterHint, cueOf, itemPrompt, itemAnswer, toTen } from '../content/exams.js';
+import { EXAMS, getExam, SPEAK_PARTS, WRITE_PARTS, normWrite, cueOf, itemPrompt, itemAnswer, toTen } from '../content/exams.js';
 import { backend } from './backend.js';
 import { say, beep } from './speech.js';
 import { scoreAnswer, scoreRepeat, stars } from './scorer.js';
@@ -135,9 +135,8 @@ export function renderExamWrite(grade, id) {
     const inputAttrs = { autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false' };
     let card;
     if (it.kind === 'word') {
-      const inp = h('input', { class: 'wr-input', ...inputAttrs, placeholder: 'Viết từ tiếng Anh', value: ans[i], oninput: e => { ans[i] = e.target.value; } });
-      card = h('div', { class: 'card word' }, h('div', { class: 'pic' }, it.pic), h('div', { class: 'vi' }, it.vi), h('div', { class: 'letters' }, letterHint(it.answer)), inp);
-      setTimeout(() => inp.focus(), 50);
+      card = h('div', { class: 'card word' }, h('div', { class: 'pic' }, it.pic), h('div', { class: 'vi' }, it.vi), letterBoxes(it, ans[i], v => { ans[i] = v; }),
+        h('p', { class: 'tip' }, 'Chạm vào các ô rồi gõ từng chữ cái.'));
     } else if (it.kind === 'order') {
       const line = h('div', { class: 'ord-line' }), bank = h('div', { class: 'ord-bank' });
       const paint = () => {
@@ -166,7 +165,7 @@ export function renderExamWrite(grade, id) {
     const prev = i > 0 ? h('button', { class: 'big', onclick: () => { i--; show(); } }, '←') : null;
     mount(X.topbar('#/exams/' + grade), h('main', {}, ...head(grade, ex, 'write', WRITE_PARTS[it.part], i, items.length), card, h('div', { class: 'nav' }, prev, next)));
   };
-  const textOf = (it, a) => (it.kind === 'order' ? a.map(k => it.tokens[k]).join(' ') : String(a || '').trim());
+  const textOf = (it, a) => (it.kind === 'order' ? a.map(k => it.tokens[k]).join(' ') : it.kind === 'word' ? withSpaces(it.answer, a) : String(a || '').trim());
   const scoreOf = (it, text) => {
     if (!text) return 0;
     if (it.kind === 'write') return scoreAnswer([text], it).score;
@@ -190,6 +189,36 @@ export function renderExamWrite(grade, id) {
   };
   intro(grade, ex, 'write', show);
   return true;
+}
+
+// ---------- Ô chữ cho "Nhìn hình, viết từ": mỗi chữ cái một ô, học sinh gõ thẳng vào ô ----------
+// Một ô nhập trong suốt phủ lên các ô chữ (bàn phím điện thoại hoạt động bình thường); chữ gõ vào hiện lần lượt trong từng ô.
+// Ô đầu hiện mờ chữ cái đầu làm gợi ý, gõ đè lên được.
+const lettersOf = w => w.replace(/[^A-Za-z]/g, '');
+function withSpaces(answer, typed) {
+  const t = lettersOf(String(typed || '')); let k = 0, out = '';
+  for (const ch of answer) { if (ch === ' ') { out += ' '; continue; } if (k < t.length) out += t[k++]; }
+  return out.trim();
+}
+function letterBoxes(it, value, onChange) {
+  const total = lettersOf(it.answer).length;
+  const inp = h('input', { class: 'lb-input', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: total, inputmode: 'text', 'aria-label': 'Viết từ tiếng Anh' });
+  inp.value = lettersOf(value || '').slice(0, total);
+  const groups = h('div', { class: 'lb-groups' });
+  const paint = () => {
+    const v = inp.value, focused = document.activeElement === inp;
+    let k = 0;
+    groups.replaceChildren(...it.answer.split(' ').map(word => h('div', { class: 'lb-word' }, ...lettersOf(word).split('').map(() => {
+      const idx = k++, ch = v[idx];
+      return h('span', { class: 'lb' + (ch ? ' full' : '') + (focused && (idx === v.length || (idx === total - 1 && v.length === total)) ? ' cur' : '') + (!ch && idx === 0 ? ' hint' : '') },
+        ch || (idx === 0 ? it.answer[0] : ''));
+    }))));
+  };
+  inp.addEventListener('input', () => { inp.value = lettersOf(inp.value).slice(0, total); onChange(inp.value); paint(); });
+  inp.addEventListener('focus', paint); inp.addEventListener('blur', paint);
+  paint();
+  setTimeout(() => inp.focus(), 50);
+  return h('div', { class: 'lb-wrap', onclick: () => inp.focus() }, groups, inp);
 }
 
 // ---------- Trang kết quả ----------

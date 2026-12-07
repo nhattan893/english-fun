@@ -29,7 +29,7 @@ create table if not exists public.students (
   class_id uuid not null references public.classes(id) on delete cascade,
   name text not null,
   code text not null unique,
-  grade int check (grade is null or grade in (3, 4)),   -- khối GV chỉ định: 3 | 4 (trống = chưa chọn)
+  grade int check (grade is null or grade between 1 and 5),   -- khối GV chỉ định: 1..5 (trống = chưa chọn)
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
@@ -46,7 +46,7 @@ create table if not exists public.student_devices (
 create table if not exists public.attempts (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.students(id) on delete cascade,
-  grade int not null,
+  grade int not null check (grade between 1 and 5),
   unit int not null,
   activity text not null,            -- words | choose | repeat | answer
   item_index int not null default 0,
@@ -142,7 +142,7 @@ begin
   if not exists(select 1 from public.classes where id = p_class and teacher_id = auth.uid()) then
     raise exception 'not_your_class';
   end if;
-  if p_grade is not null and p_grade not in (3, 4) then raise exception 'bad_grade'; end if;
+  if p_grade is not null and p_grade not between 1 and 5 then raise exception 'bad_grade'; end if;
   foreach n in array p_names loop
     if length(trim(n)) = 0 then continue; end if;
     loop

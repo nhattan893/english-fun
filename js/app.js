@@ -15,7 +15,7 @@ const ACTS = [
 let progress = {};
 const state = { grade: Number(localStorage.getItem('eng_grade')) || 3 };
 
-// Khối lớp học sinh được học: do giáo viên chỉ định (3 hoặc 4). Chưa chỉ định thì học được cả hai.
+// Khối lớp học sinh được học: do giáo viên chỉ định (1 đến 5). Chưa chỉ định thì học được tất cả.
 function allowedGrades() {
   const st = backend.currentStudent();
   const g = st && Number(st.grade);
@@ -164,6 +164,15 @@ function feedback(result, sc, extra) {
 const speakBtn = (text, label = '🔊 Nghe') => h('button', { class: 'sound', onclick: () => say(text) }, label);
 const slowBtn = text => h('button', { class: 'sound slow', onclick: () => say(text, true) }, '🐢 Chậm');
 
+// Hình cho câu nhắc lại: lấy hình của từ mới đầu tiên có trong câu (giúp HS lớp 1-2 chưa đọc tốt)
+function sentencePic(u, text) {
+  const words = ' ' + text.toLowerCase().replace(/[^a-z0-9 -]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const hit = u.w.find(w => w[2] && !/^[A-Za-z\s.,-]+$/.test(w[2])   // bỏ qua "hình" chỉ là chữ cái
+    && new RegExp(' ' + esc(w[0].toLowerCase().replace(/[^a-z0-9 -]+/g, ' ').trim()) + '(s|es)? ').test(words));
+  return hit ? hit[2] : '🗣️';
+}
+
 // ---------- Hoạt động nói (từ mới / nhắc lại / trả lời) ----------
 function renderSpeakAct(grade, u, act) {
   const items = act === 'words' ? u.w : act === 'repeat' ? u.s : u.q;
@@ -179,7 +188,7 @@ function renderSpeakAct(grade, u, act) {
         h('div', { class: 'row' }, speakBtn(it[0]), slowBtn(it[0])));
     } else if (act === 'repeat') {
       prompt = it; expected = it; speakText = it;
-      card = h('div', { class: 'card sentence' }, h('div', { class: 'pic' }, '🗣️'), h('div', { class: 'en' }, it),
+      card = h('div', { class: 'card sentence' }, h('div', { class: 'pic' }, sentencePic(u, it)), h('div', { class: 'en' }, it),
         h('div', { class: 'row' }, speakBtn(it), slowBtn(it)), h('p', { class: 'tip' }, 'Nghe rồi bấm micro, nói lại câu này.'));
     } else {
       prompt = it.q; expected = it.model; speakText = it.q;

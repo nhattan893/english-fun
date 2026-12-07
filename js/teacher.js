@@ -158,8 +158,7 @@ function progressTable() {
     ['name', 'Học sinh', x => x.student.name],
     ['group', 'Nhóm', x => ['support', 'ontrack', 'advanced'].indexOf(x.group)],
     ['cur', 'Đang học', x => (x.r.current ? x.r.current.grade * 100 + x.r.current.unit : -1)],
-    ['g3', 'Lớp 3 (unit xong)', x => doneUnits(x.r, 3)],
-    ['g4', 'Lớp 4 (unit xong)', x => doneUnits(x.r, 4)],
+    ...gradesInUse().map(g => ['g' + g, `Lớp ${g} (unit xong)`, x => doneUnits(x.r, g)]),
     ['spw', 'Buổi/tuần', x => x.r.sessionsPerWeek],
     ['streak', 'Chuỗi ngày', x => x.r.streak],
     ['min', 'Thời gian', x => x.r.minutes],
@@ -176,8 +175,7 @@ function progressTable() {
         h('td', {}, h('a', { class: 'lnk', onclick: () => openStudent(x.student.id) }, x.student.name)),
         h('td', {}, groupBadge(x.group)),
         h('td', {}, r.current ? `L${r.current.grade} · U${r.current.unit}` : '—'),
-        h('td', {}, meter(doneUnits(r, 3) / 20, `${doneUnits(r, 3)}/20`)),
-        h('td', {}, meter(doneUnits(r, 4) / 20, `${doneUnits(r, 4)}/20`)),
+        ...gradesInUse().map(g => { const n = unitCount(g); return h('td', {}, meter(doneUnits(r, g) / n, `${doneUnits(r, g)}/${n}`)); }),
         h('td', { class: 'num' }, r.n ? r.sessionsPerWeek.toFixed(1) : '—'),
         h('td', { class: 'num' }, r.streak ? '🔥 ' + r.streak : '0'),
         h('td', { class: 'num' }, r.n ? fmtMin(r.minutes) : '—'),
@@ -187,6 +185,14 @@ function progressTable() {
   return enableTips(h('div', { class: 'scroll' }, tbl));
 }
 const doneUnits = (r, g) => Object.values(r.units).filter(u => u.grade === g && u.finished).length;
+const unitCount = g => (GRADES.find(x => x.grade === g) || { units: [] }).units.length || 1;
+// Các khối đang dùng trong lớp: khối giáo viên đã chọn cho học sinh + khối học sinh đã làm bài.
+function gradesInUse() {
+  const set = new Set(T.students.map(s => s.grade).filter(Boolean));
+  for (const x of (T.cls ? T.cls.rows : [])) for (const u of Object.values(x.r.units)) set.add(u.grade);
+  const out = GRADES.map(g => g.grade).filter(g => set.has(g));
+  return out.length ? out : [T.grade];
+}
 const levelChipPct = v => h('span', { class: 'lv lv-' + levelOf(v) }, LEVELS[levelOf(v)].icon + ' ' + pct(v));
 
 function heatmapPanel() {
@@ -273,7 +279,8 @@ function tabStudent() {
 
 function unitStrips(x) {
   return panel('Tiến độ theo Unit', 'Mỗi ô là một unit: màu là mức nắm vững, thanh dưới là phần đã làm. Bấm ô để nghe bài nói của em trong unit đó.',
-    ...GRADES.map(g => h('div', { class: 'strip-row' }, h('div', { class: 'strip-l' }, 'Lớp ' + g.grade),
+    ...GRADES.filter(g => g.grade === x.student.grade || Object.values(x.r.units).some(u => u.grade === g.grade) || (!x.student.grade && gradesInUse().includes(g.grade)))
+      .map(g => h('div', { class: 'strip-row' }, h('div', { class: 'strip-l' }, 'Lớp ' + g.grade),
       enableTips(h('div', { class: 'strip' }, ...g.units.map(u => {
         const k = x.r.units[`${g.grade}-${u.u}`];
         const lv = k ? k.level || 'none' : 'none';
@@ -343,8 +350,8 @@ function tabRecords() {
   };
   body(h('div', { class: 'filters' },
     sel('student', [['', 'Tất cả học sinh'], ...T.students.map(s => [s.id, s.name])]),
-    sel('grade', [['', 'Mọi lớp'], ['3', 'Lớp 3'], ['4', 'Lớp 4']]),
-    sel('unit', [['', 'Mọi unit'], ...Array.from({ length: 20 }, (_, i) => [String(i + 1), 'Unit ' + (i + 1)])]),
+    sel('grade', [['', 'Mọi lớp'], ...GRADES.map(g => [String(g.grade), 'Lớp ' + g.grade])]),
+    sel('unit', [['', 'Mọi unit'], ...Array.from({ length: f.grade ? unitCount(+f.grade) : Math.max(...GRADES.map(g => g.units.length)) }, (_, i) => [String(i + 1), 'Unit ' + (i + 1)])]),
     sel('act', [['', 'Mọi hoạt động'], ...Object.entries(ACT_NAMES)]),
     h('label', {}, pend, ' Chỉ bài chưa chấm')), out);
   list();
@@ -375,7 +382,7 @@ function card(a) {
 const gradeLabel = g => (g ? 'Lớp ' + g : 'Chưa chọn');
 function needSqlGradeBox() {
   return h('div', { class: 'warnbox' }, '⚠️ Phần chọn khối lớp cần cập nhật cơ sở dữ liệu một lần. Hãy mở Supabase > SQL Editor, dán nội dung file ',
-    h('b', {}, 'supabase/update-2026-12-khoi-lop.sql'), ' rồi bấm Run.');
+    h('b', {}, 'supabase/update-2026-12-lop-1-5.sql'), ' rồi bấm Run.');
 }
 async function changeGrade(ids, grade) {
   try {
@@ -394,7 +401,7 @@ function tabStudents() {
   const newGrade = h('select', {}, h('option', { value: '' }, '— Chọn khối —'), ...GRADES.map(g => h('option', { value: g.grade }, 'Lớp ' + g.grade)));
   body(
     h('div', { class: 'hint' }, 'Mỗi học sinh chỉ thấy và học được bài của khối giáo viên chọn ở cột "Học chương trình". Đổi khối thì lần mở web tiếp theo học sinh sẽ thấy ngay bài của khối mới; bài làm cũ vẫn giữ.'),
-    unassigned.length ? h('div', { class: 'warnbox' }, `⚠️ ${unassigned.length} em chưa được chọn khối (đang thấy cả Lớp 3 và Lớp 4): `, unassigned.map(s => s.name).join(', '), '.') : null,
+    unassigned.length ? h('div', { class: 'warnbox' }, `⚠️ ${unassigned.length} em chưa được chọn khối (đang thấy tất cả các lớp): `, unassigned.map(s => s.name).join(', '), '.') : null,
     real.length ? h('div', { class: 'trow' }, h('span', {}, 'Chuyển cả lớp sang: '),
       ...GRADES.map(g => h('button', { class: 'small', onclick: () => { if (confirm(`Cho cả ${real.length} học sinh của lớp này học chương trình Lớp ${g.grade}?`)) changeGrade(real.map(s => s.id), g.grade); } }, 'Lớp ' + g.grade))) : null,
     h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Học sinh'), h('th', {}, 'Mã đăng nhập'), h('th', {}, 'Học chương trình'), h('th', {}, '')),
@@ -407,7 +414,7 @@ function tabStudents() {
       h('button', { class: 'primary', onclick: async () => {
         const names = ta.value.split('\n').map(x => x.trim()).filter(Boolean);
         if (!names.length) return;
-        if (!newGrade.value) { toast('Hãy chọn khối (Lớp 3 hoặc Lớp 4) cho các em này.', 4000); newGrade.focus(); return; }
+        if (!newGrade.value) { toast('Hãy chọn khối (Lớp 1 đến Lớp 5) cho các em này.', 4000); newGrade.focus(); return; }
         try { await backend.addStudents(T.classId, names, +newGrade.value); toast('Đã thêm ' + names.length + ' học sinh'); renderTeacher(); }
         catch (e) { e.message === 'need_sql_grade' ? body(needSqlGradeBox()) : toast(e.message, 5000); }
       } }, 'Thêm và tạo mã'),
@@ -439,16 +446,16 @@ function buildSheets() {
       'STT': i + 1, 'Họ tên': x.student.name, 'Mã': x.student.code || '', 'Nhóm': GROUPS[x.group].name, 'Lý do xếp nhóm': x.why.join('; '),
       'Lần học cuối': D(r.last), 'Số ngày nghỉ gần nhất': r.daysSince ?? '', 'Số ngày đã học': r.daysActive, 'Số buổi học': r.sessions.length,
       'Buổi/tuần': r.n ? +r.sessionsPerWeek.toFixed(2) : '', 'Chuỗi ngày liên tiếp': r.streak, 'Thời gian học (phút, ước tính)': r.minutes, 'Số lượt làm': r.n,
-      'Đang học': r.current ? `L${r.current.grade} U${r.current.unit}` : '', 'Unit lớp 3 đã xong': doneUnits(r, 3), 'Unit lớp 4 đã xong': doneUnits(r, 4),
+      'Đang học': r.current ? `L${r.current.grade} U${r.current.unit}` : '', ...Object.fromEntries(gradesInUse().map(g => [`Unit lớp ${g} đã xong`, doneUnits(r, g)])),
       'Nắm vững (%)': P(r.mastery), ...Object.fromEntries(SKILLS.map(k => [k.name + ' (%)', P(r.skills[k.key])])),
       'Mức gợi ý TB (0-3)': r.supportAvg == null ? '' : +r.supportAvg.toFixed(2), 'Số lần thử TB để đạt': r.triesToPass == null ? '' : +r.triesToPass.toFixed(2),
       'Tỉ lệ câu nói đạt (%)': P(r.passRate), 'Tiến bộ đầu→cuối (điểm)': P(r.improve), 'Bài máy không nghe được': r.unheard,
       'Gợi ý can thiệp': suggestions(r, C).join(' | '), 'Ghi chú giáo viên': T.notes.filter(n => n.student_id === x.student.id).map(n => `[${D(n.created_at)}] ${n.note}`).join(' | '),
     };
   })]);
-  for (const g of GRADES) sheets.push([`Nắm vững Unit lớp ${g.grade}`, C.rows.map(x => ({ 'Họ tên': x.student.name,
+  for (const g of GRADES.filter(x => gradesInUse().includes(x.grade))) sheets.push([`Nắm vững Unit lớp ${g.grade}`, C.rows.map(x => ({ 'Họ tên': x.student.name,
     ...Object.fromEntries(g.units.map(u => { const k = x.r.units[`${g.grade}-${u.u}`]; return [`U${u.u}`, k ? P(k.mastery) : '']; })) }))]);
-  for (const g of GRADES) sheets.push([`Hoàn thành Unit lớp ${g.grade}`, C.rows.map(x => ({ 'Họ tên': x.student.name,
+  for (const g of GRADES.filter(x => gradesInUse().includes(x.grade))) sheets.push([`Hoàn thành Unit lớp ${g.grade}`, C.rows.map(x => ({ 'Họ tên': x.student.name,
     ...Object.fromEntries(g.units.map(u => { const k = x.r.units[`${g.grade}-${u.u}`]; return [`U${u.u}`, k ? P(k.completion) : '']; })) }))]);
   sheets.push(['Câu hay sai', C.hardItems.map(it => ({ 'Lớp': it.grade, 'Unit': it.unit, 'Hoạt động': ACT_NAMES[it.act], 'Câu / từ': it.text, 'Câu mẫu': it.model,
     'Đúng lần đầu (%)': P(it.first), 'Điểm tốt nhất TB (%)': P(it.best), 'Số em đã làm': it.bests.length, 'Số em chưa đạt': it.failed }))]);

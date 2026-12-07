@@ -10,6 +10,8 @@ import { getStory, STORY_ACTS, storyItemCount } from '../content/stories.js';
 import { initStory, storySection, renderStory, renderRoleplay, renderFind, renderTell, renderWordCtx } from './story.js';
 import { getProject } from '../content/projects.js';
 import { initProject, projectCard, renderProject } from './project.js';
+import { getWorld } from '../content/worlds.js';
+import { initWorld, worldHome, renderAvatarMaker, avatarMini, stopHeader } from './world.js';
 
 const ACTS = [
   { key: 'words',  icon: '🔤', name: 'Từ mới',            en: 'Words' },
@@ -19,7 +21,7 @@ const ACTS = [
 ];
 
 let progress = {};
-const state = { grade: Number(localStorage.getItem('eng_grade')) || 3 };
+const state = { grade: Number(localStorage.getItem('eng_grade')) || 3, list: localStorage.getItem('eng_view') === 'list' };
 
 // Khối lớp học sinh được học: do giáo viên chỉ định (1 đến 5). Chưa chỉ định thì học được tất cả.
 function allowedGrades() {
@@ -69,7 +71,8 @@ function topbar(back) {
   return h('header', { class: 'top' },
     back ? h('a', { class: 'back', href: back }, '←') : h('span', { class: 'logo' }, '🦉'),
     h('div', { class: 'title' }, 'English Fun'),
-    st ? h('button', { class: 'who', onclick: async () => { if (confirm('Đăng xuất?')) { await backend.logout(); location.hash = '#/'; route(); } } }, '👤 ' + st.name) : null);
+    st ? h('a', { class: 'me-link', href: '#/avatar', title: 'Nhân vật của em' }, avatarMini()) : null,
+    st ? h('button', { class: 'who', onclick: async () => { if (confirm('Đăng xuất?')) { await backend.logout(); location.hash = '#/'; route(); } } }, st.name) : null);
 }
 // Mở web từ Zalo/Facebook: micro thường bị chặn. Nhắc mở bằng Safari/Chrome.
 function inAppBanner() {
@@ -122,9 +125,13 @@ function renderHome() {
       h('div', { class: 'name' }, u.t), h('div', { class: 'vi' }, u.vi),
       sc != null ? starsEl(stars(sc)) : h('span', { class: 'new' }, 'Chưa học'));
   }));
+  const world = getWorld(g.grade);
+  const viewBtn = world ? h('button', { class: 'view-toggle', onclick: () => { state.list = !state.list; localStorage.setItem('eng_view', state.list ? 'list' : 'map'); renderHome(); } },
+    state.list ? '🗺️ Xem bản đồ' : '📋 Xem dạng danh sách') : null;
   const examLink = EXAM_GRADES.includes(g.grade) ? h('a', { class: 'exam-banner', href: '#/exams/' + g.grade },
     h('span', { class: 'ico' }, '📝'), h('div', {}, h('b', {}, 'Ôn thi Lớp ' + g.grade), h('div', { class: 'hint' }, 'Thi nói và thi viết · 4 đề giữa kỳ, cuối kỳ')), h('span', { class: 'go' }, '➜')) : null;
-  mount(topbar(), demoBanner(), inAppBanner(), h('main', {}, h('h2', { class: 'hello' }, `Chào ${backend.currentStudent().name}! Hôm nay học bài nào?`), tabs, examLink, grid));
+  if (world && !state.list) return worldHome(g.grade, g.units, { banners: [demoBanner(), inAppBanner()], tabs: allowed.length > 1 ? tabs : null, below: [examLink, viewBtn] });
+  mount(topbar(), demoBanner(), inAppBanner(), h('main', {}, h('h2', { class: 'hello' }, `Chào ${backend.currentStudent().name}! Hôm nay học bài nào?`), tabs, examLink, viewBtn, grid));
 }
 
 // ---------- Trang unit ----------
@@ -134,6 +141,7 @@ function renderUnit(grade, n) {
   const pj = getProject(grade, u.u);
   mount(topbar('#/'), h('main', {},
     h('div', { class: 'unit-head' }, h('div', { class: 'num' }, `Lớp ${grade} · Unit ${u.u}`), h('h1', {}, u.t), h('p', {}, u.vi)),
+    stopHeader(grade, u),
     st ? storySection(grade, u, st, actScore) : null,
     pj && st ? projectCard(grade, u, pj, projectDone(grade, u)) : null,
     st ? h('div', { class: 'path-head small' }, h('div', { class: 'path-pic' }, '🔁'), h('div', {}, h('b', {}, 'Luyện thêm'), h('div', { class: 'hint' }, 'Ôn từ và mẫu câu của unit'))) : null,
@@ -325,6 +333,7 @@ function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   if (parts[0] === 'teacher') return renderTeacher();
   if (!backend.currentStudent()) return renderLogin();
+  if (parts[0] === 'avatar') return renderAvatarMaker();
   if ((parts[0] === 'exams' || parts[0] === 'exam') && !(canOpen(+parts[1]) && EXAM_GRADES.includes(+parts[1]))) {
     history.replaceState(null, '', '#/'); return renderHome();
   }
@@ -355,6 +364,7 @@ function route() {
 
 initStory({ topbar, micButton, feedback, record, progress: () => progress, storyCount: (grade, u, act) => itemsOf(u, act, grade) });
 initProject({ topbar, record });
+initWorld({ topbar, unitScore, stars, student: () => backend.currentStudent() });
 initExam({ topbar, micButton, feedback, record, progress: () => progress, banners: () => [demoBanner(), inAppBanner()].filter(Boolean) });
 window.addEventListener('hashchange', route);
 window.addEventListener('online', () => { if (backend.currentStudent()) flushOffline(backend).catch(console.warn); });

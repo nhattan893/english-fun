@@ -186,3 +186,6 @@ th.sortable{cursor:pointer;white-space:nowrap;user-select:none} th.sortable.on{b
 .tmain div.hint,.tmain .gchip span{background:none;color:var(--mut);font-weight:400;font-size:13px}
 .tbl.rep{min-width:640px}
 .gsel{padding:4px 6px;border-radius:8px}.gsel.unset{background:#fff4d6;border-color:#e0b84a}
+/* 5 khối lớp: nút chọn lớp gọn lại trên điện thoại */
+.tabs{flex-wrap:wrap}
+.tabs button{min-width:0;padding:10px 4px}

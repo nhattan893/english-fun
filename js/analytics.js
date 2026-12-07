@@ -5,6 +5,7 @@
 
 import { GRADES } from '../content/units.js';
 import { EXAMS, EXAM_GRADES, EXAM_ACTS, isExamUnit, getExam, toTen } from '../content/exams.js';
+import { getStory, STORY_ACT_NAMES, storyItemCount, storyItemText } from '../content/stories.js';
 
 export const PASS = 0.75;            // điểm từ mức này trở lên = "đạt" một mục
 export const LEVELS = {              // mức nắm vững một unit / một kỹ năng
@@ -12,15 +13,18 @@ export const LEVELS = {              // mức nắm vững một unit / một k�
   mid:  { min: 0.5, name: 'Đang hình thành', icon: '~' },
   low:  { min: 0,   name: 'Cần hỗ trợ', icon: '!' },
 };
-export const ACT_NAMES = { words: 'Từ mới', choose: 'Nghe chọn hình', repeat: 'Nhắc lại câu', answer: 'Trả lời câu hỏi', ...EXAM_ACTS };
+export const ACT_NAMES = { words: 'Từ mới', choose: 'Nghe chọn hình', repeat: 'Nhắc lại câu', answer: 'Trả lời câu hỏi', ...STORY_ACT_NAMES, ...EXAM_ACTS };
+// Hoạt động chạm chọn (không có ghi âm); dòng tổng kết nhiệm vụ (engine 'task') cũng không có ghi âm
+export const CLICK_ACTS = ['choose', 'story', 'task_find'];
+export const noAudio = a => CLICK_ACTS.includes(a.activity) || a.engine === 'task';
 export const SKILLS = [
-  { key: 'listen',  name: 'Nghe hiểu', acts: ['choose'],  hint: 'Nghe và chọn hình đúng' },
-  { key: 'vocab',   name: 'Từ vựng',   acts: ['words'],   hint: 'Nói đúng từ mới' },
+  { key: 'listen',  name: 'Nghe hiểu', acts: ['choose', 'story', 'task_find'],  hint: 'Nghe và chọn hình đúng, nghe hiểu truyện' },
+  { key: 'vocab',   name: 'Từ vựng',   acts: ['words', 'wordctx'],   hint: 'Nói đúng từ mới (cả trong câu)' },
   { key: 'pattern', name: 'Mẫu câu',   acts: ['repeat'],  hint: 'Nghe và nhắc lại câu mẫu' },
-  { key: 'speak',   name: 'Nói (trả lời)', acts: ['answer'], hint: 'Trả lời câu hỏi đúng và đủ ý' },
+  { key: 'speak',   name: 'Nói (trả lời)', acts: ['answer', 'roleplay', 'task_tell'], hint: 'Trả lời câu hỏi, nói chuyện với nhân vật, làm nhiệm vụ nói' },
   { key: 'indep',   name: 'Tự lực',    acts: [],          hint: 'Tỉ lệ câu trả lời không cần bấm gợi ý' },
 ];
-const SPEAK_ACTS = ['words', 'repeat', 'answer'];
+const SPEAK_ACTS = ['words', 'repeat', 'answer', 'roleplay', 'task_tell', 'wordctx'];
 const SESSION_GAP = 15 * 60 * 1000;  // nghỉ quá 15 phút = buổi học mới
 const DAY = 86400000;
 
@@ -36,13 +40,20 @@ export function chooseWords(u) {
   return u.w.map((w, idx) => ({ w, idx })).filter(x => { const k = x.w[2] || x.w[0]; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 export const getUnitC = (g, n) => ((GRADES.find(x => x.grade === +g) || { units: [] }).units.find(u => u.u === +n));
-export function itemCount(u, act) {
+export function itemCount(u, act, grade) {
   if (!u) return 0;
+  if (STORY_ACT_NAMES[act]) return storyItemCount(getStory(grade, u.u), act);
   return act === 'words' ? u.w.length : act === 'choose' ? chooseWords(u).length : act === 'repeat' ? u.s.length : u.q.length;
 }
-export function unitTotal(u) { return ['words', 'choose', 'repeat', 'answer'].reduce((s, a) => s + itemCount(u, a), 0); }
+// Tổng số mục của unit: nếu unit có truyện, lấy con đường dài hơn (học theo truyện / luyện tập)
+export function unitTotal(u, grade) {
+  const practice = ['words', 'choose', 'repeat', 'answer'].reduce((s, a) => s + itemCount(u, a), 0);
+  const story = u && grade && getStory(grade, u.u) ? Object.keys(STORY_ACT_NAMES).reduce((s, a) => s + itemCount(u, a, grade), 0) : 0;
+  return Math.max(practice, story);
+}
 export function itemText(g, n, act, i, fallback) {
   const u = getUnitC(g, n); if (!u) return fallback || '';
+  if (STORY_ACT_NAMES[act]) return storyItemText(getStory(g, n), act, i) || fallback || '';
   try {
     if (act === 'words') return u.w[i][0];
     if (act === 'choose') return chooseWords(u)[i].w[0];
@@ -118,7 +129,7 @@ export function analyzeStudent(attempts, now = Date.now()) {
     if (it.best != null) u.scores.push(it.best);
   }
   for (const u of Object.values(r.units)) {
-    const total = unitTotal(getUnitC(u.grade, u.unit)) || u.done;
+    const total = unitTotal(getUnitC(u.grade, u.unit), u.grade) || u.done;
     u.total = total;
     u.completion = Math.min(1, u.done / total);
     u.mastery = mean(u.scores);
@@ -140,7 +151,7 @@ export function analyzeStudent(attempts, now = Date.now()) {
   const passed = sp.filter(it => it.passTry);
   r.triesToPass = mean(passed.map(it => it.passTry));
   r.passRate = sp.length ? passed.length / sp.length : null;
-  r.unheard = learn.filter(a => a.activity !== 'choose' && a.auto_score == null && a.teacher_score == null).length;
+  r.unheard = learn.filter(a => !noAudio(a) && a.auto_score == null && a.teacher_score == null).length;
 
   // 5. Tiến bộ theo tuần (điểm nói trung bình mỗi tuần)
   const wk = {};
@@ -250,7 +261,7 @@ export function analyzeClass(students, attempts, now = Date.now()) {
     minutes: mean(active.map(x => x.r.minutes)),
     mastery: mean(active.filter(x => x.r.mastery != null).map(x => x.r.mastery)),
     skills: {},
-    pending: attempts.filter(a => a.activity !== 'choose' && a.activity !== 'exam_write' && a.teacher_score == null && a.audio_path).length,
+    pending: attempts.filter(a => !noAudio(a) && a.activity !== 'exam_write' && a.teacher_score == null && a.audio_path).length,
   };
   for (const s of SKILLS) cls.skills[s.key] = mean(active.map(x => x.r.skills[s.key]).filter(v => v != null));
 

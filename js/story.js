@@ -1,0 +1,334 @@
+// HỌC THEO NGỮ CẢNH: xem truyện, nói chuyện với nhân vật, làm nhiệm vụ, học từ trong câu.
+// Nội dung: content/stories.js. Bài làm lưu vào bảng attempts như các hoạt động khác
+// (activity: story, roleplay, task_find, task_tell, wordctx), không cần sửa cơ sở dữ liệu.
+import { STORY_ACTS } from '../content/stories.js';
+import { backend } from './backend.js';
+import { say, beep } from './speech.js';
+import { scoreAnswer, scoreIdeas, scoreRepeat, stars } from './scorer.js';
+import { h, mount, starsEl, toast } from './ui.js';
+
+let X = null;   // { topbar, micButton, feedback, record, progress() } do app.js truyền vào
+export function initStory(ctx) { X = ctx; }
+
+const NUMS = ['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+const pitchOf = (st, who) => (st.cast[who] || {}).pitch || 1;
+const picOf = (st, who) => (st.cast[who] || {}).pic || '🙂';
+const back = (grade, u) => `#/unit/${grade}/${u.u}`;
+
+async function save(row, r) {
+  X.record(row);
+  try { await backend.saveAttempt(row, r); } catch (e) { console.warn(e); toast('Chưa lưu được, em kiểm tra mạng nhé.'); }
+}
+
+// ---------- Bức ảnh (gia đình) ----------
+function photoEl(people, point, onPick) {
+  return h('div', { class: 'photo' + (onPick ? ' pick' : '') },
+    h('div', { class: 'photo-in' }, ...people.map((p, i) => {
+      const el = h(onPick ? 'button' : 'div', { class: 'person' + (i === point ? ' on' : ''), onclick: onPick ? e => onPick(i, e.currentTarget) : null },
+        h('span', { class: 'face' }, p[0]),
+        p[2] ? h('span', { class: 'age' }, p[2]) : null,
+        i === point ? h('span', { class: 'finger' }, '👆') : null);
+      return el;
+    })));
+}
+
+// ---------- Khung truyện ----------
+function panelEl(st, p, showVi, active) {
+  return h('div', { class: 'panel', style: `background:${p.bg || '#fff'}` },
+    p.scene ? h('div', { class: 'scene' }, p.scene) : null,
+    p.photo ? photoEl(st.photo, p.point) : null,
+    h('div', { class: 'cast' }, ...p.show.map(n => h('div', { class: 'char' }, h('span', { class: 'pic' }, picOf(st, n)), h('span', { class: 'nm' }, n)))),
+    h('div', { class: 'lines' }, ...p.lines.map(([who, en, vi], i) =>
+      h('button', { class: 'bubble' + (who ? '' : ' narr') + (i === active ? ' on' : ''), onclick: () => say(en, false, { pitch: pitchOf(st, who) }) },
+        who ? h('b', {}, who + ': ') : null, en,
+        showVi ? h('span', { class: 'vi' }, vi) : null))));
+}
+
+// ---------- Trang unit: phần học theo câu chuyện ----------
+export function storySection(grade, u, st, actScore) {
+  return h('section', { class: 'story-path' },
+    h('div', { class: 'path-head' }, h('div', { class: 'path-pic' }, '🌱'),
+      h('div', {}, h('b', {}, 'Học theo câu chuyện'), h('div', { class: 'hint' }, `“${st.title}” · nghe, hiểu, rồi dùng tiếng Anh`))),
+    h('div', { class: 'acts' }, ...STORY_ACTS.map((a, i) => {
+      const sc = actScore(grade, u, a.key);
+      return h('a', { class: 'act', href: `#/act/${grade}/${u.u}/${a.key}` },
+        h('div', { class: 'step' }, i + 1), h('div', { class: 'icon' }, a.icon),
+        h('div', {}, h('div', { class: 'name' }, a.name), h('div', { class: 'en' }, a.en)),
+        sc != null ? starsEl(stars(sc)) : h('span', { class: 'new' }, 'Bắt đầu'));
+    })));
+}
+
+// ---------- 1. Xem truyện + hiểu truyện ----------
+export function renderStory(grade, u, st) {
+  let pi = 0, showVi = false, playing = 0;
+  const playPanel = async () => {
+    const my = ++playing;
+    const p = st.panels[pi];
+    for (let i = 0; i < p.lines.length; i++) {
+      if (my !== playing) return;
+      draw(i);
+      await say(p.lines[i][1], false, { pitch: pitchOf(st, p.lines[i][0]) });
+      await new Promise(r => setTimeout(r, 250));
+    }
+    if (my === playing) { draw(-1); nextBtn && nextBtn.classList.add('pulse'); }
+  };
+  let nextBtn = null;
+  const draw = active => {
+    const last = pi === st.panels.length - 1;
+    nextBtn = h('button', { class: 'big primary', onclick: () => { playing++; if (last) return quizIntro(); pi++; draw(-1); playPanel(); } }, last ? 'Trả lời câu hỏi ➜' : 'Tiếp ➜');
+    mount(X.topbar(back(grade, u)), h('main', {},
+      h('div', { class: 'act-head' }, '📖 ' + st.title, h('span', { class: 'count' }, `${pi + 1}/${st.panels.length}`)),
+      h('div', { class: 'bar' }, h('div', { style: `width:${((pi + 1) / st.panels.length) * 100}%` })),
+      panelEl(st, st.panels[pi], showVi, active),
+      h('div', { class: 'row center' },
+        h('button', { class: 'sound', onclick: playPanel }, '🔊 Nghe lại'),
+        h('button', { class: 'sound' + (showVi ? ' on' : ''), onclick: () => { showVi = !showVi; draw(active); } }, showVi ? '🙈 Ẩn nghĩa' : '🇻🇳 Xem nghĩa')),
+      h('p', { class: 'tip' }, 'Nhìn hình và nghe. Chạm vào câu để nghe lại câu đó.'),
+      h('div', { class: 'nav' }, pi > 0 ? h('button', { class: 'big', onclick: () => { playing++; pi--; draw(-1); playPanel(); } }, '←') : null, nextBtn)));
+  };
+  const quizIntro = () => mount(X.topbar(back(grade, u)), h('main', { class: 'center-page' },
+    h('div', { class: 'big-emoji' }, '🤔'), h('h2', {}, 'Em hiểu truyện không?'),
+    h('p', {}, `Nghe câu hỏi về truyện, rồi chạm vào hình đúng. Có ${st.quiz.length} câu.`),
+    h('div', { class: 'nav' }, h('button', { class: 'big', onclick: () => { pi = 0; draw(-1); playPanel(); } }, '↻ Xem lại truyện'),
+      h('button', { class: 'big primary', onclick: () => quiz(0) }, '▶ Bắt đầu'))));
+  const quiz = qi => {
+    const q = st.quiz[qi]; let first = true;
+    const ask = () => say(q.q, false, { pitch: 1 });
+    mount(X.topbar(back(grade, u)), h('main', {},
+      h('div', { class: 'act-head' }, '🤔 Hiểu truyện', h('span', { class: 'count' }, `${qi + 1}/${st.quiz.length}`)),
+      h('div', { class: 'bar' }, h('div', { style: `width:${(qi / st.quiz.length) * 100}%` })),
+      h('div', { class: 'card question' }, h('div', { class: 'en' }, q.q),
+        h('div', { class: 'row' }, h('button', { class: 'sound', onclick: ask }, '🔊 Nghe câu hỏi'),
+          h('button', { class: 'hint', onclick: e => { e.currentTarget.replaceWith(h('p', {}, '💡 ' + q.vi)); } }, 'Gợi ý'))),
+      h('div', { class: 'choices' }, ...q.opts.map((o, i) => h('button', { class: 'choice', onclick: e => {
+        const ok = i === q.a; e.currentTarget.classList.add(ok ? 'right' : 'wrong'); beep(ok);
+        if (first) { first = false; save({ grade, unit: u.u, activity: 'story', item_index: qi, prompt: q.q, expected: q.opts[q.a], transcript: o, engine: 'click', auto_score: ok ? 1 : 0, support_level: 0 }, null); }
+        if (ok) setTimeout(() => (qi < st.quiz.length - 1 ? quiz(qi + 1) : done(grade, u, 'story')), 900);
+        else setTimeout(ask, 500);
+      } }, o)))));
+    setTimeout(ask, 300);
+  };
+  mount(X.topbar(back(grade, u)), h('main', { class: 'center-page' },
+    h('div', { class: 'big-emoji' }, '📖'), h('h2', {}, st.title), h('p', { class: 'hint' }, st.vi),
+    h('p', {}, 'Em xem truyện và nghe các bạn nói chuyện nhé. Chưa cần hiểu hết từng từ: hãy nhìn hình để đoán.'),
+    h('button', { class: 'big primary', onclick: () => { draw(-1); playPanel(); } }, '▶ Xem truyện')));
+}
+
+// ---------- Khung hội thoại dùng chung ----------
+function chatBubble(side, pic, text, extra) {
+  return h('div', { class: 'msg ' + side }, h('span', { class: 'av' }, pic), h('div', { class: 'tx' }, text, extra || null));
+}
+
+// ---------- 2. Nói chuyện với nhân vật (nhập vai) ----------
+export function renderRoleplay(grade, u, st) {
+  const log = [];        // các tin nhắn đã nói xong
+  let ti = 0;
+  const turn = () => {
+    const t = st.talk[ti]; const who = t.who; let support = 0, tries = 0;
+    const out = h('div', { class: 'result' });
+    const hintBox = h('div', { class: 'hints' });
+    const lucyLine = () => say(t.say, false, { pitch: pitchOf(st, who) });
+    const onDone = async r => {
+      if (r.silent === true && !r.transcripts.length) { out.replaceChildren(h('p', { class: 'fb s0' }, '🔇 Máy chưa thu được tiếng của em. Em nói to hơn nhé.')); return; }
+      tries++;
+      const res = r.transcripts.length ? scoreAnswer(r.transcripts, { q: t.say, ideas: t.ideas }) : null;
+      const sc = res ? res.score : null;
+      await save({ grade, unit: u.u, activity: 'roleplay', item_index: ti, prompt: t.say, expected: t.model,
+        transcript: res ? res.transcript : (r.transcripts[0] || null), alternatives: r.transcripts.length ? r.transcripts : null,
+        engine: r.engine || 'none', auto_score: sc, support_level: support, duration_ms: r.durationMs }, r);
+      const heard = (res && res.transcript) || r.transcripts[0];
+      if (sc == null || sc >= 0.6) {           // hiểu được ý (hoặc máy không chấm được: thầy cô nghe sau)
+        beep(true);
+        log.push(chatBubble('them', picOf(st, who), t.say), chatBubble('me', '🙂', heard || '🎤 (đã ghi âm)', sc != null ? starsEl(stars(sc)) : null));
+        log.push(chatBubble('them', picOf(st, who), t.reply));
+        draw(true);
+        await say(t.reply, false, { pitch: pitchOf(st, who) });
+        if (ti < st.talk.length - 1) { ti++; turn(); } else done(grade, u, 'roleplay');
+        return;
+      }
+      beep(false);
+      out.replaceChildren(h('div', { class: 'fb s0' },
+        h('p', { class: 'msg' }, res && res.rejected === 'parrot' ? `🙂 Em vừa nhắc lại câu của ${who}. Em hãy trả lời ${who} nhé!` : `🤔 ${who} chưa hiểu em nói gì. Em thử lại nhé!`),
+        heard ? h('p', { class: 'heard' }, 'Máy nghe được: “' + heard + '”') : null,
+        tries >= 2 ? h('div', { class: 'row center' },
+          h('button', { class: 'hint', onclick: () => { support = 3; say(t.model); toast(t.model, 3500); } }, '🔊 Nghe câu mẫu'),
+          h('button', { class: 'hint', onclick: () => { log.push(chatBubble('them', picOf(st, who), t.say), chatBubble('me', '🙂', t.model + ' (câu mẫu)')); if (ti < st.talk.length - 1) { ti++; turn(); } else done(grade, u, 'roleplay'); } }, 'Bỏ qua ➜')) : null));
+    };
+    const draw = (waiting = false) => mount(X.topbar(back(grade, u)), h('main', {},
+      h('div', { class: 'act-head' }, `🎭 Nói chuyện với ${who}`, h('span', { class: 'count' }, `${ti + 1}/${st.talk.length}`)),
+      h('div', { class: 'bar' }, h('div', { style: `width:${(ti / st.talk.length) * 100}%` })),
+      h('div', { class: 'chat' }, ...log.slice(-4),
+        waiting ? null : chatBubble('them now', picOf(st, who), t.say, h('button', { class: 'mini', onclick: lucyLine }, '🔊'))),
+      waiting ? null : h('div', {},
+        t.photo ? h('div', {}, h('p', { class: 'tip' }, '📷 Ảnh gia đình em'), photoEl(st.myPhoto, t.point)) : null,
+        h('div', { class: 'row hint-row' },
+          h('button', { class: 'hint', onclick: () => { support = Math.max(support, 1); hintBox.replaceChildren(h('p', {}, '💡 ' + t.vi)); } }, 'Gợi ý 1'),
+          h('button', { class: 'hint', onclick: () => { support = Math.max(support, 2); hintBox.replaceChildren(h('p', {}, '💡 ' + t.vi), h('p', { class: 'frame' }, '✏️ ' + t.frame)); } }, 'Gợi ý 2'),
+          h('button', { class: 'hint', onclick: () => { support = 3; hintBox.replaceChildren(h('p', {}, '💡 ' + t.vi), h('p', { class: 'frame' }, '✏️ ' + t.frame), h('p', { class: 'model' }, '🔊 ' + t.model)); say(t.model); } }, 'Gợi ý 3')),
+        hintBox, X.micButton(onDone), out)));
+    draw();
+    setTimeout(() => { const c = document.querySelector('.chat'); c && c.scrollIntoView({ block: 'end' }); lucyLine(); }, 300);
+  };
+  mount(X.topbar(back(grade, u)), h('main', { class: 'center-page' },
+    h('div', { class: 'big-emoji' }, picOf(st, st.talk[0].who)), h('h2', {}, `Nói chuyện với ${st.talk[0].who}`),
+    h('p', {}, `${st.talk[0].who} đến nhà em chơi và xem ảnh gia đình em. Em nghe bạn ấy hỏi rồi bấm micro để trả lời nhé.`),
+    h('button', { class: 'big primary', onclick: turn }, '▶ Bắt đầu')));
+}
+
+// ---------- 3. Nhiệm vụ nghe: chạm đúng người trong ảnh ----------
+export function renderFind(grade, u, st) {
+  const f = st.find; let k = 0;
+  const show = () => {
+    const it = f.items[k]; let first = true;
+    const speak = () => say(it.say, false, { pitch: f.pitch });
+    const bubble = h('div', { class: 'tx' }, it.say, h('button', { class: 'mini', onclick: speak }, '🔊'));
+    mount(X.topbar(back(grade, u)), h('main', {},
+      h('div', { class: 'act-head' }, '🔍 Tìm người trong ảnh', h('span', { class: 'count' }, `${k + 1}/${f.items.length}`)),
+      h('div', { class: 'bar' }, h('div', { style: `width:${(k / f.items.length) * 100}%` })),
+      h('p', { class: 'tip' }, f.intro),
+      h('div', { class: 'chat' }, h('div', { class: 'msg them now' }, h('span', { class: 'av' }, f.pic), bubble)),
+      photoEl(f.photo, -1, (i, el) => {
+        const ok = i === it.a; el.classList.add(ok ? 'right' : 'wrong'); beep(ok);
+        if (first) { first = false; save({ grade, unit: u.u, activity: 'task_find', item_index: k, prompt: it.say, expected: f.photo[it.a][1], transcript: f.photo[i][1], engine: 'click', auto_score: ok ? 1 : 0, support_level: 0 }, null); }
+        if (ok) {
+          bubble.replaceChildren(it.ok);
+          say(it.ok, false, { pitch: f.pitch }).then(() => (k < f.items.length - 1 ? (k++, show()) : done(grade, u, 'task_find')));
+        } else setTimeout(speak, 500);
+      })));
+    setTimeout(speak, 300);
+  };
+  mount(X.topbar(back(grade, u)), h('main', { class: 'center-page' },
+    h('div', { class: 'big-emoji' }, '🔍'), h('h2', {}, 'Nhiệm vụ: Tìm người trong ảnh'), h('p', {}, f.intro),
+    h('button', { class: 'big primary', onclick: show }, '▶ Bắt đầu')));
+}
+
+// ---------- 4. Nhiệm vụ nói: giới thiệu gia đình em ----------
+export function renderTell(grade, u, st) {
+  const T = st.tell; const host = st.talk[0].who; const hp = pitchOf(st, host);
+  const picked = new Set();
+  const choose = () => {
+    const grid = h('div', { class: 'choices six' }, ...T.people.map((p, i) => h('button', { class: 'choice' + (picked.has(i) ? ' right' : ''), onclick: e => {
+      picked.has(i) ? picked.delete(i) : picked.add(i); e.currentTarget.classList.toggle('right'); go.disabled = !picked.size;
+    } }, p.pic, h('span', { class: 'cap' }, p.vi))));
+    const go = h('button', { class: 'big primary', onclick: () => talk([...picked].sort((a, b) => a - b)) }, 'Xong, giới thiệu thôi ➜');
+    go.disabled = !picked.size;
+    mount(X.topbar(back(grade, u)), h('main', {},
+      h('div', { class: 'act-head' }, '📸 Ảnh gia đình em'), h('p', { class: 'tip' }, T.intro), grid, h('div', { class: 'nav' }, go)));
+  };
+  const talk = list => {
+    // mỗi người: "Who's this?"; với anh chị em hỏi thêm tuổi
+    const turns = [];
+    list.forEach(i => {
+      const p = T.people[i];
+      turns.push({ person: i, ask: "Who's this?", ideas: p.ideas, model: `It's my ${p.en}.`, frame: "It's my ___.", vi: `${host} hỏi đây là ai (${p.vi} của em).` });
+      if (p.he || p.she) turns.push({ person: i, ask: `How old is ${p.he ? 'he' : 'she'}?`, ideas: [[...NUMS, '/\\b\\d{1,2}\\b/']], model: `${p.he ? "He's" : "She's"} ten.`, frame: `${p.he ? "He's" : "She's"} ___.`, vi: `${host} hỏi ${p.vi} em bao nhiêu tuổi.` });
+    });
+    const people = list.map(i => [T.people[i].pic, T.people[i].en]);
+    const passed = new Array(turns.length).fill(0);
+    const doneSet = new Set();
+    let k = 0;
+    const step = () => {
+      const t = turns[k]; let tries = 0, support = 0;
+      const out = h('div', { class: 'result' });
+      const hintBox = h('div', { class: 'hints' });
+      const ask = () => say(t.ask, false, { pitch: hp });
+      const advance = () => { if (k < turns.length - 1) { k++; step(); } else finish(); };
+      const onDone = async r => {
+        if (r.silent === true && !r.transcripts.length) { out.replaceChildren(h('p', { class: 'fb s0' }, '🔇 Máy chưa thu được tiếng của em. Em nói to hơn nhé.')); return; }
+        tries++;
+        const res = r.transcripts.length ? scoreIdeas(r.transcripts, t.ideas) : null;
+        const sc = res ? res.score : null;
+        save({ grade, unit: u.u, activity: 'task_tell', item_index: 1 + k, prompt: t.ask + ' (' + T.people[t.person].vi + ')', expected: t.model,
+          transcript: res ? res.transcript : (r.transcripts[0] || null), alternatives: r.transcripts.length ? r.transcripts : null,
+          engine: r.engine || 'none', auto_score: sc, support_level: support, duration_ms: r.durationMs }, r);
+        if (sc == null || sc >= 0.6) {
+          passed[k] = sc == null ? 1 : sc; beep(true);   // máy không chấm được: vẫn tính là đã làm nhiệm vụ, thầy cô nghe lại sau
+          if (!/old/.test(t.ask)) doneSet.add(list.indexOf(t.person));
+          out.replaceChildren(h('div', { class: 'fb s3' }, h('p', { class: 'msg' }, '👍 ' + (res ? res.transcript : 'Đã ghi âm'))));
+          await say(/old/.test(t.ask) ? 'Wow! Nice!' : 'Oh, I see!', false, { pitch: hp });
+          advance();
+        } else {
+          beep(false);
+          out.replaceChildren(h('div', { class: 'fb s0' }, h('p', { class: 'msg' }, `🤔 ${host} chưa hiểu. Em thử lại nhé!`),
+            res && res.transcript ? h('p', { class: 'heard' }, 'Máy nghe được: “' + res.transcript + '”') : null,
+            tries >= 2 ? h('button', { class: 'hint', onclick: advance }, 'Bỏ qua ➜') : null));
+        }
+      };
+      mount(X.topbar(back(grade, u)), h('main', {},
+        h('div', { class: 'act-head' }, '📸 Giới thiệu gia đình em', h('span', { class: 'count' }, `${k + 1}/${turns.length}`)),
+        h('div', { class: 'bar' }, h('div', { style: `width:${(k / turns.length) * 100}%` })),
+        photoEl(people.map((p, i) => [p[0], p[1], doneSet.has(i) ? '✓' : null]), list.indexOf(t.person)),
+        h('div', { class: 'chat' }, chatBubble('them now', picOf(st, host), t.ask, h('button', { class: 'mini', onclick: ask }, '🔊'))),
+        h('div', { class: 'row hint-row' },
+          h('button', { class: 'hint', onclick: () => { support = Math.max(support, 1); hintBox.replaceChildren(h('p', {}, '💡 ' + t.vi), h('p', { class: 'frame' }, '✏️ ' + t.frame)); } }, 'Gợi ý'),
+          h('button', { class: 'hint', onclick: () => { support = 3; hintBox.replaceChildren(h('p', { class: 'model' }, '🔊 ' + t.model)); say(t.model); } }, 'Câu mẫu')),
+        hintBox, X.micButton(onDone), out));
+      setTimeout(ask, 300);
+    };
+    const finish = () => {
+      const sc = passed.reduce((s, x) => s + x, 0) / turns.length;
+      save({ grade, unit: u.u, activity: 'task_tell', item_index: 0, prompt: 'Giới thiệu gia đình em: ' + list.map(i => T.people[i].vi).join(', '), expected: 'Hoàn thành nhiệm vụ',
+        transcript: `Giới thiệu được ${passed.filter(Boolean).length}/${turns.length} lượt`, engine: 'task', auto_score: sc, support_level: 0 }, null);
+      say("Thank you! I like your family!", false, { pitch: hp });
+      done(grade, u, 'task_tell', h('div', { class: 'photo-wrap' }, photoEl(people.map(p => [p[0], p[1], '✓']), -1)));
+    };
+    step();
+  };
+  choose();
+}
+
+// ---------- 5. Từ mới trong câu ----------
+export function renderWordCtx(grade, u, st) {
+  let i = 0;
+  const show = () => {
+    const it = st.words[i]; const p = st.panels[it.panel];
+    const out = h('div', { class: 'result' });
+    const re = new RegExp('(' + it.w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'i');
+    const parts = it.s.split(re);
+    const onDone = async r => {
+      if (r.silent === true && !r.transcripts.length) { out.replaceChildren(h('p', { class: 'fb s0' }, '🔇 Máy chưa thu được tiếng của em. Em nói to hơn nhé.')); return; }
+      const res = r.transcripts.length ? scoreRepeat(r.transcripts, it.s) : null;
+      const sc = res ? res.score : null;
+      out.replaceChildren(X.feedback(r, sc, null, res));
+      next.classList.add('pulse');
+      save({ grade, unit: u.u, activity: 'wordctx', item_index: i, prompt: it.s, expected: it.s,
+        transcript: res ? res.transcript : (r.transcripts[0] || null), alternatives: r.transcripts.length ? r.transcripts : null,
+        engine: r.engine || 'none', auto_score: sc, support_level: 0, duration_ms: r.durationMs }, r);
+    };
+    const next = h('button', { class: 'big primary', onclick: () => (i < st.words.length - 1 ? (i++, show()) : done(grade, u, 'wordctx')) }, i < st.words.length - 1 ? 'Tiếp theo ➜' : 'Hoàn thành ✓');
+    const who = (p.lines.find(l => l[1] === it.s) || [''])[0];
+    mount(X.topbar(back(grade, u)), h('main', {},
+      h('div', { class: 'act-head' }, '🔤 Từ mới trong câu', h('span', { class: 'count' }, `${i + 1}/${st.words.length}`)),
+      h('div', { class: 'bar' }, h('div', { style: `width:${(i / st.words.length) * 100}%` })),
+      h('div', { class: 'card ctx', style: `background:${p.bg}` },
+        p.photo ? photoEl(st.photo, p.point) : h('div', { class: 'cast' }, ...p.show.map(n => h('div', { class: 'char' }, h('span', { class: 'pic' }, picOf(st, n)), h('span', { class: 'nm' }, n)))),
+        h('div', { class: 'en' }, who ? h('span', { class: 'who' }, picOf(st, who) + ' ') : null, ...parts.map(x => re.test(x) && x.toLowerCase() === it.w.toLowerCase() ? h('mark', {}, x) : x)),
+        h('div', { class: 'vi' }, h('b', {}, it.w), ' = ', it.vi),
+        h('div', { class: 'row' }, h('button', { class: 'sound', onclick: () => say(it.s, false, { pitch: pitchOf(st, who) }) }, '🔊 Nghe câu'),
+          h('button', { class: 'sound slow', onclick: () => say(it.s, true) }, '🐢 Chậm'),
+          h('button', { class: 'sound', onclick: () => say(it.w) }, '🔊 Từ')),
+        h('p', { class: 'tip' }, 'Nghe rồi bấm micro, nói lại cả câu.')),
+      X.micButton(onDone), out,
+      h('div', { class: 'nav' }, i > 0 ? h('button', { class: 'big', onclick: () => { i--; show(); } }, '←') : null, next)));
+    setTimeout(() => say(it.s, false, { pitch: pitchOf(st, who) }), 300);
+  };
+  show();
+}
+
+// ---------- Kết thúc một bước ----------
+function done(grade, u, act, extra) {
+  const p = X.progress()[`${grade}-${u.u}`]; const a = p && p[act];
+  const idx = STORY_ACTS.findIndex(x => x.key === act);
+  const nextAct = STORY_ACTS[idx + 1];
+  const n = X.storyCount(grade, u, act);
+  let sum = 0; for (let i = 0; i < n; i++) sum += (a && a.items[i]) ?? 0;
+  const sc = n ? sum / n : 0;
+  mount(X.topbar(back(grade, u)), h('main', { class: 'center-page' },
+    h('div', { class: 'big-emoji' }, '🏆'), h('h2', {}, 'Em đã hoàn thành!'), starsEl(stars(sc)), extra || null,
+    h('div', { class: 'nav' },
+      h('a', { class: 'big', href: `#/act/${grade}/${u.u}/${act}`, onclick: () => setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 0) }, '↻ Làm lại'),
+      nextAct ? h('a', { class: 'big primary', href: `#/act/${grade}/${u.u}/${nextAct.key}` }, 'Tiếp: ' + nextAct.name + ' ➜')
+              : h('a', { class: 'big primary', href: back(grade, u) }, 'Về bài học ➜'))));
+  beep(true);
+}
+

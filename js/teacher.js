@@ -7,7 +7,7 @@ import { h, mount, toast, esc } from './ui.js';
 import { radar, lineChart, barChart, COLORS, enableTips } from './charts.js';
 import { makeXlsx } from './xlsx.js';
 import {
-  analyzeClass, suggestions, SKILLS, LEVELS, GROUPS, ACT_NAMES, PASS, levelOf, scoreOf, itemText,
+  analyzeClass, suggestions, SKILLS, LEVELS, GROUPS, ACT_NAMES, CLICK_ACTS, noAudio, PASS, levelOf, scoreOf, itemText,
   pct, fmtDays, fmtMin, dayKey, EXAMS, EXAM_GRADES,
 } from './analytics.js';
 import { isExamUnit, examLabel, examOfUnit } from '../content/exams.js';
@@ -270,7 +270,7 @@ function hardTable() {
       h('td', {}, `L${it.grade} · U${it.unit}`), h('td', {}, ACT_NAMES[it.act] || it.act),
       h('td', {}, h('b', {}, it.text), it.model ? h('div', { class: 'hint' }, 'Mẫu: ' + it.model) : null),
       h('td', {}, meter(it.first)), h('td', { class: 'num' }, `${it.failed}/${it.bests.length}`),
-      h('td', {}, it.act !== 'choose' ? h('button', { class: 'small', onclick: () => openRecords({ grade: String(it.grade), unit: String(it.unit), act: it.act }) }, '🎧 Nghe') : null)))));
+      h('td', {}, !CLICK_ACTS.includes(it.act) ? h('button', { class: 'small', onclick: () => openRecords({ grade: String(it.grade), unit: String(it.unit), act: it.act }) }, '🎧 Nghe') : null)))));
 }
 
 // =================================================================
@@ -356,7 +356,7 @@ function pairsPanel(x) {
 }
 
 function recentPanel(x) {
-  const recent = x.r.attempts.filter(a => a.activity !== 'choose').slice(-6).reverse();
+  const recent = x.r.attempts.filter(a => !noAudio(a)).slice(-6).reverse();
   return panel('Bài nói gần đây', null, ...recent.map(card),
     recent.length ? h('button', { onclick: () => openRecords({ student: x.student.id }) }, 'Xem và chấm tất cả bài của em →') : h('p', { class: 'hint' }, 'Chưa có bài nói.'));
 }
@@ -386,7 +386,7 @@ function tabRecords() {
   const out = h('div', {});
   const list = () => {
     const rows = all.filter(a => (!f.student || a.student_id === f.student) && (!f.grade || a.grade === +f.grade) && (!f.unit || a.unit === +f.unit)
-      && (!f.act || a.activity === f.act) && (!f.pending || (a.teacher_score == null && a.activity !== 'choose' && a.activity !== 'exam_write')));
+      && (!f.act || a.activity === f.act) && (!f.pending || (a.teacher_score == null && !noAudio(a) && a.activity !== 'exam_write')));
     out.replaceChildren(h('p', { class: 'hint' }, `${rows.length} lượt${rows.length > 200 ? ' (hiện 200 lượt mới nhất)' : ''}`), ...rows.slice(0, 200).map(card));
   };
   body(h('div', { class: 'filters' },
@@ -413,11 +413,11 @@ function card(a) {
       h('span', { class: 'time' }, d.toLocaleString('vi-VN'))),
     h('div', {}, 'Đề: ', h('i', {}, a.prompt || ''), (a.activity === 'answer' || isEx) && a.expected ? h('span', { class: 'hint' }, (written ? ' · Đáp án: ' : ' · Mẫu: ') + a.expected) : null),
     written ? h('div', {}, 'Em viết: ', h('b', {}, a.transcript || '(bỏ trống)')) :
-    a.activity !== 'choose' ? h('div', {}, 'Máy nghe: ', h('b', {}, a.transcript || '(không nghe được)'), a.engine && a.engine !== 'none' ? h('span', { class: 'hint' }, ' [' + a.engine + ']') : null) : h('div', {}, 'Đã chọn: ', h('b', {}, a.transcript)),
+    !noAudio(a) ? h('div', {}, 'Máy nghe: ', h('b', {}, a.transcript || '(không nghe được)'), a.engine && a.engine !== 'none' ? h('span', { class: 'hint' }, ' [' + a.engine + ']') : null) : h('div', {}, 'Đã chọn: ', h('b', {}, a.transcript)),
     h('div', {}, 'Máy chấm: ', h('b', {}, pct(a.auto_score)), a.activity === 'answer' ? ` · Gợi ý dùng: mức ${a.support_level || 0}` : '',
       sc != null ? h('span', { class: 'hint' }, sc >= PASS ? ' · Đạt' : ' · Chưa đạt') : null),
-    a.activity !== 'choose' && !written ? audioBtn(a, '▶ Nghe bài nói') : null,
-    a.activity !== 'choose' ? h('div', { class: 'trow' }, 'Giáo viên chấm: ', scoreBtns) : null);
+    !noAudio(a) && !written ? audioBtn(a, '▶ Nghe bài nói') : null,
+    !noAudio(a) ? h('div', { class: 'trow' }, 'Giáo viên chấm: ', scoreBtns) : null);
 }
 
 // =================================================================

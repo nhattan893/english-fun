@@ -6,6 +6,8 @@ import { h, mount, starsEl, toast, shuffle } from './ui.js';
 import { renderTeacher } from './teacher.js';
 import { EXAM_GRADES } from '../content/exams.js';
 import { initExam, renderExamList, renderExamSpeak, renderExamWrite } from './exam.js';
+import { getStory, STORY_ACTS, storyItemCount } from '../content/stories.js';
+import { initStory, storySection, renderStory, renderRoleplay, renderFind, renderTell, renderWordCtx } from './story.js';
 
 const ACTS = [
   { key: 'words',  icon: '🔤', name: 'Từ mới',            en: 'Words' },
@@ -26,7 +28,8 @@ function allowedGrades() {
 const canOpen = grade => allowedGrades().includes(grade);
 
 // ---------- Tiến độ ----------
-function itemsOf(unit, act) {
+function itemsOf(unit, act, grade) {
+  if (STORY_ACTS.some(a => a.key === act)) return storyItemCount(getStory(grade, unit.u), act);
   if (act === 'words') return unit.w.length;
   if (act === 'choose') return chooseWords(unit).length;
   if (act === 'repeat') return unit.s.length;
@@ -35,14 +38,20 @@ function itemsOf(unit, act) {
 function actScore(grade, unit, act) {
   const p = progress[`${grade}-${unit.u}`]; const a = p && p[act];
   if (!a) return null;
-  const n = itemsOf(unit, act); let sum = 0;
+  const n = itemsOf(unit, act, grade); let sum = 0;
   for (let i = 0; i < n; i++) sum += a.items[i] ?? 0;
   return n ? sum / n : 0;
 }
-function unitScore(grade, unit) {
-  const s = ACTS.map(a => actScore(grade, unit, a.key));
+// Điểm unit: lấy con đường tốt hơn giữa "Học theo câu chuyện" (nếu unit có truyện) và "Luyện tập"
+function pathScore(grade, unit, acts) {
+  const s = acts.map(a => actScore(grade, unit, a.key));
   if (s.every(x => x == null)) return null;
-  return s.reduce((t, x) => t + (x ?? 0), 0) / ACTS.length;
+  return s.reduce((t, x) => t + (x ?? 0), 0) / acts.length;
+}
+function unitScore(grade, unit) {
+  const a = pathScore(grade, unit, ACTS);
+  const b = getStory(grade, unit.u) ? pathScore(grade, unit, STORY_ACTS) : null;
+  return a == null ? b : b == null ? a : Math.max(a, b);
 }
 function record(a) {
   const k = `${a.grade}-${a.unit}`;
@@ -106,7 +115,7 @@ function renderHome() {
   const grid = h('div', { class: 'units' }, ...g.units.map(u => {
     const sc = unitScore(g.grade, u);
     return h('a', { class: 'unit' + (sc != null ? ' started' : ''), href: `#/unit/${g.grade}/${u.u}` },
-      h('div', { class: 'num' }, 'Unit ' + u.u),
+      h('div', { class: 'num' }, 'Unit ' + u.u, getStory(g.grade, u.u) ? h('span', { class: 'story-tag' }, '📖 Truyện') : null),
       h('div', { class: 'pic' }, (u.w.find(w => w[2]) || ['', '', '📘'])[2]),
       h('div', { class: 'name' }, u.t), h('div', { class: 'vi' }, u.vi),
       sc != null ? starsEl(stars(sc)) : h('span', { class: 'new' }, 'Chưa học'));
@@ -119,9 +128,12 @@ function renderHome() {
 // ---------- Trang unit ----------
 function renderUnit(grade, n) {
   const u = getUnit(grade, n); if (!u) return renderHome();
+  const st = getStory(grade, u.u);
   mount(topbar('#/'), h('main', {},
     h('div', { class: 'unit-head' }, h('div', { class: 'num' }, `Lớp ${grade} · Unit ${u.u}`), h('h1', {}, u.t), h('p', {}, u.vi)),
-    h('div', { class: 'acts' }, ...ACTS.map((a, i) => {
+    st ? storySection(grade, u, st, actScore) : null,
+    st ? h('div', { class: 'path-head small' }, h('div', { class: 'path-pic' }, '🔁'), h('div', {}, h('b', {}, 'Luyện thêm'), h('div', { class: 'hint' }, 'Ôn từ và mẫu câu của unit'))) : null,
+    h('div', { class: 'acts' + (st ? ' compact' : '') }, ...ACTS.map((a, i) => {
       const sc = actScore(grade, u, a.key);
       return h('a', { class: 'act', href: `#/act/${grade}/${n}/${a.key}` },
         h('div', { class: 'step' }, i + 1), h('div', { class: 'icon' }, a.icon),
@@ -325,12 +337,16 @@ function route() {
     const grade = +parts[1], u = getUnit(grade, +parts[2]);
     if (!u) return renderHome();
     if (parts[3] === 'choose') return renderChoose(grade, u);
+    const st = getStory(grade, u.u);
+    const storyR = { story: renderStory, roleplay: renderRoleplay, task_find: renderFind, task_tell: renderTell, wordctx: renderWordCtx }[parts[3]];
+    if (storyR) return st ? storyR(grade, u, st) : renderUnit(grade, u.u);
     if (!ACTS.some(a => a.key === parts[3])) return renderUnit(grade, u.u);
     return renderSpeakAct(grade, u, parts[3]);
   }
   renderHome();
 }
 
+initStory({ topbar, micButton, feedback, record, progress: () => progress, storyCount: (grade, u, act) => itemsOf(u, act, grade) });
 initExam({ topbar, micButton, feedback, record, progress: () => progress, banners: () => [demoBanner(), inAppBanner()].filter(Boolean) });
 window.addEventListener('hashchange', route);
 window.addEventListener('online', () => { if (backend.currentStudent()) flushOffline(backend).catch(console.warn); });

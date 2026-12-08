@@ -9,4 +9,4 @@ Câu nào chưa có file thì web vẫn dùng máy đọc của trình duyệt n
 - Làm cho unit khác: thêm `voice` cho nhân vật, rồi chạy
   `node tools/voices/collect.mjs 3-12 > /tmp/jobs.json` và
   `MODEL_DIR=/tmp/tts python3 tools/voices/make-voices.py /tmp/jobs.json 3-12`.
-- Tiếng cười: nếu có thu âm thật `audio/voice/laugh/<vai>.wav` thì dùng file đó, không thì ghép tiếng cười khúc khích.
+- Tiếng cười "Ha ha": bỏ, chỉ đọc phần lời. Nếu có thu âm thật `audio/voice/laugh/<vai>.wav` thì chèn file đó.

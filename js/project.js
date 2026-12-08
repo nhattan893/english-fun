@@ -5,7 +5,7 @@
 //   audio_path   = ghi âm bài nói (nếu em chỉ ghi âm, không quay video)
 // Không cần sửa cơ sở dữ liệu.
 import { backend } from './backend.js';
-import { say, beep, inAppBrowser, isIOSDevice } from './speech.js';
+import { say, beep, stopSpeaking, inAppBrowser, isIOSDevice } from './speech.js';
 import { h, mount, toast, starsEl } from './ui.js';
 import { rubricOf } from '../content/projects.js';
 import {
@@ -202,7 +202,7 @@ export async function renderProject(grade, u, p) {
     };
     recBtn.addEventListener('click', async () => {
       if (take) return stop();
-      speechSynthesis && speechSynthesis.cancel();
+      stopSpeaking();
       try {
         if (!stream) stream = await openStream(isVideo);
         if (isVideo && !preview.srcObject) { preview.srcObject = stream; preview.play().catch(() => {}); }

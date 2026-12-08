@@ -19,18 +19,82 @@ if ('speechSynthesis' in window) {
 }
 export const canSpeak = 'speechSynthesis' in window;
 
-export function say(text, slow = false, opts = {}) {
+// ---------- Giọng đọc tạo sẵn (tự nhiên hơn máy đọc) ----------
+// Mỗi unit có bảng audio/voice/<lớp-unit>.json: { vai: { câu: file mp3 } }, tạo bằng tools/voices/make-voices.py.
+// Câu nào có file thì phát file; không có thì dùng máy đọc của trình duyệt như cũ.
+const VOICE_DIR = 'audio/voice/';
+const packs = {};          // khóa unit -> Promise bảng câu
+let voiceIndex = {};       // gộp các bảng đã tải: vai -> câu -> file
+const norm = t => String(t).replace(/\s+/g, ' ').trim();
+export function loadVoicePack(key) {
+  if (!packs[key]) packs[key] = fetch(VOICE_DIR + key + '.json').then(r => (r.ok ? r.json() : {})).catch(() => ({}))
+    .then(ix => { for (const v in ix) voiceIndex[v] = Object.assign(voiceIndex[v] || {}, ix[v]); return ix; });
+  return packs[key];
+}
+const waitPacks = () => Promise.race([Promise.all(Object.values(packs)), new Promise(r => setTimeout(r, 1500))]);
+function fileFor(text, voice) {
+  const t = norm(text);
+  return (voiceIndex[voice || 'teacher'] || {})[t] || (voiceIndex.teacher || {})[t] || null;
+}
+
+// Một thẻ <audio> dùng chung: iPhone chỉ cho phát tiếng sau lần chạm đầu tiên, nên "mở khóa" nó ngay lần chạm đầu.
+const player = typeof Audio !== 'undefined' ? new Audio() : null;
+let playing = null;        // hàm dừng lượt đang đọc
+if (player) {
+  player.preload = 'auto';
+  const unlock = () => {
+    document.removeEventListener('pointerdown', unlock, true);
+    if (player.src) return;
+    player.src = VOICE_DIR + 'silence.mp3';
+    player.play().catch(() => {});
+  };
+  document.addEventListener('pointerdown', unlock, true);
+}
+export function stopSpeaking() {
+  if (playing) playing();
+  if (canSpeak) speechSynthesis.cancel();
+}
+
+function playFile(file, slow) {
+  return new Promise(resolve => {
+    stopSpeaking();
+    let done = false;
+    const end = () => { if (done) return; done = true; playing = null; player.onended = player.onerror = null; resolve(true); };
+    playing = () => { player.pause(); end(); };
+    player.onended = end;
+    player.onerror = () => { if (!done) { done = true; playing = null; resolve(false); } };
+    player.src = VOICE_DIR + file;
+    player.preservesPitch = player.webkitPreservesPitch = true;
+    player.playbackRate = slow ? 0.75 : 1;
+    player.play().catch(() => { if (!done) { done = true; playing = null; resolve(false); } });
+    setTimeout(end, 20000);
+  });
+}
+
+// voice: vai đọc (tools/voices/voices.json); pitch: độ cao giọng máy đọc khi phải dùng dự phòng
+export async function say(text, slow = false, opts = {}) {
+  if (player && Object.keys(packs).length) {
+    if (!fileFor(text, opts.voice)) await waitPacks();
+    const f = fileFor(text, opts.voice);
+    if (f && await playFile(f, slow)) return;
+  }
+  return sayTTS(text, slow, opts);
+}
+
+function sayTTS(text, slow, opts) {
   return new Promise(resolve => {
     if (!canSpeak) return resolve();
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
+    stopSpeaking();
+    // máy đọc đọc "Ha ha" rất máy móc: bỏ đi, chỉ đọc phần lời
+    const t = String(text).replace(/\b(ha|he|hee|hi)(?:[\s,-]+\1)+\b[!.]?\s*/gi, '').trim() || text;
+    const u = new SpeechSynthesisUtterance(t);
     if (voice) u.voice = voice;
     u.lang = voice ? voice.lang : 'en-US';
     u.rate = slow ? 0.6 : 0.85;
     if (opts.pitch) u.pitch = opts.pitch;   // giọng nhân vật: trẻ em cao hơn
     u.onend = u.onerror = () => resolve();
     speechSynthesis.speak(u);
-    setTimeout(resolve, 8000 + text.length * 150);
+    setTimeout(resolve, 8000 + t.length * 150);
   });
 }
 

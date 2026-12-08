@@ -1,6 +1,6 @@
 import { GRADES, getUnit } from '../content/units.js';
 import { backend, summarize, flushOffline } from './backend.js';
-import { say, beep, startTake, canRecord, canSpeak, inAppBrowser, isIOSDevice } from './speech.js';
+import { say, beep, stopSpeaking, loadVoicePack, startTake, canRecord, canSpeak, inAppBrowser, isIOSDevice } from './speech.js';
 import { scoreAnswer, scoreRepeat, scoreWord, stars } from './scorer.js';
 import { h, mount, starsEl, toast, shuffle } from './ui.js';
 import { renderTeacher } from './teacher.js';
@@ -174,7 +174,7 @@ function micButton(onDone) {
   btn.addEventListener('click', async () => {
     if (take) return stop();
     if (!canRecord) { toast(inAppBrowser || isIOSDevice ? 'Máy này chưa ghi âm được ở đây. Hãy mở web bằng ' + (isIOSDevice ? 'Safari' : 'Chrome') + ' nhé.' : 'Máy này chưa ghi âm được. Em thử bằng Chrome hoặc Safari nhé.', 5000); return; }
-    speechSynthesis && speechSynthesis.cancel();
+    stopSpeaking();
     try {
       take = await startTake({ maxMs: 12000, onAutoStop: stop });
       btn.classList.add('rec'); label.textContent = 'Đang ghi... bấm để dừng';
@@ -350,6 +350,7 @@ function route() {
     toast('Bài này không thuộc lớp của em. Em học bài Lớp ' + allowedGrades()[0] + ' nhé!', 3500);
     history.replaceState(null, '', '#/'); return renderHome();
   }
+  if (parts[0] === 'unit' || parts[0] === 'act') loadVoicePack(`${+parts[1]}-${+parts[2]}`);   // giọng đọc tạo sẵn của unit (nếu có)
   if (parts[0] === 'unit') return renderUnit(+parts[1], +parts[2]);
   if (parts[0] === 'act') {
     const grade = +parts[1], u = getUnit(grade, +parts[2]);

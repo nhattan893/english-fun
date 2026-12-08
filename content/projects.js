@@ -36,6 +36,21 @@ export const PROJECTS = {
       maxSec: 60, video: true,
       steps: ["Hello! My name's ___.", 'This is my family.', "This is my ___. He's / She's ___.", 'I love my family. Thank you!'],
     },
+    // DỰ ÁN VIẾT: em viết trên giấy theo đề song ngữ, chụp ảnh bài, trang trí trên web rồi nộp
+    writing: {
+      title: 'My family', vi: 'Gia đình em', icon: '✍️',
+      task: { en: 'Write about your family. Write 3–5 sentences.', vi: 'Viết về gia đình em. Viết 3–5 câu.' },
+      guide: [
+        { en: 'Who is in your family?', vi: 'Gia đình em có những ai?' },
+        { en: 'How old are your brothers or sisters?', vi: 'Anh chị em của em bao nhiêu tuổi?' },
+        { en: 'Do you love your family?', vi: 'Em có yêu gia đình mình không?' },
+      ],
+      frames: ['This is my family.', 'This is my ___.', "He's ___. / She's ___.", 'I love my family.'],
+      bank: ['family', 'father', 'mother', 'brother', 'sister', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'love'],
+      example: ['This is my family.', 'This is my father.', 'This is my mother.', "This is my sister. She's twelve.", 'I love my family.'],
+      tips: ['Viết hoa chữ cái đầu câu.', 'Cuối câu có dấu chấm (.).', 'Có thể vẽ thêm tranh gia đình bên cạnh bài viết.'],
+      stickers: ['❤️', '🌟', '⭐', '✨', '🌈', '🌸', '🌻', '🌷', '🏠', '🐱', '🐶', '🐰', '🎈', '🎀', '👨', '👩', '👦', '👧', '👶', '👵', '😊', '💐', '🧸', '🎂'],
+    },
   },
 };
 
@@ -46,6 +61,13 @@ export const RUBRIC = {
   high: [['content', 'Đủ ý, đúng chủ đề'], ['language', 'Dùng đúng từ và mẫu câu'], ['voice', 'Nói trôi chảy, tự tin'], ['effort', 'Sáng tạo, trình bày đẹp']],
 };
 export const rubricOf = (grade, p) => (p && p.rubric) || RUBRIC[grade <= 2 ? 'low' : grade <= 4 ? 'mid' : 'high'];
+// Tiêu chí cho dự án viết
+export const RUBRIC_WRITE = {
+  low:  [['task', 'Đúng đề'], ['hand', 'Chữ viết rõ'], ['design', 'Trình bày, trang trí']],
+  mid:  [['task', 'Đúng đề, đủ ý'], ['language', 'Dùng đúng từ và mẫu câu'], ['spelling', 'Chính tả, chữ viết'], ['design', 'Trình bày, trang trí']],
+  high: [['task', 'Đúng đề, đủ ý'], ['language', 'Dùng đúng từ và ngữ pháp'], ['spelling', 'Chính tả, dấu câu'], ['design', 'Trình bày, sáng tạo']],
+};
+export const rubricWriteOf = (grade, w) => (w && w.rubric) || RUBRIC_WRITE[grade <= 2 ? 'low' : grade <= 4 ? 'mid' : 'high'];
 
 // Lời khen chọn nhanh cho giáo viên (em đọc được, có nghĩa tiếng Việt)
 export const PRAISE = [
@@ -54,8 +76,12 @@ export const PRAISE = [
   'Your English is clear! 🗣️ (Em nói tiếng Anh rõ ràng!)',
   'I love your family photo! ❤️ (Cô/thầy rất thích ảnh gia đình em!)',
   'Very creative! 💡 (Rất sáng tạo!)',
+  'Beautiful writing! ✏️ (Chữ em viết đẹp quá!)',
+  'Great sentences! 📝 (Em viết câu hay lắm!)',
   'Keep trying! 💪 (Cố lên em nhé!)',
 ];
 
 export const getProject = (grade, unit) => PROJECTS[`${grade}-${unit}`] || null;
-export const PROJECT_ACT = 'project';
+export const PROJECT_ACT = 'project';          // dự án nói
+export const PROJECT_WRITE_ACT = 'project_write';   // dự án viết
+export const isProjectAct = a => a === 'project' || a === 'project_write';

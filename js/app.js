@@ -10,6 +10,7 @@ import { getStory, STORY_ACTS, storyItemCount } from '../content/stories.js';
 import { initStory, storySection, renderStory, renderRoleplay, renderFind, renderTell, renderWordCtx } from './story.js';
 import { getProject } from '../content/projects.js';
 import { initProject, projectCard, renderProject } from './project.js';
+import { initProjectWrite, renderProjectWrite } from './project-write.js';
 import { getWorld } from '../content/worlds.js';
 import { celebrate } from './celebrate.js';
 import { initWorld, worldHome, renderAvatarMaker, avatarMini, stopHeader } from './world.js';
@@ -155,7 +156,7 @@ function renderUnit(grade, n) {
     })),
     pj && !st ? projectCard(grade, u, pj, projectDone(grade, u)) : null));
 }
-const projectDone = (grade, u) => { const p = progress[`${grade}-${u.u}`]; return !!(p && p.project); };
+const projectDone = (grade, u) => { const p = progress[`${grade}-${u.u}`] || {}; return { speak: !!p.project, write: !!p.project_write }; };
 
 // ---------- Nút micro dùng chung ----------
 function micButton(onDone) {
@@ -354,6 +355,7 @@ function route() {
     const grade = +parts[1], u = getUnit(grade, +parts[2]);
     if (!u) return renderHome();
     if (parts[3] === 'choose') return renderChoose(grade, u);
+    if (parts[3] === 'project_write') { const pj = getProject(grade, u.u); return pj && pj.writing ? renderProjectWrite(grade, u, pj) : renderUnit(grade, u.u); }
     if (parts[3] === 'project') { const pj = getProject(grade, u.u); return pj ? renderProject(grade, u, pj) : renderUnit(grade, u.u); }
     const st = getStory(grade, u.u);
     const storyR = { story: renderStory, roleplay: renderRoleplay, task_find: renderFind, task_tell: renderTell, wordctx: renderWordCtx }[parts[3]];
@@ -366,6 +368,7 @@ function route() {
 
 initStory({ topbar, micButton, feedback, record, progress: () => progress, storyCount: (grade, u, act) => itemsOf(u, act, grade) });
 initProject({ topbar, record });
+initProjectWrite({ topbar, record });
 initWorld({ topbar, unitScore, stars, student: () => backend.currentStudent() });
 initExam({ topbar, micButton, feedback, record, progress: () => progress, banners: () => [demoBanner(), inAppBanner()].filter(Boolean) });
 window.addEventListener('hashchange', route);

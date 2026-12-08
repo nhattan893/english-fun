@@ -389,7 +389,7 @@ function tabRecords() {
   const pend = h('input', { type: 'checkbox', checked: f.pending, onchange: e => { f.pending = e.target.checked; list(); } });
   const out = h('div', {});
   const list = () => {
-    const rows = all.filter(a => a.activity !== 'project' && (!f.student || a.student_id === f.student) && (!f.grade || a.grade === +f.grade) && (!f.unit || a.unit === +f.unit)
+    const rows = all.filter(a => a.activity !== 'project' && a.activity !== 'project_write' && (!f.student || a.student_id === f.student) && (!f.grade || a.grade === +f.grade) && (!f.unit || a.unit === +f.unit)
       && (!f.act || a.activity === f.act) && (!f.pending || (a.teacher_score == null && !noAudio(a) && a.activity !== 'exam_write')));
     out.replaceChildren(h('p', { class: 'hint' }, `${rows.length} lượt${rows.length > 200 ? ' (hiện 200 lượt mới nhất)' : ''}`), ...rows.slice(0, 200).map(card));
   };
@@ -398,7 +398,7 @@ function tabRecords() {
     sel('grade', [['', 'Mọi lớp'], ...GRADES.map(g => [String(g.grade), 'Lớp ' + g.grade])]),
     sel('unit', [['', 'Mọi unit'], ...Array.from({ length: f.grade ? unitCount(+f.grade) : Math.max(...GRADES.map(g => g.units.length)) }, (_, i) => [String(i + 1), 'Unit ' + (i + 1)]),
       ...(!f.grade || EXAM_GRADES.includes(+f.grade) ? EXAMS.map(e => [String(100 + e.id), 'Đề ôn ' + e.name]) : [])]),
-    sel('act', [['', 'Mọi hoạt động'], ...Object.entries(ACT_NAMES).filter(([k]) => k !== 'project')]),
+    sel('act', [['', 'Mọi hoạt động'], ...Object.entries(ACT_NAMES).filter(([k]) => !k.startsWith('project'))]),
     h('label', {}, pend, ' Chỉ bài chưa chấm')), out);
   list();
 }

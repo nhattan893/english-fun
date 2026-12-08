@@ -508,3 +508,49 @@ img.emo.scene{width:1.6em;height:1.6em;border-radius:.22em;vertical-align:middle
 .panel-tools .pnav{position:static;flex:none}
 .recap .panel-tools .sound{font-size:14px;padding:8px 4px}
 .recap .pnav{width:38px;height:38px;font-size:28px}
+
+/* ---------- Dự án viết ---------- */
+.proj-path .acts{gap:10px}
+.wtask{background:linear-gradient(#fff8e6,#fff);border:2px solid #ffd59a;border-radius:18px;padding:14px;text-align:center;margin:8px 0}
+.wtask-en{font-size:22px;font-weight:800;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.wtask-vi{color:var(--mut);font-size:17px;margin-top:4px}
+.wguide{background:#f6f8ff;border-radius:14px;padding:10px 12px;margin:8px 0}
+.wq{display:flex;gap:8px;align-items:flex-start;margin-top:6px;font-size:17px}
+.wq i{display:block;color:var(--mut);font-size:15px}
+.wtips{list-style:none;padding:0;margin:8px 0;color:var(--mut);font-size:15px}
+.wempty{max-width:420px;margin:10px auto;font-size:80px;text-align:center}
+canvas.wprev{display:block;max-width:100%;max-height:60vh;margin:10px auto;border-radius:10px;box-shadow:0 4px 12px #0002;background:#fff}
+.wframes .chip.on,.chip.on{background:var(--p);color:#fff;border-color:var(--p)}
+.wname{font-size:15px;margin-left:6px}
+.wtray{display:flex;gap:6px;overflow-x:auto;padding:6px 2px;margin:6px 0;-webkit-overflow-scrolling:touch}
+.wtray .stk{flex:none;width:56px;height:56px;border-radius:14px;background:#fff;border:2px solid #e3e8f3;padding:4px;display:grid;place-items:center}
+.wtray .stk img{width:42px;height:42px}
+.wtray .stk:active{transform:scale(.92)}
+.wtools{position:sticky;top:64px;z-index:5}
+.wstage{background:#e9edf5;border-radius:16px;padding:8px}
+canvas.wcanvas{display:block;width:100%;max-width:640px;margin:0 auto;border-radius:10px;touch-action:none;background:#fff}
+img.wdone-img{display:block;max-width:100%;max-height:70vh;margin:10px auto;border-radius:12px;box-shadow:0 4px 12px #0002}
+/* giấy viết để in */
+.print-sheet{display:none}
+@media print{
+  body.printing > *:not(.print-sheet){display:none!important}
+  body.printing .print-sheet{display:block}
+  @page{size:A4;margin:10mm}
+}
+.ps-border{position:relative;border:6px solid #ffb84d;outline:3px dashed #ff8fb1;outline-offset:-14px;border-radius:24px;padding:16mm 14mm;min-height:265mm;box-sizing:border-box;font-family:'Baloo 2',sans-serif;color:#22304a}
+.ps-head{text-align:center}
+.ps-title{font-size:40px;font-weight:800;color:#e2557a;line-height:1}
+.ps-meta{display:flex;justify-content:space-between;font-size:16px;margin-top:6px}
+.ps-task{text-align:center;font-size:18px;margin:8px 0;background:#fff6e0;border-radius:12px;padding:6px}
+.ps-guide{font-size:15px;margin:6px 0 6px 18px}
+.ps-frames{font-size:14px;color:#555;margin-bottom:6px}
+.ps-line{height:11mm;border-bottom:1.5px solid #9db4e8}
+.ps-draw{margin-top:8mm;height:55mm;border:2px dashed #b8c4dc;border-radius:16px;display:grid;place-items:center;color:#9aa6bd;font-size:15px}
+.ps-corner{position:absolute;width:16mm;height:16mm}
+.ps-corner img{width:100%;height:100%}
+.ps-corner.tl{top:-4mm;left:-4mm}.ps-corner.tr{top:-4mm;right:-4mm}.ps-corner.bl{bottom:-4mm;left:-4mm}.ps-corner.br{bottom:-4mm;right:-4mm}
+.act-head .ah-t{display:inline-flex;align-items:center;gap:6px}
+.lightbox{position:fixed;inset:0;background:#000c;z-index:60;display:grid;place-items:center;padding:16px;cursor:zoom-out}
+.lightbox img{max-width:100%;max-height:88vh;border-radius:10px;background:#fff}
+.lightbox span{position:fixed;top:14px;right:18px;color:#fff;font-weight:700}
+@media print{body.printing{background:#fff}.print-sheet,.ps-border{background:#fff}}

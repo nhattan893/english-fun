@@ -121,9 +121,9 @@ class DemoBackend {
   }
   // --- dự án cuối unit ---
   async accessToken() { return null; }
-  async myProjects(grade, unit) {
+  async myProjects(grade, unit, activity = 'project') {
     const st = this.currentStudent();
-    return ls.get('db_attempts', []).filter(a => a.student_id === st.id && a.activity === 'project' && a.grade === grade && a.unit === unit)
+    return ls.get('db_attempts', []).filter(a => a.student_id === st.id && a.activity === activity && a.grade === grade && a.unit === unit)
       .sort((x, y) => y.created_at.localeCompare(x.created_at));
   }
   async setProjectReview(id, alternatives, score, note) {
@@ -275,9 +275,9 @@ class CloudBackend {
     this.session = data.session || this.session;
     return this.session && this.session.access_token;
   }
-  async myProjects(grade, unit) {
+  async myProjects(grade, unit, activity = 'project') {
     const st = this.currentStudent();
-    const { data, error } = await this.sb.from('attempts').select('*').eq('student_id', st.id).eq('activity', 'project')
+    const { data, error } = await this.sb.from('attempts').select('*').eq('student_id', st.id).eq('activity', activity)
       .eq('grade', grade).eq('unit', unit).order('created_at', { ascending: false });
     if (error) throw error; return data;
   }

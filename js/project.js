@@ -22,13 +22,17 @@ const draftKey = (g, u) => `eng_proj_${g}-${u}`;
 const sentencesOf = t => (t || '').replace(/([.!?])\s+/g, '$1\n').split(/\n+/).map(s => s.trim()).filter(s => /[a-z]/i.test(s));
 const videoAllowed = p => p.present.video && canVideo && (driveOn || backend.mode === 'demo');
 
-// ---------- Trang unit: thẻ "Dự án cuối unit" ----------
+// ---------- Trang unit: "Dự án cuối unit" gồm dự án nói và dự án viết ----------
 export function projectCard(grade, u, p, done) {
+  const card = (href, icon, name, en, ok) => h('a', { class: 'act proj', href },
+    h('div', { class: 'icon' }, icon),
+    h('div', {}, h('div', { class: 'name' }, name), h('div', { class: 'en' }, en)),
+    ok ? h('span', { class: 'new done' }, '✓ Đã nộp') : h('span', { class: 'new' }, 'Làm dự án'));
   return h('section', { class: 'proj-path' },
-    h('a', { class: 'act proj', href: `#/act/${grade}/${u.u}/project` },
-      h('div', { class: 'icon' }, p.icon || '🎨'),
-      h('div', {}, h('div', { class: 'name' }, 'Dự án cuối unit'), h('div', { class: 'en' }, `${p.title} · ${p.vi}`)),
-      done ? h('span', { class: 'new done' }, '✓ Đã nộp') : h('span', { class: 'new' }, 'Làm dự án')));
+    h('div', { class: 'path-head small' }, h('div', { class: 'path-pic' }, '🏆'), h('div', {}, h('b', {}, 'Dự án cuối unit'), h('div', { class: 'hint' }, 'Dùng tiếng Anh làm sản phẩm của chính em'))),
+    h('div', { class: 'acts' },
+      card(`#/act/${grade}/${u.u}/project`, '🎤', 'Dự án nói: ' + p.title, p.vi + ' · chụp ảnh, quay video giới thiệu', done.speak),
+      p.writing ? card(`#/act/${grade}/${u.u}/project_write`, p.writing.icon || '✍️', 'Dự án viết: ' + p.writing.title, p.writing.vi + ' · viết trên giấy, chụp ảnh, trang trí', done.write) : null));
 }
 
 // ---------- Ảnh poster: ảnh + các câu em viết ----------
@@ -65,7 +69,7 @@ export async function renderProject(grade, u, p) {
     const al = a.alternatives || {}; const rv = al.review;
     const img = al.thumb || (al.photo && al.photo.data) || null;
     mount(X.topbar(back(grade, u)), h('main', {},
-      h('div', { class: 'act-head' }, '🎨 Bài dự án của em', h('span', { class: 'count' }, new Date(a.created_at).toLocaleDateString('vi-VN'))),
+      h('div', { class: 'act-head' }, h('span', { class: 'ah-t' }, '🎨 Bài dự án của em'), h('span', { class: 'count' }, new Date(a.created_at).toLocaleDateString('vi-VN'))),
       posterEl(img, a.transcript, p.title),
       h('p', { class: 'hint center' }, al.video ? '🎥 Em đã gửi video giới thiệu.' : a.audio_path ? '🎤 Em đã gửi bài nói.' : ''),
       rv ? h('div', { class: 'card praise' }, h('div', { class: 'big-emoji' }, '🏅'), h('h3', {}, 'Lời khen của thầy cô'),
@@ -92,7 +96,7 @@ export async function renderProject(grade, u, p) {
       } catch (err) { console.warn(err); toast('Không mở được ảnh này. Em chọn ảnh khác nhé.', 4000); }
     } });
     mount(X.topbar(back(grade, u)), h('main', {},
-      stepsBar(0), h('div', { class: 'act-head' }, '📷 Ảnh cho poster'),
+      stepsBar(0), h('div', { class: 'act-head' }, h('span', { class: 'ah-t' }, '📷 Ảnh cho poster')),
       h('p', { class: 'tip' }, p.photo.ask, h('br'), h('span', { class: 'hint' }, p.photo.tip)),
       posterEl(S.photoUrl, '', p.title),
       h('div', { class: 'row center' }, input,
@@ -136,7 +140,7 @@ export async function renderProject(grade, u, p) {
     };
     const next = h('button', { class: 'big primary', onclick: presentStep }, 'Tiếp: Nói ➜');
     mount(X.topbar(back(grade, u)), h('main', {},
-      stepsBar(1), h('div', { class: 'act-head' }, '✏️ Viết về bức ảnh'),
+      stepsBar(1), h('div', { class: 'act-head' }, h('span', { class: 'ah-t' }, '✏️ Viết về bức ảnh')),
       h('p', { class: 'tip' }, W.ask),
       poster,
       h('div', { class: 'frames' }, h('b', {}, 'Khung câu: '), ...W.frames.map(f => h('span', { class: 'frame' }, f))),
@@ -172,7 +176,7 @@ export async function renderProject(grade, u, p) {
       h('button', { class: !isVideo ? 'on' : '', onclick: () => { if (isVideo) { S.mode = 'audio'; closeStream(); presentStep(); } } }, '🎤 Chỉ ghi âm')) :
       (P.video && !driveOn ? h('p', { class: 'hint center' }, '🎤 Thầy cô chưa bật lưu video, em ghi âm bài giới thiệu nhé.') : null);
     mount(X.topbar(back(grade, u)), h('main', {},
-      stepsBar(2), h('div', { class: 'act-head' }, (isVideo ? '🎥 ' : '🎤 ') + 'Giới thiệu poster'),
+      stepsBar(2), h('div', { class: 'act-head' }, h('span', { class: 'ah-t' }, (isVideo ? '🎥 ' : '🎤 ') + 'Giới thiệu poster')),
       h('p', { class: 'tip' }, P.ask), modeSw,
       h('div', { class: 'present' + (isVideo ? ' with-cam' : '') },
         isVideo ? h('div', { class: 'cam-box' }, preview, timer) : null,
@@ -218,7 +222,7 @@ export async function renderProject(grade, u, p) {
     const url = URL.createObjectURL(S.media.blob);
     const player = S.media.video ? h('video', { class: 'cam', controls: true, playsinline: true, src: url }) : h('audio', { controls: true, src: url });
     mount(X.topbar(back(grade, u)), h('main', {},
-      stepsBar(2), h('div', { class: 'act-head' }, S.media.video ? '🎥 Xem lại video' : '🎤 Nghe lại bài nói'),
+      stepsBar(2), h('div', { class: 'act-head' }, h('span', { class: 'ah-t' }, S.media.video ? '🎥 Xem lại video' : '🎤 Nghe lại bài nói')),
       h('p', { class: 'tip' }, 'Em xem lại nhé. Nếu chưa ưng, em làm lại bao nhiêu lần cũng được!'),
       h('div', { class: 'center' }, player),
       h('p', { class: 'hint center' }, S.media.durationMs ? `Dài ${Math.round(S.media.durationMs / 1000)} giây · ` : '', fmtMB(S.media.blob.size)),
@@ -240,7 +244,7 @@ export async function renderProject(grade, u, p) {
       }
     } }, '📤 Nộp bài cho thầy cô');
     mount(X.topbar(back(grade, u)), h('main', {},
-      stepsBar(3), h('div', { class: 'act-head' }, '📤 Nộp bài'),
+      stepsBar(3), h('div', { class: 'act-head' }, h('span', { class: 'ah-t' }, '📤 Nộp bài')),
       posterEl(S.photoUrl, S.text, p.title),
       h('p', { class: 'center' }, S.media ? (S.media.video ? '🎥 Có video giới thiệu' : '🎤 Có bài nói') : '⚠️ Chưa có bài nói'),
       bar, status,

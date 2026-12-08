@@ -495,3 +495,16 @@ img.emo.scene{width:1.6em;height:1.6em;border-radius:.22em;vertical-align:middle
 .card .pic img.emo.scene.story-art{width:2.4em;height:2.4em}
 .person:has(img.story-art){padding:0;border-width:2px}
 @media (max-width:420px){.person .face img.story-art{width:56px;height:70px}}
+
+/* ---------- Nút điều khiển nằm trong khung truyện ---------- */
+.panel-stage{position:relative}
+.pnav{position:absolute;bottom:4px;width:44px;height:44px;border-radius:50%;background:#ffffffee;border:3px solid #22304a;color:#22304a;font-size:32px;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 5px;box-shadow:0 3px 0 #22304a44;cursor:pointer}
+.pnav.prev{left:4px}
+.pnav.next{right:4px;background:var(--p);border-color:#fff;color:#fff;box-shadow:0 3px 0 #22304a55}
+.pnav.txt{width:auto;border-radius:26px;padding:0 16px 3px;font-size:19px}
+.pcount{position:absolute;top:8px;right:10px;background:#22304acc;color:#fff;font-weight:800;font-size:13px;border-radius:10px;padding:1px 8px}
+.panel-tools{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:10px}
+.panel-tools .sound{flex:1;max-width:200px;white-space:nowrap;padding:10px 6px}
+.panel-tools .pnav{position:static;flex:none}
+.recap .panel-tools .sound{font-size:14px;padding:8px 4px}
+.recap .pnav{width:38px;height:38px;font-size:28px}

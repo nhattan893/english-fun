@@ -44,6 +44,51 @@ function panelEl(st, p, showVi, active) {
         showVi ? h('span', { class: 'vi' }, vi) : null))));
 }
 
+// ---------- Truyện thu gọn: hiện phía trên câu hỏi để em nghe/đọc lại khi trả lời ----------
+// Dùng chung cho mọi unit có truyện (chỉ cần st.panels). Có thể gập/mở; máy nhớ lựa chọn của em.
+let recapOpen = true, recapRun = 0;
+export function storyRecap(st, stopOthers) {
+  let pi = 0, showVi = false;
+  const box = h('div', { class: 'recap' + (recapOpen ? ' open' : '') });
+  const stop = () => { recapRun++; };
+  const playFrom = async (start, all) => {
+    const my = ++recapRun; if (stopOthers) stopOthers();
+    for (let k = start; k < (all ? st.panels.length : start + 1); k++) {
+      if (my !== recapRun) return;
+      pi = k;
+      const p = st.panels[k];
+      for (let i = 0; i < p.lines.length; i++) {
+        if (my !== recapRun) return;
+        draw(i);
+        await say(p.lines[i][1], false, { pitch: pitchOf(st, p.lines[i][0]) });
+        await new Promise(r => setTimeout(r, 250));
+      }
+    }
+    if (my === recapRun) draw(-1);
+  };
+  const draw = active => {
+    const n = st.panels.length;
+    const body = recapOpen ? h('div', { class: 'recap-body' },
+      panelEl(st, st.panels[pi], showVi, active),
+      h('div', { class: 'recap-nav' },
+        h('button', { class: 'sound', disabled: pi === 0, onclick: () => { stop(); pi--; draw(-1); } }, '←'),
+        h('span', { class: 'count' }, `${pi + 1}/${n}`),
+        h('button', { class: 'sound', disabled: pi === n - 1, onclick: () => { stop(); pi++; draw(-1); } }, '→')),
+      h('div', { class: 'recap-tools' },
+        h('button', { class: 'sound', onclick: () => playFrom(pi, false) }, '🔊 Khung này'),
+        h('button', { class: 'sound', onclick: () => playFrom(0, true) }, '▶ Cả truyện'),
+        h('button', { class: 'sound' + (showVi ? ' on' : ''), onclick: () => { showVi = !showVi; draw(active); } }, showVi ? '🙈 Ẩn nghĩa' : '🇻🇳 Nghĩa'))) : null;
+    box.className = 'recap' + (recapOpen ? ' open' : '');
+    box.replaceChildren(
+      h('button', { class: 'recap-head', onclick: () => { recapOpen = !recapOpen; if (!recapOpen) stop(); draw(-1); } },
+        h('span', {}, '📖 Truyện: ' + st.title), h('span', { class: 'tog' }, recapOpen ? 'Thu gọn ▲' : 'Mở truyện ▼')),
+      ...(body ? [body] : []));
+  };
+  draw(-1);
+  box.stop = stop;
+  return box;
+}
+
 // ---------- Trang unit: phần học theo câu chuyện ----------
 export function storySection(grade, u, st, actScore) {
   return h('section', { class: 'story-path' },
@@ -93,10 +138,13 @@ export function renderStory(grade, u, st) {
       h('button', { class: 'big primary', onclick: () => quiz(0) }, '▶ Bắt đầu'))));
   const quiz = qi => {
     const q = st.quiz[qi]; let first = true;
-    const ask = () => say(q.q, false, { pitch: 1 });
+    let recap = null;
+    const ask = () => { recap && recap.stop(); return say(q.q, false, { pitch: 1 }); };
+    recap = storyRecap(st);
     mount(X.topbar(back(grade, u)), h('main', {},
       h('div', { class: 'act-head' }, '🤔 Hiểu truyện', h('span', { class: 'count' }, `${qi + 1}/${st.quiz.length}`)),
       h('div', { class: 'bar' }, h('div', { style: `width:${(qi / st.quiz.length) * 100}%` })),
+      recap,
       h('div', { class: 'card question' }, h('div', { class: 'en' }, q.q),
         h('div', { class: 'row' }, h('button', { class: 'sound', onclick: ask }, '🔊 Nghe câu hỏi'),
           h('button', { class: 'hint', onclick: e => { e.currentTarget.replaceWith(h('p', {}, '💡 ' + q.vi)); } }, 'Gợi ý'))),

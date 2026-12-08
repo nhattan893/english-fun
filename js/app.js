@@ -11,6 +11,7 @@ import { initStory, storySection, renderStory, renderRoleplay, renderFind, rende
 import { getProject } from '../content/projects.js';
 import { initProject, projectCard, renderProject } from './project.js';
 import { getWorld } from '../content/worlds.js';
+import { celebrate } from './celebrate.js';
 import { initWorld, worldHome, renderAvatarMaker, avatarMini, stopHeader } from './world.js';
 
 const ACTS = [
@@ -322,6 +323,7 @@ function renderDone(grade, u, act) {
       nextAct ? h('a', { class: 'big primary', href: `#/act/${grade}/${u.u}/${nextAct.key}` }, 'Tiếp: ' + nextAct.name + ' ➜')
               : h('a', { class: 'big primary', href: '#/' }, 'Chọn bài khác ➜'))));
   beep(true);
+  if (sc >= 0.6) celebrate(stars(sc) === 3);
 }
 
 // ---------- Điều hướng ----------

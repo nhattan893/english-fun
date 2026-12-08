@@ -8,13 +8,14 @@ File để riêng tư, chỉ thầy cô xem được.
 
 1. Mở **https://script.google.com** và đăng nhập tài khoản Google muốn dùng để lưu bài.
 2. Bấm **Dự án mới** (New project).
-3. Xóa hết chữ có sẵn trong khung soạn thảo, rồi dán toàn bộ nội dung file `google-drive/Code.gs`.
+3. Mở trang https://raw.githubusercontent.com/nhattan893/english-fun/main/google-drive/Code.gs (toàn chữ code), bấm Ctrl + A rồi Ctrl + C.
+   Quay lại khung soạn thảo, bấm Ctrl + A rồi Ctrl + V (dán đè lên chữ có sẵn). Phải dán NỘI DUNG code, không phải tên file.
 4. Bấm vào chữ "Dự án không có tiêu đề" ở trên cùng, đặt tên là **English Fun Drive**.
 5. Bấm biểu tượng đĩa mềm 💾 để lưu.
 
 ## Bước 2. Cho phép cầu nối dùng Drive
 
-1. Ở thanh trên cùng, chọn hàm **setup**, rồi bấm **Chạy** (Run).
+1. Ở thanh trên cùng có ô chọn hàm (thường đang ghi "doGet"): bấm vào, chọn **setup**, rồi bấm **Chạy** (Run).
 2. Google hỏi quyền: bấm **Xem xét quyền** rồi chọn tài khoản của thầy cô.
 3. Google báo "Google chưa xác minh ứng dụng này". Đây là bình thường vì đây là ứng dụng của chính thầy cô:
    bấm **Nâng cao** (Advanced), rồi **Đi tới English Fun Drive (không an toàn)**, rồi **Cho phép**.
@@ -23,7 +24,7 @@ File để riêng tư, chỉ thầy cô xem được.
 ## Bước 3. Đưa cầu nối lên mạng
 
 1. Bấm nút xanh **Triển khai** (Deploy) > **Tùy chọn triển khai mới** (New deployment).
-2. Bấm bánh răng ⚙️ cạnh "Chọn loại", chọn **Ứng dụng web** (Web app).
+2. Bấm bánh răng ⚙️ NHỎ ở góc trái, ngay cạnh chữ "Chọn loại" (không phải bánh răng to ở giữa), chọn **Ứng dụng web** (Web app).
 3. Điền:
    - Mô tả: `English Fun`
    - Thực thi với tư cách: **Tôi** (Me)

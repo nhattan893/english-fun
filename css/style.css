@@ -477,3 +477,17 @@ img.emo.scene{width:1.6em;height:1.6em;border-radius:.22em;vertical-align:middle
 .recap-tools{display:flex;gap:6px;justify-content:center}
 .recap-tools .sound{flex:1;font-size:14px;padding:8px 4px;white-space:nowrap}
 .recap-nav .sound:disabled{opacity:.35}
+
+/* ---------- Tranh truyện vẽ riêng (art/story/, tools/make-story-art.mjs) ---------- */
+.panel-art{margin:-4px -4px 10px}
+.panel-art img.emo.scene.story-art{width:100%;height:auto;aspect-ratio:400/250;border-radius:16px;display:block;vertical-align:top}
+.card.ctx .panel-art{margin:0 0 10px}
+.person .face img.story-art{width:64px;height:80px;border-radius:10px;vertical-align:bottom}
+.photo-in:has(img.story-art){gap:2px;padding:8px 4px 4px}
+.choice img.emo.scene.story-art{width:112px;height:140px;border-radius:12px;vertical-align:bottom}
+.choices .choice:has(img.story-art){padding:6px 0}
+.choices.six .choice img.emo.scene.story-art{width:80px;height:100px}
+.char .pic img.story-art,.msg .av img.story-art{border-radius:50%}
+.card .pic img.emo.scene.story-art{width:2.4em;height:2.4em}
+.person:has(img.story-art){padding:0;border-width:2px}
+@media (max-width:420px){.person .face img.story-art{width:56px;height:70px}}

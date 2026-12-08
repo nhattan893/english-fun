@@ -6,3 +6,7 @@
 - `scenes/`: tranh vẽ riêng (SVG) cho từ khó minh họa bằng emoji: this, that, Mr, Ms, teacher, friend, eraser, desk, classroom, zoo, skipping.
   Trong nội dung, viết `'art:this'` thay cho emoji. Vẽ lại bằng: `node tools/make-scenes.mjs`.
 - Nhân vật của học sinh vẽ bằng mã (`js/avatar.js`), không dùng hình tải về.
+- `story/3-11-a/`, `story/3-11-b/`: tranh truyện "Lucy's family photo" (Lớp 3 Unit 11), hai kiểu để so sánh.
+  Kiểu a dùng nhân vật của bộ **Open Peeps** (Pablo Stanley, CC0; lấy qua gói react-peeps, MIT), kiểu b vẽ bằng `js/avatar.js`.
+  Trong nội dung viết `'art:story/3-11/p0'`; web chọn thư mục theo kiểu tranh (mặc định b, đổi bằng `?tranh=a` trên địa chỉ web).
+  Vẽ lại bằng: `node tools/make-story-art.mjs`.

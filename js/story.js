@@ -33,11 +33,17 @@ function photoEl(people, point, onPick) {
 }
 
 // ---------- Khung truyện ----------
+// Khung có tranh vẽ (p.img) thì hiện tranh; khung cũ thì ghép từ hình nhỏ (cảnh, ảnh, nhân vật)
+const castEl = (st, p) => h('div', { class: 'cast' }, ...p.show.map(n => h('div', { class: 'char' }, h('span', { class: 'pic' }, picOf(st, n)), h('span', { class: 'nm' }, n))));
+function panelPic(st, p) {
+  if (p.img) return [h('div', { class: 'panel-art' }, p.img)];
+  return [p.scene ? h('div', { class: 'scene' }, p.scene) : null, p.photo ? photoEl(st.photo, p.point) : null, castEl(st, p)];
+}
+// Tên dễ đọc của một lựa chọn hình (để lưu vào bài làm): 'art:story/3-11/tom' -> 'tom'
+const picLabel = o => String(o).replace(/^art:.*\//, '');
 function panelEl(st, p, showVi, active) {
   return h('div', { class: 'panel', style: `background:${p.bg || '#fff'}` },
-    p.scene ? h('div', { class: 'scene' }, p.scene) : null,
-    p.photo ? photoEl(st.photo, p.point) : null,
-    h('div', { class: 'cast' }, ...p.show.map(n => h('div', { class: 'char' }, h('span', { class: 'pic' }, picOf(st, n)), h('span', { class: 'nm' }, n)))),
+    ...panelPic(st, p),
     h('div', { class: 'lines' }, ...p.lines.map(([who, en, vi], i) =>
       h('button', { class: 'bubble' + (who ? '' : ' narr') + (i === active ? ' on' : ''), onclick: () => say(en, false, { pitch: pitchOf(st, who) }) },
         who ? h('b', {}, who + ': ') : null, en,
@@ -150,7 +156,7 @@ export function renderStory(grade, u, st) {
           h('button', { class: 'hint', onclick: e => { e.currentTarget.replaceWith(h('p', {}, '💡 ' + q.vi)); } }, 'Gợi ý'))),
       h('div', { class: 'choices' }, ...q.opts.map((o, i) => h('button', { class: 'choice', onclick: e => {
         const ok = i === q.a; e.currentTarget.classList.add(ok ? 'right' : 'wrong'); beep(ok);
-        if (first) { first = false; save({ grade, unit: u.u, activity: 'story', item_index: qi, prompt: q.q, expected: q.opts[q.a], transcript: o, engine: 'click', auto_score: ok ? 1 : 0, support_level: 0 }, null); }
+        if (first) { first = false; save({ grade, unit: u.u, activity: 'story', item_index: qi, prompt: q.q, expected: picLabel(q.opts[q.a]), transcript: picLabel(o), engine: 'click', auto_score: ok ? 1 : 0, support_level: 0 }, null); }
         if (ok) setTimeout(() => (qi < st.quiz.length - 1 ? quiz(qi + 1) : done(grade, u, 'story')), 900);
         else setTimeout(ask, 500);
       } }, o)))));
@@ -349,7 +355,7 @@ export function renderWordCtx(grade, u, st) {
       h('div', { class: 'act-head' }, '🔤 Từ mới trong câu', h('span', { class: 'count' }, `${i + 1}/${st.words.length}`)),
       h('div', { class: 'bar' }, h('div', { style: `width:${(i / st.words.length) * 100}%` })),
       h('div', { class: 'card ctx', style: `background:${p.bg}` },
-        p.photo ? photoEl(st.photo, p.point) : h('div', { class: 'cast' }, ...p.show.map(n => h('div', { class: 'char' }, h('span', { class: 'pic' }, picOf(st, n)), h('span', { class: 'nm' }, n)))),
+        p.img ? h('div', { class: 'panel-art' }, p.img) : p.photo ? photoEl(st.photo, p.point) : castEl(st, p),
         h('div', { class: 'en' }, who ? h('span', { class: 'who' }, picOf(st, who) + ' ') : null, ...parts.map(x => re.test(x) && x.toLowerCase() === it.w.toLowerCase() ? h('mark', {}, x) : x)),
         h('div', { class: 'vi' }, h('b', {}, it.w), ' = ', it.vi),
         h('div', { class: 'row' }, h('button', { class: 'sound', onclick: () => say(it.s, false, { pitch: pitchOf(st, who) }) }, '🔊 Nghe câu'),

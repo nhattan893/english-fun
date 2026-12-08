@@ -18,12 +18,25 @@ export function mount(...nodes) { const app = $('#app'); app.replaceChildren(...
 // ---------- Hình minh họa ----------
 // Đổi emoji trong chữ thành hình vẽ 3D cùng một phong cách (Microsoft Fluent Emoji, giấy phép MIT, lưu sẵn trong art/emoji/).
 // Hình vẽ riêng cho từ khó hiểu: viết "art:tên" trong nội dung (ví dụ 'art:this'), lấy từ art/scenes/tên.svg.
-const EMO_RE = /(\p{Extended_Pictographic}|[0-9#*]\uFE0F?\u20E3|art:[a-z0-9-]+)/u;
+// Tranh truyện: "art:story/3-11/p0" lấy từ art/story/3-11-<kiểu tranh>/p0.svg (tools/make-story-art.mjs).
+//   Kiểu tranh: 'b' (vẽ riêng, mặc định) hoặc 'a' (bộ Open Peeps). Thêm ?tranh=a hoặc ?tranh=b vào địa chỉ web để đổi; máy nhớ lựa chọn.
+export const STORY_ART = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('tranh');
+    if (q === 'a' || q === 'b') localStorage.setItem('eng_story_art', q);
+    const v = localStorage.getItem('eng_story_art'); return v === 'a' || v === 'b' ? v : 'b';
+  } catch { return 'b'; }
+})();
+const EMO_RE = /(\p{Extended_Pictographic}|[0-9#*]\uFE0F?\u20E3|art:[a-z0-9/-]+)/u;
 const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('en', { granularity: 'grapheme' }) : null;
 const emoKey = g => [...g.replace(/\uFE0F/g, '')].map(c => c.codePointAt(0).toString(16)).join('-');
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'OPTION', 'SELECT', 'INPUT', 'TITLE']);
 export function artImg(g, cls = 'emo') {
-  const m = /^art:([a-z0-9-]+)$/.exec(g);
+  const m = /^art:([a-z0-9/-]+)$/.exec(g);
+  if (m && m[1].includes('/')) {
+    const src = 'art/' + m[1].replace(/^story\/(\d+-\d+)\//, `story/$1-${STORY_ART}/`) + '.svg';
+    return h('img', { class: cls + ' scene story-art', src, alt: '', draggable: 'false' });
+  }
   if (m) return h('img', { class: cls + ' scene', src: `art/scenes/${m[1]}.svg`, alt: '', draggable: 'false' });
   const k = emoKey(g);
   return EMOJI_ART.has(k) ? h('img', { class: cls, src: `art/emoji/${k}.webp`, alt: g, draggable: 'false' }) : null;
@@ -33,7 +46,7 @@ function artText(node) {
   if (!t || !EMO_RE.test(t)) return;
   const parts = [];
   // tách "art:..." trước, rồi tách từng ký tự hiển thị (emoji ghép nhiều mã vẫn là một hình)
-  for (const chunk of t.split(/(art:[a-z0-9-]+)/)) {
+  for (const chunk of t.split(/(art:[a-z0-9/-]+)/)) {
     if (!chunk) continue;
     if (chunk.startsWith('art:')) { parts.push(artImg(chunk) || chunk); continue; }
     const gs = seg ? [...seg.segment(chunk)].map(x => x.segment) : [chunk];

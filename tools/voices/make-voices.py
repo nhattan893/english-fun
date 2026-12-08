@@ -9,7 +9,7 @@
 #   MODEL_DIR=/tmp/tts python3 tools/voices/make-voices.py /tmp/jobs.json 3-11
 # Kết quả: audio/voice/<vai>/<mã>.mp3 và audio/voice/3-11.json (bảng câu -> file) mà js/speech.js đọc.
 # Câu đã có file thì bỏ qua (xoá file để tạo lại). Tiếng cười "Ha ha" không đưa cho máy đọc:
-# dùng file thu âm thật audio/voice/laugh/<vai>.mp3 nếu có, nếu không thì ghép tiếng cười khúc khích.
+# bỏ hẳn, chỉ đọc phần lời; nếu có thu âm thật audio/voice/laugh/<vai>.wav thì chèn file đó.
 import hashlib, json, os, re, subprocess, sys, tempfile
 import numpy as np, soundfile as sf
 from kokoro_onnx import Kokoro
@@ -71,8 +71,10 @@ def render(role, text):
         if kind == 'say':
             out.append(tts(role, t))
         else:
-            clip, real = laugh_clip(role)
-            out.append(clip if not real else resample(clip, 1 / shift))   # thu âm thật: giữ nguyên giọng
+            # Người dùng thấy tiếng cười ghép nghe quái dị (08/12): mặc định bỏ, chỉ đọc phần lời.
+            # Có thu âm thật audio/voice/laugh/<vai>.wav thì mới chèn tiếng cười.
+            if os.path.exists(os.path.join(OUT, 'laugh', role + '.wav')):
+                clip, _ = laugh_clip(role); out.append(resample(clip, 1 / shift))
     a = np.concatenate([np.concatenate([x, np.zeros(int(0.08 * SR), np.float32)]) for x in out])
     return a, shift
 

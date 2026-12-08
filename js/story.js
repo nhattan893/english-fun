@@ -41,13 +41,19 @@ function panelPic(st, p) {
 }
 // Tên dễ đọc của một lựa chọn hình (để lưu vào bài làm): 'art:story/3-11/tom' -> 'tom'
 const picLabel = o => String(o).replace(/^art:.*\//, '');
-function panelEl(st, p, showVi, active) {
-  return h('div', { class: 'panel', style: `background:${p.bg || '#fff'}` },
-    ...panelPic(st, p),
+// ctl (tùy chọn): nút điều khiển nằm ngay trong khung truyện
+//   { prev, next, nextLabel (chữ cho nút cuối, ví dụ 'Câu hỏi'), count ('3/7'), tools: [nút...] }
+function panelEl(st, p, showVi, active, ctl) {
+  const arrow = (side, fn, label) => fn ? h('button', { class: 'pnav ' + side + (label ? ' txt' : ''), 'aria-label': side === 'prev' ? 'Khung trước' : 'Khung sau', onclick: fn }, label || (side === 'prev' ? '‹' : '›')) : null;
+  const navs = ctl ? [arrow('prev', ctl.prev), ctl.count ? h('span', { class: 'pcount' }, ctl.count) : null, arrow('next', ctl.next, ctl.nextLabel)] : [];
+  const pic = panelPic(st, p);
+  return h('div', { class: 'panel' + (ctl ? ' has-ctl' : ''), style: `background:${p.bg || '#fff'}` },
+    p.img ? h('div', { class: 'panel-stage' }, ...pic, ...navs) : pic,
     h('div', { class: 'lines' }, ...p.lines.map(([who, en, vi], i) =>
       h('button', { class: 'bubble' + (who ? '' : ' narr') + (i === active ? ' on' : ''), onclick: () => say(en, false, { pitch: pitchOf(st, who) }) },
         who ? h('b', {}, who + ': ') : null, en,
-        showVi ? h('span', { class: 'vi' }, vi) : null))));
+        showVi ? h('span', { class: 'vi' }, vi) : null))),
+    ctl ? h('div', { class: 'panel-tools' }, ...(ctl.tools || []), ...(p.img ? [] : navs)) : null);
 }
 
 // ---------- Truyện thu gọn: hiện phía trên câu hỏi để em nghe/đọc lại khi trả lời ----------
@@ -75,15 +81,13 @@ export function storyRecap(st, stopOthers) {
   const draw = active => {
     const n = st.panels.length;
     const body = recapOpen ? h('div', { class: 'recap-body' },
-      panelEl(st, st.panels[pi], showVi, active),
-      h('div', { class: 'recap-nav' },
-        h('button', { class: 'sound', disabled: pi === 0, onclick: () => { stop(); pi--; draw(-1); } }, '←'),
-        h('span', { class: 'count' }, `${pi + 1}/${n}`),
-        h('button', { class: 'sound', disabled: pi === n - 1, onclick: () => { stop(); pi++; draw(-1); } }, '→')),
-      h('div', { class: 'recap-tools' },
-        h('button', { class: 'sound', onclick: () => playFrom(pi, false) }, '🔊 Khung này'),
-        h('button', { class: 'sound', onclick: () => playFrom(0, true) }, '▶ Cả truyện'),
-        h('button', { class: 'sound' + (showVi ? ' on' : ''), onclick: () => { showVi = !showVi; draw(active); } }, showVi ? '🙈 Ẩn nghĩa' : '🇻🇳 Nghĩa'))) : null;
+      panelEl(st, st.panels[pi], showVi, active, {
+        prev: pi > 0 ? () => { stop(); pi--; draw(-1); } : null,
+        next: pi < n - 1 ? () => { stop(); pi++; draw(-1); } : null,
+        count: `${pi + 1}/${n}`,
+        tools: [h('button', { class: 'sound', onclick: () => playFrom(pi, false) }, '🔊 Khung này'),
+          h('button', { class: 'sound', onclick: () => playFrom(0, true) }, '▶ Cả truyện'),
+          h('button', { class: 'sound' + (showVi ? ' on' : ''), onclick: () => { showVi = !showVi; draw(active); } }, showVi ? '🙈 Ẩn nghĩa' : '🇻🇳 Nghĩa')] })) : null;
     box.className = 'recap' + (recapOpen ? ' open' : '');
     box.replaceChildren(
       h('button', { class: 'recap-head', onclick: () => { recapOpen = !recapOpen; if (!recapOpen) stop(); draw(-1); } },
@@ -126,16 +130,18 @@ export function renderStory(grade, u, st) {
   let nextBtn = null;
   const draw = active => {
     const last = pi === st.panels.length - 1;
-    nextBtn = h('button', { class: 'big primary', onclick: () => { playing++; if (last) return quizIntro(); pi++; draw(-1); playPanel(); } }, last ? 'Trả lời câu hỏi ➜' : 'Tiếp ➜');
+    const goNext = () => { playing++; if (last) return quizIntro(); pi++; draw(-1); playPanel(); };
+    const panel = panelEl(st, st.panels[pi], showVi, active, {
+      prev: pi > 0 ? () => { playing++; pi--; draw(-1); playPanel(); } : null,
+      next: goNext, nextLabel: last ? 'Câu hỏi ›' : null,
+      tools: [h('button', { class: 'sound', onclick: playPanel }, '🔊 Nghe lại'),
+        h('button', { class: 'sound' + (showVi ? ' on' : ''), onclick: () => { showVi = !showVi; draw(active); } }, showVi ? '🙈 Ẩn nghĩa' : '🇻🇳 Xem nghĩa')] });
+    nextBtn = panel.querySelector('.pnav.next');
     mount(X.topbar(back(grade, u)), h('main', {},
       h('div', { class: 'act-head' }, '📖 ' + st.title, h('span', { class: 'count' }, `${pi + 1}/${st.panels.length}`)),
       h('div', { class: 'bar' }, h('div', { style: `width:${((pi + 1) / st.panels.length) * 100}%` })),
-      panelEl(st, st.panels[pi], showVi, active),
-      h('div', { class: 'row center' },
-        h('button', { class: 'sound', onclick: playPanel }, '🔊 Nghe lại'),
-        h('button', { class: 'sound' + (showVi ? ' on' : ''), onclick: () => { showVi = !showVi; draw(active); } }, showVi ? '🙈 Ẩn nghĩa' : '🇻🇳 Xem nghĩa')),
-      h('p', { class: 'tip' }, 'Nhìn hình và nghe. Chạm vào câu để nghe lại câu đó.'),
-      h('div', { class: 'nav' }, pi > 0 ? h('button', { class: 'big', onclick: () => { playing++; pi--; draw(-1); playPanel(); } }, '←') : null, nextBtn)));
+      panel,
+      h('p', { class: 'tip' }, 'Nhìn hình và nghe. Chạm vào câu để nghe lại câu đó. Bấm › để sang khung sau.')));
   };
   const quizIntro = () => mount(X.topbar(back(grade, u)), h('main', { class: 'center-page' },
     h('div', { class: 'big-emoji' }, '🤔'), h('h2', {}, 'Em hiểu truyện không?'),

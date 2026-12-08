@@ -12,6 +12,8 @@ export function initStory(ctx) { X = ctx; }
 
 const NUMS = ['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
 const pitchOf = (st, who) => (st.cast[who] || {}).pitch || 1;
+// giọng đọc của nhân vật: file tạo sẵn (voice), dự phòng máy đọc với độ cao giọng (pitch)
+const vo = (st, who) => ({ voice: (st.cast[who] || {}).voice, pitch: pitchOf(st, who) });
 const picOf = (st, who) => (st.cast[who] || {}).pic || '🙂';
 const back = (grade, u) => `#/unit/${grade}/${u.u}`;
 
@@ -50,7 +52,7 @@ function panelEl(st, p, showVi, active, ctl) {
   return h('div', { class: 'panel' + (ctl ? ' has-ctl' : ''), style: `background:${p.bg || '#fff'}` },
     p.img ? h('div', { class: 'panel-stage' }, ...pic, ...navs) : pic,
     h('div', { class: 'lines' }, ...p.lines.map(([who, en, vi], i) =>
-      h('button', { class: 'bubble' + (who ? '' : ' narr') + (i === active ? ' on' : ''), onclick: () => say(en, false, { pitch: pitchOf(st, who) }) },
+      h('button', { class: 'bubble' + (who ? '' : ' narr') + (i === active ? ' on' : ''), onclick: () => say(en, false, vo(st, who)) },
         who ? h('b', {}, who + ': ') : null, en,
         showVi ? h('span', { class: 'vi' }, vi) : null))),
     ctl ? h('div', { class: 'panel-tools' }, ...(ctl.tools || []), ...(p.img ? [] : navs)) : null);
@@ -72,7 +74,7 @@ export function storyRecap(st, stopOthers) {
       for (let i = 0; i < p.lines.length; i++) {
         if (my !== recapRun) return;
         draw(i);
-        await say(p.lines[i][1], false, { pitch: pitchOf(st, p.lines[i][0]) });
+        await say(p.lines[i][1], false, vo(st, p.lines[i][0]));
         await new Promise(r => setTimeout(r, 250));
       }
     }
@@ -122,7 +124,7 @@ export function renderStory(grade, u, st) {
     for (let i = 0; i < p.lines.length; i++) {
       if (my !== playing) return;
       draw(i);
-      await say(p.lines[i][1], false, { pitch: pitchOf(st, p.lines[i][0]) });
+      await say(p.lines[i][1], false, vo(st, p.lines[i][0]));
       await new Promise(r => setTimeout(r, 250));
     }
     if (my === playing) { draw(-1); nextBtn && nextBtn.classList.add('pulse'); }
@@ -151,7 +153,7 @@ export function renderStory(grade, u, st) {
   const quiz = qi => {
     const q = st.quiz[qi]; let first = true;
     let recap = null;
-    const ask = () => { recap && recap.stop(); return say(q.q, false, { pitch: 1 }); };
+    const ask = () => { recap && recap.stop(); return say(q.q, false, vo(st, '')); };
     recap = storyRecap(st);
     mount(X.topbar(back(grade, u)), h('main', {},
       h('div', { class: 'act-head' }, '🤔 Hiểu truyện', h('span', { class: 'count' }, `${qi + 1}/${st.quiz.length}`)),
@@ -187,7 +189,7 @@ export function renderRoleplay(grade, u, st) {
     const t = st.talk[ti]; const who = t.who; let support = 0, tries = 0;
     const out = h('div', { class: 'result' });
     const hintBox = h('div', { class: 'hints' });
-    const lucyLine = () => say(t.say, false, { pitch: pitchOf(st, who) });
+    const lucyLine = () => say(t.say, false, vo(st, who));
     const onDone = async r => {
       if (r.silent === true && !r.transcripts.length) { out.replaceChildren(h('p', { class: 'fb s0' }, '🔇 Máy chưa thu được tiếng của em. Em nói to hơn nhé.')); return; }
       tries++;
@@ -202,7 +204,7 @@ export function renderRoleplay(grade, u, st) {
         log.push(chatBubble('them', picOf(st, who), t.say), chatBubble('me', '🙂', heard || '🎤 (đã ghi âm)', sc != null ? starsEl(stars(sc)) : null));
         log.push(chatBubble('them', picOf(st, who), t.reply));
         draw(true);
-        await say(t.reply, false, { pitch: pitchOf(st, who) });
+        await say(t.reply, false, vo(st, who));
         if (ti < st.talk.length - 1) { ti++; turn(); } else done(grade, u, 'roleplay');
         return;
       }
@@ -240,7 +242,7 @@ export function renderFind(grade, u, st) {
   const f = st.find; let k = 0;
   const show = () => {
     const it = f.items[k]; let first = true;
-    const speak = () => say(it.say, false, { pitch: f.pitch });
+    const speak = () => say(it.say, false, { voice: f.voice, pitch: f.pitch });
     const bubble = h('div', { class: 'tx' }, it.say, h('button', { class: 'mini', onclick: speak }, '🔊'));
     mount(X.topbar(back(grade, u)), h('main', {},
       h('div', { class: 'act-head' }, '🔍 Tìm người trong ảnh', h('span', { class: 'count' }, `${k + 1}/${f.items.length}`)),
@@ -252,7 +254,7 @@ export function renderFind(grade, u, st) {
         if (first) { first = false; save({ grade, unit: u.u, activity: 'task_find', item_index: k, prompt: it.say, expected: f.photo[it.a][1], transcript: f.photo[i][1], engine: 'click', auto_score: ok ? 1 : 0, support_level: 0 }, null); }
         if (ok) {
           bubble.replaceChildren(it.ok);
-          say(it.ok, false, { pitch: f.pitch }).then(() => (k < f.items.length - 1 ? (k++, show()) : done(grade, u, 'task_find')));
+          say(it.ok, false, { voice: f.voice, pitch: f.pitch }).then(() => (k < f.items.length - 1 ? (k++, show()) : done(grade, u, 'task_find')));
         } else setTimeout(speak, 500);
       })));
     setTimeout(speak, 300);
@@ -264,7 +266,7 @@ export function renderFind(grade, u, st) {
 
 // ---------- 4. Nhiệm vụ nói: giới thiệu gia đình em ----------
 export function renderTell(grade, u, st) {
-  const T = st.tell; const host = st.talk[0].who; const hp = pitchOf(st, host);
+  const T = st.tell; const host = st.talk[0].who; const hp = vo(st, host);
   const picked = new Set();
   const choose = () => {
     const grid = h('div', { class: 'choices six' }, ...T.people.map((p, i) => h('button', { class: 'choice' + (picked.has(i) ? ' right' : ''), onclick: e => {
@@ -291,7 +293,7 @@ export function renderTell(grade, u, st) {
       const t = turns[k]; let tries = 0, support = 0;
       const out = h('div', { class: 'result' });
       const hintBox = h('div', { class: 'hints' });
-      const ask = () => say(t.ask, false, { pitch: hp });
+      const ask = () => say(t.ask, false, hp);
       const advance = () => { if (k < turns.length - 1) { k++; step(); } else finish(); };
       const onDone = async r => {
         if (r.silent === true && !r.transcripts.length) { out.replaceChildren(h('p', { class: 'fb s0' }, '🔇 Máy chưa thu được tiếng của em. Em nói to hơn nhé.')); return; }
@@ -305,7 +307,7 @@ export function renderTell(grade, u, st) {
           passed[k] = sc == null ? 1 : sc; beep(true);   // máy không chấm được: vẫn tính là đã làm nhiệm vụ, thầy cô nghe lại sau
           if (!/old/.test(t.ask)) doneSet.add(list.indexOf(t.person));
           out.replaceChildren(h('div', { class: 'fb s3' }, h('p', { class: 'msg' }, '👍 ' + (res ? res.transcript : 'Đã ghi âm'))));
-          await say(/old/.test(t.ask) ? 'Wow! Nice!' : 'Oh, I see!', false, { pitch: hp });
+          await say(/old/.test(t.ask) ? 'Wow! Nice!' : 'Oh, I see!', false, hp);
           advance();
         } else {
           beep(false);
@@ -329,7 +331,7 @@ export function renderTell(grade, u, st) {
       const sc = passed.reduce((s, x) => s + x, 0) / turns.length;
       save({ grade, unit: u.u, activity: 'task_tell', item_index: 0, prompt: 'Giới thiệu gia đình em: ' + list.map(i => T.people[i].vi).join(', '), expected: 'Hoàn thành nhiệm vụ',
         transcript: `Giới thiệu được ${passed.filter(Boolean).length}/${turns.length} lượt`, engine: 'task', auto_score: sc, support_level: 0 }, null);
-      say("Thank you! I like your family!", false, { pitch: hp });
+      say("Thank you! I like your family!", false, hp);
       done(grade, u, 'task_tell', h('div', { class: 'photo-wrap' }, photoEl(people.map(p => [p[0], p[1], '✓']), -1)));
     };
     step();
@@ -364,13 +366,13 @@ export function renderWordCtx(grade, u, st) {
         p.img ? h('div', { class: 'panel-art' }, p.img) : p.photo ? photoEl(st.photo, p.point) : castEl(st, p),
         h('div', { class: 'en' }, who ? h('span', { class: 'who' }, picOf(st, who) + ' ') : null, ...parts.map(x => re.test(x) && x.toLowerCase() === it.w.toLowerCase() ? h('mark', {}, x) : x)),
         h('div', { class: 'vi' }, h('b', {}, it.w), ' = ', it.vi),
-        h('div', { class: 'row' }, h('button', { class: 'sound', onclick: () => say(it.s, false, { pitch: pitchOf(st, who) }) }, '🔊 Nghe câu'),
+        h('div', { class: 'row' }, h('button', { class: 'sound', onclick: () => say(it.s, false, vo(st, who)) }, '🔊 Nghe câu'),
           h('button', { class: 'sound slow', onclick: () => say(it.s, true) }, '🐢 Chậm'),
           h('button', { class: 'sound', onclick: () => say(it.w) }, '🔊 Từ')),
         h('p', { class: 'tip' }, 'Nghe rồi bấm micro, nói lại cả câu.')),
       X.micButton(onDone), out,
       h('div', { class: 'nav' }, i > 0 ? h('button', { class: 'big', onclick: () => { i--; show(); } }, '←') : null, next)));
-    setTimeout(() => say(it.s, false, { pitch: pitchOf(st, who) }), 300);
+    setTimeout(() => say(it.s, false, vo(st, who)), 300);
   };
   show();
 }

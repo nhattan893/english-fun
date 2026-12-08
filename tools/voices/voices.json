@@ -1,0 +1,8 @@
+{
+  "_ghi_chu": "Giọng đọc tạo sẵn bằng Kokoro-82M (mã nguồn mở, giấy phép Apache 2.0, miễn phí). voice: giọng gốc của Kokoro; shift: nâng giọng cho giống trẻ em (1 = giữ nguyên); speed: tốc độ đọc. Chạy lại tools/voices/make-voices.py sau khi sửa.",
+  "teacher": { "voice": "af_heart", "speed": 0.9, "shift": 1.0, "vi": "Cô giáo / người dẫn truyện" },
+  "lucy":    { "voice": "af_bella", "speed": 0.95, "shift": 1.13, "vi": "Lucy (bé gái 8 tuổi)" },
+  "ben":     { "voice": "af_sarah", "speed": 0.95, "shift": 1.08, "vi": "Ben (bé trai 8 tuổi)" },
+  "nam":     { "voice": "af_aoede", "speed": 0.95, "shift": 1.08, "vi": "Nam (bé trai 8 tuổi)" },
+  "tom":     { "voice": "am_puck",  "speed": 0.95, "shift": 1.08, "vi": "Tom (anh trai 14 tuổi)" }
+}

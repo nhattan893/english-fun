@@ -3,7 +3,7 @@
 // 5) từ mới, luôn nằm trong câu của truyện. Phần luyện tập cũ của unit vẫn giữ ở mục "Luyện thêm".
 //
 // Mỗi câu chuyện, theo khóa "lớp-unit":
-//   cast:   nhân vật { tên: { pic: hình, pitch: độ cao giọng máy đọc (trẻ em cao hơn) } }
+//   cast:   nhân vật { tên: { pic: hình, voice: giọng đọc tạo sẵn (tools/voices/voices.json), pitch: độ cao giọng máy đọc dự phòng (trẻ em cao hơn) } }
 //   photo:  (tuỳ chọn) bức ảnh dùng trong truyện: danh sách người [hình, tên tiếng Anh, tuổi (có thể bỏ trống)]
 //   panels: các khung truyện { bg: màu nền, img: tranh của khung (tools/make-story-art.mjs; có img thì không dùng scene/show), scene: đồ vật trang trí, show: nhân vật xuất hiện,
 //           photo: true nếu khung có bức ảnh, point: số thứ tự người đang được chỉ trong ảnh,
@@ -19,10 +19,10 @@ export const STORIES = {
   '3-11': {
     title: "Lucy's family photo", vi: 'Bức ảnh gia đình của Lucy',
     cast: {
-      '':    { pic: '📖', pitch: 1 },
-      Lucy:  { pic: 'art:story/3-11/lucy-face', pitch: 1.35 },
-      Ben:   { pic: 'art:story/3-11/ben-face', pitch: 1.15 },
-      Tom:   { pic: 'art:story/3-11/tom-face', pitch: 0.95 },
+      '':    { pic: '📖', pitch: 1, voice: 'teacher' },
+      Lucy:  { pic: 'art:story/3-11/lucy-face', pitch: 1.35, voice: 'lucy' },
+      Ben:   { pic: 'art:story/3-11/ben-face', pitch: 1.15, voice: 'ben' },
+      Tom:   { pic: 'art:story/3-11/tom-face', pitch: 0.95, voice: 'tom' },
     },
     // Ảnh trong truyện không ghi tuổi (để câu hỏi "Who is fourteen?" không bị lộ đáp án)
     photo: [['art:story/3-11/father', 'father'], ['art:story/3-11/mother', 'mother'], ['art:story/3-11/tom', 'brother'], ['art:story/3-11/anna', 'sister'], ['art:story/3-11/kitty', 'cat']],
@@ -88,7 +88,7 @@ export const STORIES = {
         reply: 'Bye bye!' },
     ],
     find: {
-      who: 'Nam', pic: 'art:story/3-11/nam-face', pitch: 1.2, intro: 'Nam cho em xem ảnh gia đình bạn ấy. Nghe Nam nói rồi chạm vào đúng người.',
+      who: 'Nam', pic: 'art:story/3-11/nam-face', pitch: 1.2, voice: 'nam', intro: 'Nam cho em xem ảnh gia đình bạn ấy. Nghe Nam nói rồi chạm vào đúng người.',
       photo: [['art:story/3-11/nam-father', 'father'], ['art:story/3-11/nam-mother', 'mother'], ['art:story/3-11/nam-brother', 'brother'], ['art:story/3-11/nam-sister', 'sister'], ['art:story/3-11/nam', 'Nam']],
       items: [
         { say: 'This is my family. Find my mother!', a: 1, ok: "Yes! It's my mother." },

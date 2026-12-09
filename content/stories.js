@@ -15,6 +15,12 @@
 //   tell:   nhiệm vụ nói: em chọn người trong gia đình rồi giới thiệu từng người
 //   words:  từ mới trong câu { w, vi, s (câu trong truyện), panel (khung truyện có câu đó) }
 
+// Bóng nói trên tranh (spots): chỗ đặt bóng của từng nhân vật, tính theo tranh 400 x 250.
+//   x, w: mép trái và bề rộng bóng; top: mép trên, hoặc bot: mép dưới (bóng mọc lên phía trên đầu);
+//   tip: điểm đuôi bóng chỉ vào (đầu nhân vật). Người dẫn truyện ('') hiện thành ô chữ vàng, không có đuôi.
+// Khung 1-5: ảnh treo kín phía trên nên bóng nằm ở khoảng trống giữa Ben và Lucy, đuôi chỉ sang hai bên.
+const S_WALL = { Ben: { x: 104, w: 196, top: 160, tip: [90, 166] }, Lucy: { x: 104, w: 196, top: 160, tip: [312, 172] } };
+
 export const STORIES = {
   '3-11': {
     title: "Lucy's family photo", vi: 'Bức ảnh gia đình của Lucy',
@@ -27,31 +33,33 @@ export const STORIES = {
     // Ảnh trong truyện không ghi tuổi (để câu hỏi "Who is fourteen?" không bị lộ đáp án)
     photo: [['art:story/3-11/father', 'father'], ['art:story/3-11/mother', 'mother'], ['art:story/3-11/tom', 'brother'], ['art:story/3-11/anna', 'sister'], ['art:story/3-11/kitty', 'cat']],
     panels: [
-      { bg: '#ffe9d6', img: 'art:story/3-11/p0', scene: '🛋️ 🪴 🖼️', show: ['Lucy', 'Ben'],
+      { bg: '#ffe9d6', img: 'art:story/3-11/p0', spots: { '': { x: 8, w: 230, top: 8 }, Ben: { x: 10, w: 180, bot: 92, tip: [118, 110] }, Lucy: { x: 200, w: 192, bot: 96, tip: [262, 114] } },
+        scene: '🛋️ 🪴 🖼️', show: ['Lucy', 'Ben'],
         lines: [['', "Ben is at Lucy's house.", 'Ben đến nhà Lucy chơi.'],
                 ['Lucy', 'Look, Ben! This is my family photo.', 'Xem này Ben! Đây là ảnh gia đình mình.'],
                 ['Ben', 'Wow! Nice photo!', 'Ồ! Ảnh đẹp quá!']] },
-      { bg: '#e3f0ff', img: 'art:story/3-11/p1', show: ['Ben', 'Lucy'], photo: true, point: 0,
+      { bg: '#e3f0ff', img: 'art:story/3-11/p1', spots: S_WALL, show: ['Ben', 'Lucy'], photo: true, point: 0,
         lines: [['Ben', "Who's this?", 'Đây là ai?'],
                 ['Lucy', "It's my father.", 'Đó là bố mình.']] },
-      { bg: '#fde4ef', img: 'art:story/3-11/p2', show: ['Ben', 'Lucy'], photo: true, point: 1,
+      { bg: '#fde4ef', img: 'art:story/3-11/p2', spots: S_WALL, show: ['Ben', 'Lucy'], photo: true, point: 1,
         lines: [['Ben', "And who's that?", 'Còn kia là ai?'],
                 ['Lucy', "It's my mother.", 'Đó là mẹ mình.']] },
-      { bg: '#e4f7e9', img: 'art:story/3-11/p3', show: ['Ben', 'Lucy'], photo: true, point: 2,
+      { bg: '#e4f7e9', img: 'art:story/3-11/p3', spots: S_WALL, show: ['Ben', 'Lucy'], photo: true, point: 2,
         lines: [['Ben', "Who's this boy?", 'Bạn trai này là ai?'],
                 ['Lucy', "It's my brother, Tom.", 'Đó là anh trai mình, anh Tom.'],
                 ['Ben', 'How old is he?', 'Anh ấy bao nhiêu tuổi?'],
                 ['Lucy', "He's fourteen.", 'Anh ấy mười bốn tuổi.']] },
-      { bg: '#fff6d6', img: 'art:story/3-11/p4', show: ['Ben', 'Lucy'], photo: true, point: 3,
+      { bg: '#fff6d6', img: 'art:story/3-11/p4', spots: S_WALL, show: ['Ben', 'Lucy'], photo: true, point: 3,
         lines: [['Ben', "Who's that girl?", 'Bạn gái kia là ai?'],
                 ['Lucy', "It's my sister, Anna.", 'Đó là chị gái mình, chị Anna.'],
                 ['Ben', 'How old is she?', 'Chị ấy bao nhiêu tuổi?'],
                 ['Lucy', "She's twelve.", 'Chị ấy mười hai tuổi.']] },
-      { bg: '#efe6ff', img: 'art:story/3-11/p5', show: ['Ben', 'Lucy'], photo: true, point: 4,
+      { bg: '#efe6ff', img: 'art:story/3-11/p5', spots: S_WALL, show: ['Ben', 'Lucy'], photo: true, point: 4,
         lines: [['Ben', "And who's this?", 'Còn đây là ai?'],
                 ['Lucy', "Ha ha! It's my cat, Kitty!", 'Ha ha! Đó là con mèo của mình, bé Kitty!'],
                 ['Ben', 'Ha ha! Hello, Kitty!', 'Ha ha! Chào Kitty!']] },
-      { bg: '#ffe9d6', img: 'art:story/3-11/p6', scene: '🚪 🛋️ 🐱', show: ['Lucy', 'Ben', 'Tom'],
+      { bg: '#ffe9d6', img: 'art:story/3-11/p6', spots: { Ben: { x: 8, w: 172, bot: 96, tip: [90, 110] }, Lucy: { x: 96, w: 176, bot: 104, tip: [170, 120] }, Tom: { x: 192, w: 200, bot: 84, tip: [322, 100] } },
+        scene: '🚪 🛋️ 🐱', show: ['Lucy', 'Ben', 'Tom'],
         lines: [['Tom', 'Hello, Ben!', 'Chào Ben!'],
                 ['Ben', "Hi, Tom! You're fourteen!", 'Chào anh Tom! Anh mười bốn tuổi!'],
                 ['Tom', 'Yes, I am!', 'Đúng rồi!']] },

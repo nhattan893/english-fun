@@ -554,3 +554,20 @@ img.wdone-img{display:block;max-width:100%;max-height:70vh;margin:10px auto;bord
 .lightbox img{max-width:100%;max-height:88vh;border-radius:10px;background:#fff}
 .lightbox span{position:fixed;top:14px;right:18px;color:#fff;font-weight:700}
 @media print{body.printing{background:#fff}.print-sheet,.ps-border{background:#fff}}
+
+/* ---------- Bóng nói trên tranh truyện (p.spots trong content/stories.js) ---------- */
+.panel-art:has(.sb-layer){position:relative}
+.sb-layer{position:absolute;inset:0;container-type:inline-size;pointer-events:none}
+.sb-tail{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sb-tail-p{fill:#fff;stroke:#22304a;stroke-width:2.5px;stroke-linejoin:round}
+.sb-tail-p.talk{stroke:var(--p)}
+.sb{position:absolute;pointer-events:auto;background:#fff;border:2.5px solid #22304a;border-radius:18px;padding:5px 10px 6px;
+  font-size:15px;font-size:clamp(14px,4.9cqw,22px);line-height:1.22;font-weight:700;color:#22304a;text-align:center;
+  box-shadow:0 3px 0 #22304a33;animation:sbPop .22s ease-out;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+.sb.talk{border-color:var(--p);box-shadow:0 0 0 4px #4f7cff40,0 3px 0 #22304a33;animation:sbPop .22s ease-out,sbGlow 1.2s ease-in-out .22s infinite}
+.sb.narr{background:#fff6c7;border-radius:6px;font-style:italic;font-weight:600;text-align:left;align-items:flex-start;color:#4a3d10}
+.sb-who{font-size:.68em;font-weight:800;color:var(--p);text-transform:uppercase;letter-spacing:.04em;line-height:1}
+@keyframes sbPop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes sbGlow{50%{box-shadow:0 0 0 7px #4f7cff26,0 3px 0 #22304a33}}
+.recap .sb{padding:3px 8px 4px;border-width:2px}
+.has-sb .sb-layer{z-index:2}

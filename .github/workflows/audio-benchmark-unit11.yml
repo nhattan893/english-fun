@@ -1,0 +1,92 @@
+name: Audio Benchmark Unit 11 (isolated)
+on:
+  push:
+    branches: ['chatgpt/audio-benchmark-unit-11']
+    paths: ['.github/workflows/audio-benchmark-unit11.yml']
+permissions:
+  contents: write
+jobs:
+  benchmark:
+    if: github.ref == 'refs/heads/chatgpt/audio-benchmark-unit-11'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install free local synthesis engine
+        run: |
+          python -m pip install kokoro-onnx soundfile numpy
+          command -v ffmpeg
+          mkdir -p /tmp/benchmark-model
+          curl -fL --retry 2 https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx -o /tmp/benchmark-model/kokoro-v1.0.onnx
+          curl -fL --retry 2 https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin -o /tmp/benchmark-model/voices-v1.0.bin
+      - name: Render and verify benchmark
+        run: |
+          python - <<'PY'
+          import json, pathlib, shutil, subprocess, tempfile, html, hashlib, importlib.metadata
+          import numpy as np
+          import soundfile as sf
+          from kokoro_onnx import Kokoro
+          root=pathlib.Path('audio/voice')
+          index=json.loads((root/'3-11.json').read_text())
+          original=json.loads(pathlib.Path('tools/voices/voices.json').read_text())
+          out=pathlib.Path('benchmark/unit11')
+          out.mkdir(parents=True,exist_ok=True)
+          model=pathlib.Path('/tmp/benchmark-model')
+          k=Kokoro(str(model/'kokoro-v1.0.onnx'),str(model/'voices-v1.0.bin'))
+          samples=[
+            ('teacher',"Ben is at Lucy's house.",'af_nova',0.93,1.0,0.93,1.0),
+            ('lucy','Look, Ben! This is my family photo.','af_sky',1.0,1.06,1.0,1.08),
+            ('ben','Wow! Nice photo!','am_fenrir',1.02,1.02,1.02,1.12),
+            ('nam','This is my family. Find my mother!','am_liam',0.97,1.02,0.97,1.12),
+            ('tom','Hello, Ben!','am_eric',1.0,1.02,1.0,1.03),
+          ]
+          manifest={'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'engine':'Kokoro-82M ONNX v1.0','packages':{p:importlib.metadata.version(p) for p in ['kokoro-onnx','numpy','soundfile']},'locale':'en-us','note':'A copied byte-for-byte. B/C exploratory parameters, not rated. Slow version is independently synthesized with B voice.','samples':[]}
+          def synth(text,voice,speed,shift,dest):
+              a,sr=k.create(text,voice=voice,speed=speed,lang='en-us')
+              a=np.asarray(a,dtype=np.float32)
+              if not len(a) or not np.all(np.isfinite(a)) or np.max(np.abs(a))<0.01: raise ValueError('invalid synthesis')
+              idx=np.where(np.abs(a)>0.005)[0]
+              a=a[max(0,idx[0]-int(sr*.04)):min(len(a),idx[-1]+int(sr*.10))]
+              with tempfile.TemporaryDirectory() as td:
+                  wav=pathlib.Path(td)/'voice.wav'
+                  sf.write(wav,a,sr)
+                  filters=(f'asetrate={int(sr*shift)},aresample={sr},atempo={1/shift:.5f},' if shift!=1 else '')+'highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=24000'
+                  subprocess.run(['ffmpeg','-v','error','-y','-i',str(wav),'-af',filters,'-ac','1','-ar','24000','-c:a','libmp3lame','-b:a','48k',str(dest)],check=True)
+          def metrics(p):
+              result=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration,size','-of','json',str(p)],text=True))['format']
+              subprocess.run(['ffmpeg','-v','error','-i',str(p),'-f','null','-'],check=True)
+              duration=float(result['duration'])
+              if duration<=0 or duration>30: raise ValueError(f'Invalid duration {p}')
+              return {'duration_s':round(duration,3),'bytes':int(result['size']),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
+          sections=[]
+          for role,line,alt,bs,bp,cs,cp in samples:
+              entries={}
+              a=out/f'{role}-A.mp3'
+              src=root/index[role][line]
+              shutil.copyfile(src,a)
+              assert a.read_bytes()==src.read_bytes()
+              entries['A']={'path':a.name,'source':str(src),'configured_voice':original[role],**metrics(a)}
+              for label,voice,speed,shift in [('B',original[role]['voice'],bs,bp),('C',alt,cs,cp),('slow',original[role]['voice'],0.80,bp)]:
+                  p=out/f'{role}-{label}.mp3'
+                  synth(line,voice,speed,shift,p)
+                  entries[label]={'path':p.name,'voice':voice,'speed':speed,'shift':shift,**metrics(p)}
+              manifest['samples'].append({'role':role,'text':line,'versions':entries})
+              controls=''.join(f'<div><b>{label}</b><audio controls preload="none" src="{role}-{label}.mp3"></audio></div>' for label in ['A','B','C','slow'])
+              sections.append(f'<section><h2>{role.title()}</h2><p>{html.escape(line)}</p><div class="voices">{controls}</div></section>')
+          (out/'manifest.json').write_text(json.dumps(manifest,indent=2,ensure_ascii=False))
+          page='<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Fun | Audio Benchmark</title><style>body{font:16px system-ui;max-width:1050px;margin:28px auto;padding:0 18px;background:#f5f8fc;color:#182d44}section{background:white;border:1px solid #dce5ef;border-radius:14px;margin:14px 0;padding:16px}.voices{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}audio{width:100%;margin-top:6px}h2{margin:0;color:#245d81}</style><h1>English Fun · Audio Benchmark</h1><p>Unit 11 · My family. A: bản gốc; B: tinh chỉnh; C: đổi giọng; slow: luyện chậm. Nghe ở cùng mức âm lượng. Chưa có kết quả đánh giá chủ quan.</p>'+''.join(sections)+'<p><a href="manifest.json">Thông số và kiểm tra kỹ thuật</a></p><script>document.addEventListener("play",e=>{if(e.target.tagName==="AUDIO")document.querySelectorAll("audio").forEach(a=>{if(a!==e.target)a.pause()})},true)</script></html>'
+          (out/'index.html').write_text(page)
+          assert len(list(out.glob('*.mp3')))==20
+          print('Verified 20 MP3 files, 5 originals, 10 alternatives and 5 slow samples.')
+          PY
+      - name: Save only on benchmark branch
+        run: |
+          test "$GITHUB_REF" = "refs/heads/chatgpt/audio-benchmark-unit-11"
+          git config user.name 'English Fun Benchmark'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- benchmark/unit11
+          git commit -m 'Generate Unit 11 isolated audio benchmark samples'
+          git push origin HEAD:refs/heads/chatgpt/audio-benchmark-unit-11

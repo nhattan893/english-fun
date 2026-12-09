@@ -6,7 +6,7 @@ import { h, mount, starsEl, toast, shuffle } from './ui.js';
 import { renderTeacher } from './teacher.js';
 import { EXAM_GRADES } from '../content/exams.js';
 import { initExam, renderExamList, renderExamSpeak, renderExamWrite } from './exam.js';
-import { getStory, STORY_ACTS, storyItemCount } from '../content/stories.js';
+import { getStory, STORY_ACTS, storyItemCount, loadStories, storiesReady, loadAllStories } from '../content/stories.js';
 import { initStory, storySection, renderStory, renderRoleplay, renderFind, renderTell, renderWordCtx } from './story.js';
 import { getProject } from '../content/projects.js';
 import { initProject, projectCard, renderProject } from './project.js';
@@ -118,7 +118,7 @@ function renderHome() {
   const g = GRADES.find(x => x.grade === state.grade);
   const tabs = allowed.length === 1 ? h('div', { class: 'tabs' }, h('button', { class: 'on' }, 'Lớp ' + g.grade))
     : h('div', { class: 'tabs' }, ...GRADES.map(x =>
-    h('button', { class: x.grade === state.grade ? 'on' : '', onclick: () => { state.grade = x.grade; localStorage.setItem('eng_grade', x.grade); renderHome(); } }, 'Lớp ' + x.grade)));
+    h('button', { class: x.grade === state.grade ? 'on' : '', onclick: () => { state.grade = x.grade; localStorage.setItem('eng_grade', x.grade); loadStories(x.grade).then(renderHome); } }, 'Lớp ' + x.grade)));
   const grid = h('div', { class: 'units' }, ...g.units.map(u => {
     const sc = unitScore(g.grade, u);
     return h('a', { class: 'unit' + (sc != null ? ' started' : ''), href: `#/unit/${g.grade}/${u.u}` },
@@ -332,8 +332,14 @@ async function loadProgress() {
   try { progress = summarize(await backend.myAttempts()); } catch (e) { console.warn(e); }
 }
 
+let allLoaded = false; const triedLoad = new Set();   // tải hỏng (mất mạng) thì vẫn mở trang, chỉ thiếu truyện
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
+  // Truyện của từng lớp nằm ở file riêng: tải xong rồi mới dựng trang (giáo viên cần đủ mọi lớp cho báo cáo)
+  if (parts[0] === 'teacher' && !allLoaded) return loadAllStories().then(() => { allLoaded = true; route(); });
+  const need = parts[0] === 'unit' || parts[0] === 'act' ? [+parts[1]] : backend.currentStudent() ? [...new Set([...allowedGrades().slice(0, 1), state.grade])] : [];
+  const missing = need.filter(g => !storiesReady(g) && !triedLoad.has(g));
+  if (missing.length) return Promise.all(missing.map(loadStories)).then(() => { missing.forEach(g => triedLoad.add(g)); route(); });
   if (parts[0] === 'teacher') return renderTeacher();
   if (!backend.currentStudent()) return renderLogin();
   if (parts[0] === 'avatar') return renderAvatarMaker();

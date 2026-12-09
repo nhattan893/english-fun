@@ -13,3 +13,8 @@
 - `kenney/`: nhà, cây, bụi, mây, hàng rào, nền cỏ và nước của **Kenney** (kenney.nl, giấy phép CC0: dùng tự do, không cần ghi tên). Dùng cho bản đồ thế giới (`js/world.js`).
 - Phông chữ `fonts/`: **Baloo 2** (SIL Open Font License, xem `fonts/OFL-Baloo2.txt`).
 - Pháo giấy: **canvas-confetti** (giấy phép ISC, `js/vendor/`).
+
+## Tranh truyện của mọi unit (12/2026)
+- Nhân vật dùng chung: `content/cast.js`, ảnh ở `art/story/cast/` (`<mã>.svg` cả người, `<mã>-face.svg` khuôn mặt).
+- Khung truyện mô tả bằng `art` trong `content/stories-g<lớp>.js`; vẽ bằng `node tools/make-unit-art.mjs <lớp>` (cảnh nền ở `tools/story-scenes.mjs`) -> `art/story/<lớp>-<unit>-b/p<số>.svg`.
+- Đồ vật trong khung (`props`) là hình Fluent 3D, web đặt lên trên tranh khi chạy.

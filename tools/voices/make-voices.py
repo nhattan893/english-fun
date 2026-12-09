@@ -86,21 +86,26 @@ def save_mp3(a, shift, path):
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w.name, '-af', af, '-ac', '1', '-ar', '24000',
                         '-c:a', 'libmp3lame', '-b:a', '48k', path], check=True)
 
-def main(jobs_file, pack):
+def main(jobs_file, default_pack=None):
     jobs = json.load(open(jobs_file))
-    idx_path = os.path.join(OUT, pack + '.json')
-    index = json.load(open(idx_path)) if os.path.exists(idx_path) else {}
-    for j in jobs:
-        role, text = j['role'], j['text']
-        h = hashlib.sha1(f'{VOICES[role]}|{text}'.encode()).hexdigest()[:10]
-        rel = f'{role}/{h}.mp3'; path = os.path.join(OUT, rel)
-        if not os.path.exists(path):
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            save_mp3(*render(role, text), path)
-            print('+', rel, text)
-        index.setdefault(role, {})[text] = rel
-    json.dump(index, open(idx_path, 'w'), ensure_ascii=False, indent=0, sort_keys=True)
-    print(len(jobs), 'câu ->', idx_path)
+    packs = {}
+    for j in jobs: packs.setdefault(j.get('pack') or default_pack, []).append(j)
+    for pack, pj in packs.items():
+        idx_path = os.path.join(OUT, pack + '.json')
+        index = json.load(open(idx_path)) if os.path.exists(idx_path) else {}
+        for j in pj:
+            role, text = j['role'], j['text']
+            h = hashlib.sha1(f'{VOICES[role]}|{text}'.encode()).hexdigest()[:10]
+            rel = f'{role}/{h}.mp3'; path = os.path.join(OUT, rel)
+            old = index.get(role, {}).get(text)
+            if old and os.path.exists(os.path.join(OUT, old)): continue   # đã có (kể cả bản -v2 đặt tên tay)
+            if not os.path.exists(path):
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                save_mp3(*render(role, text), path)
+                print('+', rel, text, flush=True)
+            index.setdefault(role, {})[text] = rel
+        json.dump(index, open(idx_path, 'w'), ensure_ascii=False, indent=0, sort_keys=True)
+        print(len(pj), 'câu ->', idx_path, flush=True)
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)

@@ -21,6 +21,9 @@
 // Khung 1-5: ảnh treo kín phía trên nên bóng nằm ở khoảng trống giữa Ben và Lucy, đuôi chỉ sang hai bên.
 const S_WALL = { Ben: { x: 104, w: 196, top: 160, tip: [90, 166] }, Lucy: { x: 104, w: 196, top: 160, tip: [312, 172] } };
 
+import { CAST } from './cast.js';
+import { PROJECTS } from './projects.js';
+
 export const STORIES = {
   '3-11': {
     title: "Lucy's family photo", vi: 'Bức ảnh gia đình của Lucy',
@@ -132,6 +135,45 @@ export const STORIES = {
 
 export const getStory = (grade, unit) => STORIES[`${grade}-${unit}`] || null;
 
+// ---------- Truyện của các unit khác: mỗi lớp một file, chỉ tải khi cần (đỡ nặng cho điện thoại) ----------
+// content/stories-g3.js ... mỗi file xuất STORIES (truyện) và PROJECTS (dự án cuối unit) của lớp đó.
+// Truyện mới viết gọn: cast: ['mai', 'ben'] (mã nhân vật trong content/cast.js), khung có art (xem js/story-layout.js).
+const LOADERS = {
+  3: () => import('./stories-g3.js'),
+};
+const loaded = {}, ready = new Set();
+export const storyGrades = Object.keys(LOADERS).map(Number);
+export function loadStories(grade) {
+  if (!LOADERS[grade]) return Promise.resolve();
+  if (!loaded[grade]) loaded[grade] = LOADERS[grade]().then(m => {
+    for (const [k, st] of Object.entries(m.STORIES || {})) STORIES[k] = normalizeStory(k, st);
+    Object.assign(PROJECTS, m.PROJECTS || {});
+    ready.add(grade);
+  }).catch(e => { console.warn('Chưa tải được truyện lớp ' + grade, e); delete loaded[grade]; });
+  return loaded[grade];
+}
+export const storiesReady = grade => !LOADERS[grade] || ready.has(grade);
+export const loadAllStories = () => Promise.all(storyGrades.map(loadStories));
+
+// Chuẩn hóa truyện viết gọn: cast dạng danh sách mã -> { tên: { pic, voice, pitch, id } }; khung có art -> img
+export function normalizeStory(key, st) {
+  if (Array.isArray(st.cast)) {
+    const cast = { '': { pic: '📖', pitch: 1, voice: 'teacher' } }, names = {};
+    for (const id of st.cast) {
+      const c = CAST[id]; if (!c) continue;
+      cast[c.name] = { pic: `art:story/cast/${id}-face`, voice: c.voice, pitch: c.pitch, id };
+      names[id] = c.name;
+    }
+    st.cast = cast; st.names = names;
+  }
+  st.panels.forEach((p, i) => { if (p.art && !p.img) p.img = `art:story/${key}/p${i}`; });
+  if (st.find && st.find.who && !st.find.pic) {
+    const c = CAST[st.find.who];
+    if (c) Object.assign(st.find, { pic: `art:story/cast/${st.find.who}-face`, voice: c.voice, pitch: c.pitch, who: c.name });
+  }
+  return st;
+}
+
 // Các bước học theo ngữ cảnh (khóa "activity" lưu trong bảng attempts)
 export const STORY_ACTS = [
   { key: 'story',     icon: '📖', name: 'Xem truyện',               en: 'Story' },
@@ -140,6 +182,11 @@ export const STORY_ACTS = [
   { key: 'task_tell', icon: '📸', name: 'Nhiệm vụ: Giới thiệu gia đình em', en: 'Speaking task' },
   { key: 'wordctx',   icon: '🔤', name: 'Từ mới trong câu',         en: 'Words in sentences' },
 ];
+// Tên các bước theo từng truyện (st.acts ghi đè tên mặc định), ví dụ acts: { task_find: 'Nhiệm vụ: Tìm đồ vật' }
+export function actsOf(st) {
+  const o = (st && st.acts) || {};
+  return STORY_ACTS.map(a => ({ ...a, name: o[a.key] || (a.key === 'roleplay' && st ? 'Nói chuyện với ' + st.talk[0].who : a.name) }));
+}
 export const STORY_ACT_NAMES = { story: 'Hiểu truyện', roleplay: 'Nhập vai', task_find: 'Nhiệm vụ nghe', task_tell: 'Nhiệm vụ nói', wordctx: 'Từ trong câu' };
 
 // Số mục của mỗi bước (để tính tiến độ)
@@ -153,7 +200,7 @@ export function storyItemText(st, act, i) {
     if (act === 'story') return st.quiz[i].q;
     if (act === 'roleplay') return st.talk[i].say;
     if (act === 'task_find') return st.find.items[i].say;
-    if (act === 'task_tell') return i === 0 ? 'Giới thiệu gia đình em (hoàn thành nhiệm vụ)' : "Who's this?";
+    if (act === 'task_tell') return i === 0 ? (st.tell.title || 'Giới thiệu gia đình em') + ' (hoàn thành nhiệm vụ)' : ((st.tell.turns && st.tell.turns[0].ask) || "Who's this?");
     if (act === 'wordctx') return st.words[i].s;
   } catch { /* nội dung đã sửa */ }
   return '';

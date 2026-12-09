@@ -1,0 +1,44 @@
+{
+"mary": {
+"And this is a duck.": "mary/e37bd49c51.mp3",
+"Hello, dog!": "mary/83b95d8db5.mp3",
+"This is a desk.": "mary/bff12e621c.mp3"
+},
+"teacher": {
+"And this is a duck.": "teacher/bb0a0c249f.mp3",
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find the dog.": "teacher/eefbeea191.mp3",
+"Find the door.": "teacher/f2125ab33b.mp3",
+"Find the duck.": "teacher/4f424f7263.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"This is a desk.": "teacher/01cefdee34.mp3",
+"This is a dog.": "teacher/41eb5257c7.mp3",
+"This is a door.": "teacher/a4a3d9a41c.mp3",
+"This is a duck.": "teacher/47f2394868.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What is this?": "teacher/4afe0d9297.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"desk": "teacher/a77b02043c.mp3",
+"dog": "teacher/1ed2a116f4.mp3",
+"door": "teacher/6c1cc9f8b1.mp3",
+"duck": "teacher/3d0ed1ea75.mp3"
+},
+"tom": {
+"Good job!": "tom/497b7bacf7.mp3",
+"Great!": "tom/9a93ec4962.mp3",
+"Quack, quack!": "tom/1b171757c4.mp3",
+"Super!": "tom/0decb39358.mp3",
+"This is a desk.": "tom/8a156b7f64.mp3",
+"This is a dog.": "tom/9e3911ae88.mp3",
+"This is a door.": "tom/0dbd1509f6.mp3",
+"This is a duck.": "tom/be013f302a.mp3",
+"Well done!": "tom/e25b8874aa.mp3",
+"What is this?": "tom/a8d7be4e75.mp3",
+"Yes!": "tom/165dabe7a8.mp3"
+}
+}

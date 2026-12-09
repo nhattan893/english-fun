@@ -1,0 +1,51 @@
+{
+"bill": {
+"A big truck!": "bill/5b4f0a3a1c.mp3",
+"Look at the bus!": "bill/ff9d1bb19e.mp3",
+"Look at the sun.": "bill/413e1c060d.mp3"
+},
+"mai": {
+"Bill is running. He's running!": "mai/23ab388a16.mp3",
+"Good job!": "mai/fe80eb9326.mp3",
+"Great!": "mai/8d657ae2ae.mp3",
+"He's running.": "mai/1186aa9c3e.mp3",
+"It's hot!": "mai/0992c8a7a0.mp3",
+"Look at the bus.": "mai/5cd78c892f.mp3",
+"Look at the sun.": "mai/b690c665b0.mp3",
+"Look at the truck.": "mai/dfa8d74fb5.mp3",
+"Super!": "mai/8ca1800a8a.mp3",
+"Well done!": "mai/675ba1f6f2.mp3",
+"What can you see?": "mai/0d866ddbb9.mp3",
+"What is he doing?": "mai/233277038f.mp3",
+"What is it?": "mai/d14341e4d4.mp3",
+"Yes!": "mai/24b19d1f21.mp3"
+},
+"teacher": {
+"Ba is running.": "teacher/e8005a49f4.mp3",
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Bill is running. He's running!": "teacher/a81c58d089.mp3",
+"Find the sun.": "teacher/dd495e0f60.mp3",
+"Find the truck.": "teacher/61b52bdec1.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"He's running.": "teacher/4ddf4a6572.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"Look at the bus!": "teacher/f61d2d0221.mp3",
+"Look at the bus.": "teacher/e720f68a87.mp3",
+"Look at the sun.": "teacher/3b7109cfd0.mp3",
+"Look at the truck.": "teacher/ccc58d9d90.mp3",
+"She's running.": "teacher/245d4e575d.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What is Bill doing?": "teacher/ca7d82f39a.mp3",
+"What is he doing?": "teacher/d0b8409fcf.mp3",
+"What is it?": "teacher/bac0e02fc6.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"bus": "teacher/0a67f100b1.mp3",
+"running": "teacher/068e5e5eab.mp3",
+"sun": "teacher/4302ce4eb6.mp3",
+"truck": "teacher/c985074ff3.mp3"
+}
+}

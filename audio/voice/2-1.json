@@ -1,0 +1,53 @@
+{
+"ben": {
+"Happy birthday, Lucy!": "ben/759d8f67f0.mp3",
+"I like pizza.": "ben/7210ff714a.mp3"
+},
+"lucy": {
+"Good job!": "lucy/062d8641ad.mp3",
+"Great!": "lucy/3a2a43c7c0.mp3",
+"I like pasta.": "lucy/3ef848fea4.mp3",
+"I like pizza.": "lucy/8b37fe2e0b.mp3",
+"I like popcorn.": "lucy/04ae63cb06.mp3",
+"Is the pasta yummy?": "lucy/19fc3ed1e6.mp3",
+"It's my birthday party.": "lucy/db902b69ca.mp3",
+"Super!": "lucy/8d764e3acb.mp3",
+"The popcorn is yummy!": "lucy/4d76845199.mp3",
+"Well done!": "lucy/1f22df2cbf.mp3",
+"What do you like?": "lucy/9c0c086519.mp3",
+"Yes!": "lucy/a4668188f8.mp3",
+"Yummy!": "lucy/9b91d2962e.mp3"
+},
+"mum": {
+"Here is some popcorn.": "mum/b6700be717.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I like pasta.": "teacher/1b57a84285.mp3",
+"I like pizza.": "teacher/6ec29d0c01.mp3",
+"I like popcorn.": "teacher/955a5c2cc4.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Is the pasta yummy?": "teacher/5f1d86a789.mp3",
+"It's my birthday party.": "teacher/c2b75e681b.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"The pasta is yummy.": "teacher/ae34ac142b.mp3",
+"The pizza is yummy.": "teacher/ac24d5da83.mp3",
+"The popcorn is yummy!": "teacher/4f51bc5f49.mp3",
+"The popcorn is yummy.": "teacher/0030cf2b9f.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What do you like?": "teacher/64670b6cff.mp3",
+"What does Ben like?": "teacher/b55140d7f0.mp3",
+"What does Lucy like?": "teacher/19e39c447d.mp3",
+"What is yummy?": "teacher/8db70ab559.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"birthday party": "teacher/52b693a897.mp3",
+"pasta": "teacher/3094cfca47.mp3",
+"pizza": "teacher/f1c14f2c7a.mp3",
+"popcorn": "teacher/b744a22848.mp3",
+"yummy": "teacher/1820727e15.mp3"
+}
+}

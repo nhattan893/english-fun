@@ -1,0 +1,58 @@
+{
+"dad": {
+"How many locks?": "dad/203e99a452.mp3"
+},
+"mum": {
+"How many clocks?": "mum/690e95f450.mp3",
+"There are two pots.": "mum/d7e5fc0c1b.mp3"
+},
+"nam": {
+"A clock.": "nam/257e5ab65b.mp3",
+"A lock.": "nam/9c6f6fc43c.mp3",
+"A mop.": "nam/6245226142.mp3",
+"A pot.": "nam/6654b8e5cc.mp3",
+"Good job!": "nam/0bf239283a.mp3",
+"Great!": "nam/3b59bd959c.mp3",
+"How many clocks?": "nam/83d03a88e0.mp3",
+"How many locks?": "nam/e3ddaf2718.mp3",
+"How many mops?": "nam/3ed8ca64a1.mp3",
+"How many pots?": "nam/da418c6b01.mp3",
+"One, two!": "nam/aecdba64b0.mp3",
+"Super!": "nam/0de7dac43d.mp3",
+"Three.": "nam/b895bdd5c2.mp3",
+"Two.": "nam/c500386186.mp3",
+"Well done!": "nam/5dcec14d90.mp3",
+"Yes!": "nam/d2c424896f.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find the pot.": "teacher/d651591b93.mp3",
+"Four.": "teacher/682e1d5d03.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"How many clocks?": "teacher/127a50b4f6.mp3",
+"How many clocks? Two.": "teacher/d90a5ea1a6.mp3",
+"How many locks?": "teacher/739054a926.mp3",
+"How many locks? Three.": "teacher/35140111ce.mp3",
+"How many pots?": "teacher/96d99d2869.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"One.": "teacher/8c68b5ef8a.mp3",
+"There are three mops.": "teacher/b57a80cfe9.mp3",
+"There are two pots.": "teacher/3b46a20703.mp3",
+"Three.": "teacher/b7cceae886.mp3",
+"Two": "teacher/7fa87453c2.mp3",
+"Two.": "teacher/40d21aeb0f.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"clock": "teacher/da9eafb70b.mp3",
+"clocks": "teacher/4f8ed41589.mp3",
+"lock": "teacher/0c6670df96.mp3",
+"locks": "teacher/1f79836cb8.mp3",
+"mop": "teacher/7946d3a217.mp3",
+"pot": "teacher/b31f02dbe1.mp3",
+"pots": "teacher/5eeef97359.mp3"
+}
+}

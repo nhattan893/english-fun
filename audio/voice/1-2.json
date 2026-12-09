@@ -1,0 +1,52 @@
+{
+"mai": {
+"A cake!": "mai/1c2fd34909.mp3",
+"A cake.": "mai/20d3192621.mp3",
+"A cat.": "mai/aef84e75af.mp3",
+"Good job!": "mai/fe80eb9326.mp3",
+"Great!": "mai/8d657ae2ae.mp3",
+"Hello, cat!": "mai/ef29e2a1bf.mp3",
+"I have a car.": "mai/ff984fce71.mp3",
+"I have a cup.": "mai/c44062fa90.mp3",
+"Super!": "mai/8ca1800a8a.mp3",
+"Well done!": "mai/675ba1f6f2.mp3",
+"What do you have?": "mai/7d864c5789.mp3",
+"What is it?": "mai/d14341e4d4.mp3",
+"Yes!": "mai/24b19d1f21.mp3"
+},
+"mum": {
+"Yes, a cake.": "mum/c0cb30ddf9.mp3"
+},
+"nam": {
+"I have a car.": "nam/47a0242aea.mp3",
+"Look! A cat.": "nam/4c0bee0fbf.mp3"
+},
+"teacher": {
+"A cake!": "teacher/415949a667.mp3",
+"A cake.": "teacher/b14990c8b9.mp3",
+"A cat.": "teacher/11443db08d.mp3",
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find the cake.": "teacher/9cd1e81a92.mp3",
+"Find the cat.": "teacher/38ae15c90b.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I have a cake.": "teacher/54c41f73b1.mp3",
+"I have a car.": "teacher/988d03ff48.mp3",
+"I have a cat.": "teacher/fddff87218.mp3",
+"I have a cup.": "teacher/1628443cbe.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"Look! A cat.": "teacher/f686beac78.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What do you have?": "teacher/5927e02c8a.mp3",
+"What does Nam have?": "teacher/ce3dffd14e.mp3",
+"What is it?": "teacher/bac0e02fc6.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"cake": "teacher/cda8d37db4.mp3",
+"car": "teacher/313e6ca1cc.mp3",
+"cat": "teacher/9212216edd.mp3",
+"cup": "teacher/04a2c0c2a0.mp3"
+}
+}

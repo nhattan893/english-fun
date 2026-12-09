@@ -1,0 +1,47 @@
+{
+"ben": {
+"No, I don't.": "ben/d39183af5e.mp3",
+"Yes, I do!": "ben/034bbd7cd6.mp3",
+"Yes, I do.": "ben/1fb51f9ba9.mp3"
+},
+"dad": {
+"This is a zebu. Do you like the zebu?": "dad/a4029bdb0d.mp3"
+},
+"lucy": {
+"Do you like the monkey?": "lucy/858152a7dc.mp3",
+"Do you like the tiger?": "lucy/d2d68a9ec9.mp3",
+"Do you like the zebra?": "lucy/b182b9f4de.mp3",
+"Do you like the zebu?": "lucy/9f7eb9e967.mp3",
+"Do you like the zoo?": "lucy/8740467191.mp3",
+"Good job!": "lucy/062d8641ad.mp3",
+"Great!": "lucy/3a2a43c7c0.mp3",
+"Well done!": "lucy/1f22df2cbf.mp3",
+"What is it?": "lucy/f669ae8220.mp3",
+"Yes!": "lucy/a4668188f8.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Do you like the zebra?": "teacher/d807e904f7.mp3",
+"Do you like the zebu?": "teacher/fb4006f878.mp3",
+"Do you like the zoo?": "teacher/620b2c3333.mp3",
+"Does Ben like the zoo?": "teacher/2f2862cc69.mp3",
+"Find the zebra.": "teacher/9abeb86111.mp3",
+"Find the zebu.": "teacher/f4fed4208c.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"It's a zebra.": "teacher/c8aad47c3a.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"No, I don't.": "teacher/b2ee42f955.mp3",
+"This is a zebu. Do you like the zebu?": "teacher/23e1e2988f.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What is it?": "teacher/bac0e02fc6.mp3",
+"Yes, I do.": "teacher/abfb033e00.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"zebra": "teacher/dfff59dbdf.mp3",
+"zebu": "teacher/7202c65ee5.mp3",
+"zoo": "teacher/3e1daf43e3.mp3"
+}
+}

@@ -1,0 +1,47 @@
+{
+"ben": {
+"Good job!": "ben/dee76a46c2.mp3",
+"Great!": "ben/4cbf499e12.mp3",
+"I can see a teddy bear.": "ben/e9d3ca2e50.mp3",
+"I can see a tiger.": "ben/b11b4f79fc.mp3",
+"I can see a top!": "ben/dad0510337.mp3",
+"I can see a top.": "ben/d95fdaf0d1.mp3",
+"I can see a turtle.": "ben/f623c9e3cd.mp3",
+"It's cute!": "ben/433403a447.mp3",
+"Super!": "ben/61b0025fda.mp3",
+"Well done!": "ben/9995b9d57f.mp3",
+"What can you see?": "ben/ce4af67438.mp3",
+"Yes!": "ben/1a5b413e4a.mp3"
+},
+"dad": {
+"Look! A top.": "dad/0ad2141cbe.mp3"
+},
+"lucy": {
+"I can see a teddy bear.": "lucy/cb154ab0b4.mp3",
+"I can see a turtle.": "lucy/d43b3cc2a9.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find the teddy bear.": "teacher/931e8dc009.mp3",
+"Find the tiger.": "teacher/ed8cd743b6.mp3",
+"Find the turtle.": "teacher/5e6979a8b5.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I can see a teddy bear.": "teacher/688fba2d20.mp3",
+"I can see a tiger.": "teacher/779e158de9.mp3",
+"I can see a top!": "teacher/310d8cea0c.mp3",
+"I can see a top.": "teacher/3b0ba168e8.mp3",
+"I can see a turtle.": "teacher/e464333668.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What can you see?": "teacher/2fde72697a.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"teddy bear": "teacher/7a21d82ff6.mp3",
+"tiger": "teacher/d2875245e6.mp3",
+"top": "teacher/8bdae7db57.mp3",
+"turtle": "teacher/057c1a42c0.mp3"
+}
+}

@@ -1,0 +1,43 @@
+{
+"bill": {
+"Pass me the jam, please.": "bill/9c3d593101.mp3",
+"Pass me the juice, please.": "bill/2bb47f7da2.mp3",
+"Thank you, Mum!": "bill/3bc68b8383.mp3"
+},
+"mum": {
+"And some jelly!": "mum/278260781d.mp3",
+"Good job!": "mum/1893a56ed5.mp3",
+"Great!": "mum/ba4777b297.mp3",
+"Here you are.": "mum/400d775582.mp3",
+"Pass me the jam, please.": "mum/2deea9bf69.mp3",
+"Pass me the jelly, please.": "mum/a8549c79ef.mp3",
+"Pass me the juice, please.": "mum/855fae660d.mp3",
+"Well done!": "mum/f7d7a16bed.mp3",
+"What do you want?": "mum/1361c28581.mp3",
+"Yes!": "mum/d63d177e43.mp3"
+},
+"teacher": {
+"And some jelly!": "teacher/bf6b74c29f.mp3",
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find the jam.": "teacher/8f7b7f25ea.mp3",
+"Find the jelly.": "teacher/aa83045ed0.mp3",
+"Find the juice.": "teacher/6429e5fcd7.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"Here you are": "teacher/e39eefa6d3.mp3",
+"Here you are.": "teacher/2d6fd85d7e.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"Pass me the jam, please.": "teacher/360015fbed.mp3",
+"Pass me the jelly, please.": "teacher/e58a80821b.mp3",
+"Pass me the juice, please.": "teacher/773cd188d5.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What do you want? Ask your mum.": "teacher/ed68d854e2.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"jam": "teacher/5189937174.mp3",
+"jelly": "teacher/ef64cbaf91.mp3",
+"juice": "teacher/5a0f042e5e.mp3"
+}
+}

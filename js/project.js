@@ -103,7 +103,7 @@ export async function renderProject(grade, u, p) {
         h('button', { class: 'big' + (S.photo ? '' : ' primary'), onclick: () => input.click() }, S.photo ? '🔄 Chọn ảnh khác' : '📷 Chụp ảnh / chọn ảnh')),
       h('div', { class: 'nav' },
         S.photo ? null : h('button', { class: 'linklike', onclick: writeStep }, 'Bỏ qua bước này'),
-        h('button', { class: 'big primary', disabled: !S.photo, onclick: writeStep }, 'Tiếp: Viết ➜'))));
+        h('button', { class: 'big primary', disabled: !S.photo, onclick: writeStep }, p.write ? 'Tiếp: Viết ➜' : 'Tiếp: Nói ➜'))));
   };
 
   // ----- Bước 2: viết -----

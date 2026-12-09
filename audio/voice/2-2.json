@@ -1,0 +1,52 @@
+{
+"mai": {
+"Look at my kite!": "mai/f0a4fb62b8.mp3"
+},
+"mum": {
+"Good job!": "mum/1893a56ed5.mp3",
+"Great!": "mum/ba4777b297.mp3",
+"He's playing with a kitten.": "mum/1a16ff8056.mp3",
+"He's riding a bike.": "mum/41a1e07887.mp3",
+"Is he flying a kite?": "mum/e7aa0be9a8.mp3",
+"Is she flying a kite?": "mum/6e042199e1.mp3",
+"She's flying a kite.": "mum/7c0e57f3df.mp3",
+"Well done!": "mum/f7d7a16bed.mp3",
+"What is it?": "mum/1317701ae3.mp3",
+"Yes!": "mum/d63d177e43.mp3"
+},
+"nam": {
+"No, he isn't. I'm playing with a kitten.": "nam/c6f3ff2afe.mp3",
+"Yes, she is.": "nam/7fb8ae80e7.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Is Mai flying a kite?": "teacher/c9a03af46c.mp3",
+"Is he flying a kite?": "teacher/15be5e715d.mp3",
+"Is he playing with a kitten?": "teacher/4c545a98ff.mp3",
+"Is she flying a kite?": "teacher/b0786f44b9.mp3",
+"It's a bike.": "teacher/de59d1d121.mp3",
+"It's a kite.": "teacher/34948e2a83.mp3",
+"It's a kitten.": "teacher/576c24c5b2.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"Look at my kite!": "teacher/cd4477253f.mp3",
+"Mai is in the backyard.": "teacher/92ba9ead20.mp3",
+"No, he isn't.": "teacher/9828b8c40d.mp3",
+"No, he isn't. I'm playing with a kitten.": "teacher/f70084227e.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What is Mai doing?": "teacher/a6d89e4744.mp3",
+"What is Nam playing with?": "teacher/ae5d0eecc4.mp3",
+"What is it?": "teacher/bac0e02fc6.mp3",
+"Yes, she is.": "teacher/2a550f5d56.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"backyard": "teacher/93bb030e3f.mp3",
+"bike": "teacher/8b84f4c81d.mp3",
+"flying": "teacher/9d7cc4e105.mp3",
+"kite": "teacher/560da53624.mp3",
+"kitten": "teacher/5c5af0dea3.mp3"
+}
+}

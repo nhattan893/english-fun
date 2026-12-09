@@ -1,0 +1,46 @@
+{
+"grandpa": {
+"Good job!": "grandpa/e769f6cb7d.mp3",
+"Great!": "grandpa/8794dd8af5.mp3",
+"Is there a fox?": "grandpa/caa64dd53d.mp3",
+"Is there an ox?": "grandpa/aa3305afa0.mp3",
+"There's a box.": "grandpa/b2a9f6a5ee.mp3",
+"There's a fox.": "grandpa/aa1f1b7985.mp3",
+"There's an ox.": "grandpa/3270fdb081.mp3",
+"Well done!": "grandpa/1deaf043e1.mp3",
+"What is it?": "grandpa/3f07dee50b.mp3",
+"Yes!": "grandpa/2983edfdf3.mp3",
+"Yes, there is.": "grandpa/c19a1422b0.mp3"
+},
+"nam": {
+"Is there a box?": "nam/c6dce0d2dc.mp3",
+"Yes! Look! A fox!": "nam/dc197981bd.mp3",
+"Yes, there is!": "nam/ff8ee2810f.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find the box.": "teacher/df0d81d9fb.mp3",
+"Find the fox.": "teacher/0ac8a6e704.mp3",
+"Find the ox.": "teacher/1c9294d707.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Is there a box?": "teacher/a7c77e2148.mp3",
+"Is there a fox?": "teacher/5ec570481b.mp3",
+"Is there an ox?": "teacher/31da7e9258.mp3",
+"It's a box.": "teacher/dbc39e533e.mp3",
+"It's a fox.": "teacher/c004f6a3f6.mp3",
+"It's an ox.": "teacher/dfaa7d31ec.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"No, there isn't.": "teacher/ec902fb8e0.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What is it?": "teacher/bac0e02fc6.mp3",
+"Yes, there is.": "teacher/aa233b1ebe.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"box": "teacher/28ef7bc2bd.mp3",
+"fox": "teacher/8502d54b68.mp3",
+"ox": "teacher/83fc2cffab.mp3"
+}
+}

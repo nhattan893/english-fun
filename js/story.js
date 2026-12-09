@@ -265,6 +265,11 @@ export function renderStory(grade, u, st) {
     h('button', { class: 'big primary', onclick: () => { draw(-1); playPanel(); } }, '▶ Xem truyện')));
 }
 
+// Lớp 1-2: ô "Em nói theo" (câu mẫu hiện sẵn, chạm để nghe lại)
+function kidSay(model, play) {
+  return h('button', { class: 'kid-say', onclick: play }, h('span', { class: 'ks-ic' }, '🗣️'), h('span', {}, h('small', {}, 'Em nói theo:'), h('b', {}, model)), h('span', { class: 'ks-ic' }, '🔊'));
+}
+
 // ---------- Khung hội thoại dùng chung ----------
 function chatBubble(side, pic, text, extra) {
   return h('div', { class: 'msg ' + side }, h('span', { class: 'av' }, pic), h('div', { class: 'tx' }, text, extra || null));
@@ -279,6 +284,9 @@ export function renderRoleplay(grade, u, st) {
     const out = h('div', { class: 'result' });
     const hintBox = h('div', { class: 'hints' });
     const lucyLine = () => say(t.say, false, vo(st, who));
+    // Lớp 1-2: bé chưa đọc tốt -> hiện sẵn câu mẫu, máy đọc câu hỏi rồi đọc câu mẫu để bé nói theo
+    const kidModel = () => say(t.model);
+    const askKid = async () => { await lucyLine(); await new Promise(r => setTimeout(r, 350)); await kidModel(); };
     const onDone = async r => {
       if (r.silent === true && !r.transcripts.length) { out.replaceChildren(h('p', { class: 'fb s0' }, '🔇 Máy chưa thu được tiếng của em. Em nói to hơn nhé.')); return; }
       tries++;
@@ -299,7 +307,7 @@ export function renderRoleplay(grade, u, st) {
       }
       beep(false);
       out.replaceChildren(h('div', { class: 'fb s0' },
-        h('p', { class: 'msg' }, res && res.rejected === 'parrot' ? `🙂 Em vừa nhắc lại câu của ${who}. Em hãy trả lời ${who} nhé!` : `🤔 ${who} chưa hiểu em nói gì. Em thử lại nhé!`),
+        h('p', { class: 'msg' }, res && res.rejected === 'parrot' && !st.kid ? `🙂 Em vừa nhắc lại câu của ${who}. Em hãy trả lời ${who} nhé!` : `🤔 ${who} chưa hiểu em nói gì. Em thử lại nhé!`),
         heard ? h('p', { class: 'heard' }, 'Máy nghe được: “' + heard + '”') : null,
         tries >= 2 ? h('div', { class: 'row center' },
           h('button', { class: 'hint', onclick: () => { support = 3; say(t.model); toast(t.model, 3500); } }, '🔊 Nghe câu mẫu'),
@@ -313,13 +321,14 @@ export function renderRoleplay(grade, u, st) {
       waiting ? null : h('div', {},
         t.board ? photoEl(t.board, t.point ?? -1)
           : t.photo ? h('div', {}, h('p', { class: 'tip' }, st.myPhotoLabel || '📷 Ảnh gia đình em'), photoEl(st.myPhoto, t.point)) : null,
-        h('div', { class: 'row hint-row' },
+        st.kid ? kidSay(t.model, kidModel) : h('div', { class: 'row hint-row' },
           h('button', { class: 'hint', onclick: () => { support = Math.max(support, 1); hintBox.replaceChildren(h('p', {}, '💡 ' + t.vi)); } }, 'Gợi ý 1'),
           h('button', { class: 'hint', onclick: () => { support = Math.max(support, 2); hintBox.replaceChildren(h('p', {}, '💡 ' + t.vi), h('p', { class: 'frame' }, '✏️ ' + t.frame)); } }, 'Gợi ý 2'),
           h('button', { class: 'hint', onclick: () => { support = 3; hintBox.replaceChildren(h('p', {}, '💡 ' + t.vi), h('p', { class: 'frame' }, '✏️ ' + t.frame), h('p', { class: 'model' }, '🔊 ' + t.model)); say(t.model); } }, 'Gợi ý 3')),
         hintBox, X.micButton(onDone), out)));
     draw();
-    setTimeout(() => { const c = document.querySelector('.chat'); c && c.scrollIntoView({ block: 'end' }); lucyLine(); }, 300);
+    if (st.kid) support = 3;
+    setTimeout(() => { const c = document.querySelector('.chat'); c && c.scrollIntoView({ block: 'end' }); (st.kid ? askKid : lucyLine)(); }, 300);
   };
   mount(X.topbar(back(grade, u)), h('main', { class: 'center-page' },
     h('div', { class: 'big-emoji' }, picOf(st, st.talk[0].who)), h('h2', {}, `Nói chuyện với ${st.talk[0].who}`),
@@ -407,6 +416,8 @@ export function renderTell(grade, u, st) {
       const out = h('div', { class: 'result' });
       const hintBox = h('div', { class: 'hints' });
       const ask = () => say(t.ask, false, t.voice);
+      const askKid = async () => { await ask(); await new Promise(r => setTimeout(r, 350)); await say(t.model); };
+      if (st.kid) support = 3;
       const advance = () => { if (k < turns.length - 1) { k++; step(); } else finish(); };
       const onDone = async r => {
         if (r.silent === true && !r.transcripts.length) { out.replaceChildren(h('p', { class: 'fb s0' }, '🔇 Máy chưa thu được tiếng của em. Em nói to hơn nhé.')); return; }
@@ -434,11 +445,11 @@ export function renderTell(grade, u, st) {
         h('div', { class: 'bar' }, h('div', { style: `width:${(k / turns.length) * 100}%` })),
         photoEl(people.map((p, i) => [p[0], p[1], doneSet.has(i) ? '✓' : null]), list.indexOf(t.person)),
         h('div', { class: 'chat' }, chatBubble('them now', t.pic, t.ask, h('button', { class: 'mini', onclick: ask }, '🔊'))),
-        h('div', { class: 'row hint-row' },
+        st.kid ? kidSay(t.model, () => say(t.model)) : h('div', { class: 'row hint-row' },
           h('button', { class: 'hint', onclick: () => { support = Math.max(support, 1); hintBox.replaceChildren(h('p', {}, '💡 ' + t.vi), h('p', { class: 'frame' }, '✏️ ' + t.frame)); } }, 'Gợi ý'),
           h('button', { class: 'hint', onclick: () => { support = 3; hintBox.replaceChildren(h('p', { class: 'model' }, '🔊 ' + t.model)); say(t.model); } }, 'Câu mẫu')),
         hintBox, X.micButton(onDone), out));
-      setTimeout(ask, 300);
+      setTimeout(st.kid ? askKid : ask, 300);
     };
     const finish = () => {
       const sc = passed.reduce((s, x) => s + x, 0) / turns.length;

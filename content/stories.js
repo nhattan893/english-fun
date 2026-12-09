@@ -139,6 +139,7 @@ export const getStory = (grade, unit) => STORIES[`${grade}-${unit}`] || null;
 // content/stories-g3.js ... mỗi file xuất STORIES (truyện) và PROJECTS (dự án cuối unit) của lớp đó.
 // Truyện mới viết gọn: cast: ['mai', 'ben'] (mã nhân vật trong content/cast.js), khung có art (xem js/story-layout.js).
 const LOADERS = {
+  1: () => import('./stories-g1.js'), 2: () => import('./stories-g2.js'),
   3: () => import('./stories-g3.js'),
   4: () => import('./stories-g4.js'), 5: () => import('./stories-g5.js'),
 };
@@ -166,6 +167,11 @@ export function normalizeStory(key, st) {
       names[id] = c.name;
     }
     st.cast = cast; st.names = names;
+  }
+  if (+key.split('-')[0] <= 2) st.kid = true;   // Lớp 1-2: bản rút gọn cho bé (nói theo câu mẫu, chạm hình)
+  if (st.kid && !st.kidScaled) {   // đồ vật trên tranh to hơn cho bé dễ thấy
+    st.kidScaled = true;
+    st.panels.forEach(p => (p.art && p.art.props || []).forEach(pr => { pr[3] = Math.round((pr[3] || 44) * 1.35); }));
   }
   st.panels.forEach((p, i) => { if (p.art && !p.img) p.img = `art:story/${key}/p${i}`; });
   if (st.find && st.find.who && !st.find.pic) {

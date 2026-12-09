@@ -107,5 +107,17 @@
     "speed": 0.92,
     "shift": 1.0,
     "vi": "Chú cảnh sát"
+  },
+  "grandma": {
+    "voice": "af_nicole",
+    "speed": 0.88,
+    "shift": 1.0,
+    "vi": "Bà"
+  },
+  "grandpa": {
+    "voice": "bm_george",
+    "speed": 0.88,
+    "shift": 0.97,
+    "vi": "Ông"
   }
 }

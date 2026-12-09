@@ -1,6 +1,6 @@
 // THẾ GIỚI HỌC TẬP: mỗi lớp là một thế giới, mỗi unit là một điểm dừng trên bản đồ.
 // Học xong điểm này (đạt từ 2 sao) thì đường tới điểm sau mở ra.
-// Lớp 3 "Thị trấn Nắng Mai", Lớp 4 "Thành phố Cầu Vồng". Lớp chưa có thế giới thì hiện danh sách unit.
+// Lớp 3 "Thị trấn Nắng Mai", Lớp 4 "Thành phố Cầu Vồng", Lớp 5 "Hành trình Khám Phá". Lớp chưa có thế giới thì hiện danh sách unit.
 //
 // Mỗi thế giới:
 //   name, en: tên thế giới; zones: các khu trên bản đồ { from, to: unit đầu và cuối, name, icon, ground: màu nền, decor: cây cối trang trí }
@@ -69,6 +69,38 @@ export const WORLDS = {
       18: { place: 'Trung tâm mua sắm',     icon: '🛍️', say: 'Cái váy này giá bao nhiêu?' },
       19: { place: 'Vườn thú hoang dã',     icon: '🦒', say: 'Vì sao em thích con vật này?' },
       20: { place: 'Trại hè',               icon: '🏕️', say: 'Điểm cuối: dựng lều, đốt lửa trại!' },
+    },
+  },
+  5: {
+    name: 'Hành trình Khám Phá', en: 'Discovery Trail',
+    intro: 'Chào mừng em đến Hành trình Khám Phá! Em sẽ đi từ khu phố của mình, qua trường học, về quê ăn Tết rồi khám phá khắp Việt Nam. Ở mỗi chặng, em kể chuyện, hỏi đáp và học tiếng Anh nhé!',
+    zones: [
+      { from: 1,  to: 5,  name: 'Khu phố Ước Mơ',      icon: '🏘️', ground: '#E4F6D6', decor: ['🌳', '🌷', '🌻', '🌳'] },
+      { from: 6,  to: 10, name: 'Trường Khám Phá',     icon: '🏫', ground: '#E2F0FF', decor: ['🌲', '🌸', '🎈', '🌳'] },
+      { from: 11, to: 15, name: 'Gia đình và Sức khỏe', icon: '🏡', ground: '#FFF0DD', decor: ['🌸', '🪴', '🌼', '🏮'] },
+      { from: 16, to: 20, name: 'Khắp Việt Nam',       icon: '🗺️', ground: '#F1E8FF', decor: ['🌴', '⛰️', '🌾', '🏝️'] },
+    ],
+    stops: {
+      1:  { place: 'Lớp 5C',                 icon: '🙋', say: 'Giới thiệu về em: em sống ở đâu, thích gì?' },
+      2:  { place: 'Khu chung cư',           icon: '🏢', say: 'Em sống ở nhà hay căn hộ? Địa chỉ là gì?' },
+      3:  { place: 'Câu lạc bộ quốc tế',     icon: '🌏', say: 'Bạn ấy là người nước nào? Bạn ấy thế nào?' },
+      4:  { place: 'Công viên cuối tuần',    icon: '🎻', say: 'Lúc rảnh em thích làm gì?' },
+      5:  { place: 'Ngày hội nghề nghiệp',   icon: '👩‍🚒', say: 'Lớn lên em muốn làm nghề gì? Vì sao?' },
+      6:  { place: 'Tòa nhà nhiều tầng',     icon: '🏫', say: 'Phòng máy tính ở tầng mấy?' },
+      7:  { place: 'Thư viện trường',        icon: '📚', say: 'Em thích hoạt động nào ở trường? Vì sao?' },
+      8:  { place: 'Lớp học vui',            icon: '🖍️', say: 'Bút sáp màu của ai? Nó ở đâu?' },
+      9:  { place: 'Nhà hát và thủy cung',   icon: '🎭', say: 'Hôm qua em ở đâu? Em đã làm gì?' },
+      10: { place: 'Chuyến đi Bà Nà',        icon: '⛰️', say: 'Chuyến đi của trường: các bạn đã làm gì?' },
+      11: { place: 'Vịnh Nha Trang',         icon: '🏖️', say: 'Kì nghỉ vừa rồi gia đình em đã làm gì?' },
+      12: { place: 'Nhà ông bà ngày Tết',    icon: '🏮', say: 'Tết này em sẽ làm gì?' },
+      13: { place: 'Ngày hội đặc biệt',      icon: '🎉', say: 'Ngày Thiếu nhi các em sẽ làm gì, ăn gì?' },
+      14: { place: 'Sân tập thể dục',        icon: '🤸', say: 'Em làm gì để khỏe mạnh? Bao lâu một lần?' },
+      15: { place: 'Phòng khám',             icon: '🩺', say: 'Em bị làm sao? Em nên làm gì?' },
+      16: { place: 'Bốn mùa',                icon: '🍂', say: 'Mùa đông thời tiết thế nào? Em mặc gì?' },
+      17: { place: 'Khu rừng cổ tích',       icon: '🐢', say: 'Nhân vật chính là ai? Con thỏ chạy thế nào?' },
+      18: { place: 'Cầu Rồng',               icon: '🐉', say: 'Em muốn đến đâu? Đi bằng gì?' },
+      19: { place: 'Phố cổ Hội An',          icon: '🏮', say: 'Em nghĩ nơi đó thế nào? Cách đây bao xa?' },
+      20: { place: 'Đảo Phú Quốc',           icon: '🏝️', say: 'Điểm cuối: hè này em định làm gì?' },
     },
   },
 };

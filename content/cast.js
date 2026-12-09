@@ -19,6 +19,9 @@ export const CAST = {
   mary:  { name: 'Mary', voice: 'mary', pitch: 1.35, cfg: kid({ gender: 'girl', hair: 'long', hairC: 4, skin: 0, eyes: 'big', eyeC: 2, top: 'long', topC: 6, bottom: 'skirt', botC: 6, shoeC: 7, acc: 'none', height: 'short' }) },
   bill:  { name: 'Bill', voice: 'bill', pitch: 1.15, cfg: kid({ hair: 'curly', hairC: 1, skin: 3, top: 'tshirt', topC: 3, bottom: 'shorts', botC: 5, shoeC: 1, height: 'short', build: 'round' }) },
   tom:   { name: 'Tom', voice: 'tom', pitch: 0.95, scale: 1.04, cfg: kid({ hair: 'side', hairC: 3, skin: 0, eyeC: 1, top: 'hoodie', topC: 3, bottom: 'pants', botC: 10, shoeC: 9, height: 'tall', build: 'slim' }) },
+  jack:  { name: 'Jack', voice: 'jack', pitch: 1.15, cfg: kid({ hair: 'short', hairC: 3, skin: 0, eyeC: 1, top: 'tshirt', topC: 2, bottom: 'shorts', botC: 5, shoeC: 3, height: 'medium', acc: 'cap' }) },
+  akiko: { name: 'Akiko', voice: 'akiko', pitch: 1.3, cfg: kid({ gender: 'girl', hair: 'bob', hairC: 0, skin: 0, eyes: 'happy', top: 'dress', topC: 6, bottom: 'skirt', botC: 6, shoeC: 7, acc: 'bow', height: 'short' }) },
+  hakim: { name: 'Hakim', voice: 'hakim', pitch: 1.15, cfg: kid({ hair: 'short', hairC: 0, skin: 3, top: 'shirt', topC: 4, bottom: 'pants', botC: 10, shoeC: 0, height: 'medium' }) },
   // Người lớn
   mr_long: { name: 'Mr Long', voice: 'mr_long', pitch: 0.85, adult: true, scale: 1.1, cfg: kid({ ...VN, hair: 'side', top: 'shirt', topC: 5, bottom: 'pants', botC: 10, shoeC: 11, acc: 'glasses', height: 'tall' }), opt: { tie: true } },
   ms_hoa:  { name: 'Ms Hoa', voice: 'ms_hoa', pitch: 1.05, adult: true, scale: 1.06, cfg: kid({ ...VN, gender: 'girl', hair: 'long', eyes: 'calm', top: 'long', topC: 7, bottom: 'skirt', botC: 6, shoeC: 0, acc: 'none', height: 'tall' }) },
@@ -27,6 +30,7 @@ export const CAST = {
   doctor:  { name: 'Doctor', voice: 'ms_hoa', pitch: 1.0, adult: true, scale: 1.06, cfg: kid({ gender: 'girl', hair: 'bun', hairC: 1, skin: 1, eyes: 'calm', top: 'long', topC: 8, bottom: 'pants', botC: 8, shoeC: 8, acc: 'glasses', height: 'tall' }) },
   seller:  { name: 'Shop assistant', voice: 'dad', pitch: 0.9, adult: true, scale: 1.08, cfg: kid({ hair: 'buzz', hairC: 1, skin: 2, top: 'shirt', topC: 2, bottom: 'pants', botC: 10, shoeC: 11, height: 'tall', build: 'round' }) },
   keeper:  { name: 'Zookeeper', voice: 'dad', pitch: 0.9, adult: true, scale: 1.08, cfg: kid({ hair: 'short', hairC: 2, skin: 3, top: 'tshirt', topC: 3, bottom: 'pants', botC: 11, shoeC: 11, height: 'tall', acc: 'cap' }) },
+  police:  { name: 'Policeman', voice: 'police', pitch: 0.85, adult: true, scale: 1.1, cfg: kid({ ...VN, hair: 'short', top: 'shirt', topC: 10, bottom: 'pants', botC: 10, shoeC: 11, acc: 'cap', height: 'tall' }) },
 };
 
 export const castOf = id => CAST[id] || null;

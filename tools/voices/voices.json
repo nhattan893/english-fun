@@ -83,5 +83,29 @@
     "speed": 0.92,
     "shift": 1.0,
     "vi": "Bố, chú bán hàng, chú trông thú"
+  },
+  "jack": {
+    "voice": "af_jessica",
+    "speed": 0.95,
+    "shift": 1.08,
+    "vi": "Jack (bé trai Úc)"
+  },
+  "akiko": {
+    "voice": "bf_lily",
+    "speed": 0.95,
+    "shift": 1.12,
+    "vi": "Akiko (bé gái Nhật)"
+  },
+  "hakim": {
+    "voice": "bf_alice",
+    "speed": 0.95,
+    "shift": 1.06,
+    "vi": "Hakim (bé trai Ma-lai-xi-a)"
+  },
+  "police": {
+    "voice": "am_adam",
+    "speed": 0.92,
+    "shift": 1.0,
+    "vi": "Chú cảnh sát"
   }
 }

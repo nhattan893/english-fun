@@ -1,0 +1,49 @@
+{
+"mai": {
+"Good job!": "mai/fe80eb9326.mp3",
+"Great!": "mai/8d657ae2ae.mp3",
+"He's having nuts.": "mai/ebe41c12d9.mp3",
+"I like noodles.": "mai/8ff0b4614c.mp3",
+"Me too!": "mai/4891f30fad.mp3",
+"Nam is having nuts. He's having nuts.": "mai/929605f58f.mp3",
+"She's having bananas.": "mai/69d5d2b042.mp3",
+"Well done!": "mai/675ba1f6f2.mp3",
+"What do you like?": "mai/3d3d562992.mp3",
+"What is he having?": "mai/ad6de8be5d.mp3",
+"What is she having?": "mai/dec6429295.mp3",
+"Yes!": "mai/24b19d1f21.mp3",
+"Yummy!": "mai/5513348ac9.mp3"
+},
+"nam": {
+"Crunch, crunch!": "nam/157a681914.mp3",
+"I like noodles.": "nam/fd31c692e1.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"He's having bananas.": "teacher/02a418a51a.mp3",
+"He's having nuts.": "teacher/f6e7be9d61.mp3",
+"I like bananas.": "teacher/c5db46379f.mp3",
+"I like noodles.": "teacher/bcd1aa4d22.mp3",
+"I like nuts.": "teacher/67f6830c76.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"Mai is having bananas. She's having bananas.": "teacher/407d2715c6.mp3",
+"Nam is having nuts. He's having nuts.": "teacher/be097468f3.mp3",
+"She's having bananas.": "teacher/9c2d396925.mp3",
+"She's having noodles.": "teacher/7f6d3e7c0b.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What does Nam like?": "teacher/42331d3551.mp3",
+"What is Mai having?": "teacher/fe8601c197.mp3",
+"What is Nam having?": "teacher/8c7c841685.mp3",
+"What is he having?": "teacher/d33aae8998.mp3",
+"What is she having?": "teacher/577924a5ff.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"bananas": "teacher/0bc6b07d64.mp3",
+"noodles": "teacher/adc3909939.mp3",
+"nuts": "teacher/473a80a6bb.mp3"
+}
+}

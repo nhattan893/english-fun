@@ -1,0 +1,50 @@
+{
+"dad": {
+"Good job!": "dad/d5f99af801.mp3",
+"Good!": "dad/962a91b4b2.mp3",
+"Great!": "dad/e6d1e19225.mp3",
+"Is the blanket near the tent?": "dad/8e399790f3.mp3",
+"It's a blanket.": "dad/5e24cc563f.mp3",
+"It's a teapot.": "dad/b2609ff4e4.mp3",
+"It's a tent.": "dad/2d6cf2a88d.mp3",
+"Look! Our tent.": "dad/fae6ed4080.mp3",
+"Well done!": "dad/a837007242.mp3",
+"What is it?": "dad/0ed1fa4ed1.mp3",
+"Where is the blanket?": "dad/f488d9aa54.mp3",
+"Where is the teapot?": "dad/482b545e65.mp3",
+"Yes!": "dad/bf5300b840.mp3"
+},
+"nam": {
+"No, it isn't. It's in the tent.": "nam/26591772cc.mp3",
+"The teapot is on the table.": "nam/90cdb116f9.mp3",
+"Yay! A big tent!": "nam/e833e18ca8.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find the teapot.": "teacher/87cd7a83cc.mp3",
+"Find the tent.": "teacher/08b3bf9077.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Is the blanket near the tent?": "teacher/3119ae419d.mp3",
+"It's a blanket.": "teacher/8898cf4309.mp3",
+"It's a teapot.": "teacher/b504b69f2e.mp3",
+"It's a tent.": "teacher/5c171868ed.mp3",
+"It's in the tent.": "teacher/62c2a1ee62.mp3",
+"It's on the table.": "teacher/017bd7a3e5.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"Look! Our tent.": "teacher/ff80d5149a.mp3",
+"No, it isn't.": "teacher/2562b676e9.mp3",
+"The teapot is on the table.": "teacher/564ea92392.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What is it?": "teacher/bac0e02fc6.mp3",
+"Where is the blanket?": "teacher/0557d0c7ec.mp3",
+"Where is the teapot?": "teacher/5d9743d5a3.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"blanket": "teacher/56cdaa5f3f.mp3",
+"teapot": "teacher/753016be4f.mp3",
+"tent": "teacher/ddbd273ca7.mp3"
+}
+}

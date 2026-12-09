@@ -1,0 +1,53 @@
+{
+"linh": {
+"Ding dong!": "linh/7c057aa26d.mp3",
+"Good job!": "linh/25e8639530.mp3",
+"Great!": "linh/8e9eb7de5c.mp3",
+"I have a red bell.": "linh/34d593928d.mp3",
+"I have a red pencil.": "linh/30f5a5ef04.mp3",
+"It's a red pen.": "linh/56f181ed80.mp3",
+"Nice!": "linh/6b96a059c6.mp3",
+"Red!": "linh/74ae83391c.mp3",
+"Super!": "linh/9c28719a67.mp3",
+"Well done!": "linh/3323ab6ed8.mp3",
+"What colour is it?": "linh/cbd2c3be81.mp3",
+"What is it?": "linh/9d969bfd68.mp3",
+"Yes!": "linh/4e1872416b.mp3"
+},
+"ms_hoa": {
+"It's a red bell. Ding dong!": "ms_hoa/9d12b4c32c.mp3"
+},
+"nam": {
+"I have a red pencil.": "nam/50568a7145.mp3",
+"Red, red, red!": "nam/486d9740a0.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find red.": "teacher/7f46cca1c5.mp3",
+"Find the bell.": "teacher/62cd9efb0c.mp3",
+"Find the pencil.": "teacher/7ad365d9bb.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I have a red bell.": "teacher/b3a2801362.mp3",
+"I have a red pencil.": "teacher/3dbe46e39d.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"It's a red bag.": "teacher/4d2c194570.mp3",
+"It's a red bell.": "teacher/d220ad6107.mp3",
+"It's a red bell. Ding dong!": "teacher/86050c61d4.mp3",
+"It's a red desk.": "teacher/dc450a059d.mp3",
+"It's a red pen.": "teacher/b21cd27e2c.mp3",
+"It's a red pencil.": "teacher/a3d3a195c0.mp3",
+"It's red.": "teacher/72bd2bda2a.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What colour is it?": "teacher/e0d96b1477.mp3",
+"What is it?": "teacher/bac0e02fc6.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"bell": "teacher/9f4be8bcb0.mp3",
+"pen": "teacher/db600db0ca.mp3",
+"pencil": "teacher/e0b1d70c09.mp3",
+"red": "teacher/978d06700c.mp3"
+}
+}

@@ -1,0 +1,52 @@
+{
+"grandpa": {
+"Great!": "grandpa/8794dd8af5.mp3",
+"Super!": "grandpa/f3025d5d33.mp3",
+"There's a gate.": "grandpa/1e01f9bbb8.mp3",
+"There's a girl.": "grandpa/6d4f1b6cc4.mp3",
+"There's a goat.": "grandpa/eeb72819b3.mp3",
+"This is my garden.": "grandpa/a8dff3a411.mp3",
+"Well done!": "grandpa/1deaf043e1.mp3",
+"Yes!": "grandpa/2983edfdf3.mp3"
+},
+"linh": {
+"Look! There's a goat!": "linh/6f89bab4e7.mp3"
+},
+"mai": {
+"Good job!": "mai/fe80eb9326.mp3",
+"Great!": "mai/8d657ae2ae.mp3",
+"There's a gate.": "mai/ffd99a6150.mp3",
+"There's a girl. Hi, Linh!": "mai/b0a1f0cd82.mp3",
+"Well done!": "mai/675ba1f6f2.mp3",
+"What can you see?": "mai/0d866ddbb9.mp3",
+"Wow!": "mai/0613ed0717.mp3",
+"Yes!": "mai/24b19d1f21.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find the gate.": "teacher/b8b59493cd.mp3",
+"Find the girl.": "teacher/e6a6ad25ad.mp3",
+"Find the goat.": "teacher/4a40614aef.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"Look! There's a goat!": "teacher/7125de0588.mp3",
+"There's a flower.": "teacher/5aae695102.mp3",
+"There's a garden.": "teacher/af1ad99eed.mp3",
+"There's a gate.": "teacher/4509dd78ca.mp3",
+"There's a girl.": "teacher/39258012e6.mp3",
+"There's a girl. Hi, Linh!": "teacher/9ec835b641.mp3",
+"There's a goat.": "teacher/4c41f8693f.mp3",
+"This is my garden.": "teacher/fe07a90867.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What can you see?": "teacher/2fde72697a.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"garden": "teacher/e693698ed9.mp3",
+"gate": "teacher/b8fb9258c9.mp3",
+"girl": "teacher/34912797c5.mp3",
+"goat": "teacher/279a8c8691.mp3"
+}
+}

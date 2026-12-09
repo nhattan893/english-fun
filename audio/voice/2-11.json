@@ -1,0 +1,45 @@
+{
+"bill": {
+"Beep, beep!": "bill/034670db87.mp3",
+"Good job!": "bill/e5c93b3244.mp3",
+"Great!": "bill/e2732713c7.mp3",
+"Look! They're sliding.": "bill/9a9616152e.mp3",
+"They're driving cars.": "bill/509dda2cef.mp3",
+"They're riding bikes.": "bill/84060e95d9.mp3",
+"They're sliding.": "bill/1348fc9020.mp3",
+"Well done!": "bill/dc34d5f8d5.mp3",
+"What are they doing?": "bill/940a47455d.mp3",
+"Yes!": "bill/2c244e96ed.mp3"
+},
+"mai": {
+"Yay!": "mai/2839162b1f.mp3"
+},
+"nam": {
+"Now they're driving cars!": "nam/7f2eabbb84.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find: driving cars.": "teacher/febae2d6c6.mp3",
+"Find: riding bikes.": "teacher/b73ea15958.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"In the playground.": "teacher/c4b976b24b.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"Look! They're sliding.": "teacher/de8ceb86f3.mp3",
+"Now they're driving cars!": "teacher/7045c6125a.mp3",
+"They're driving cars.": "teacher/d186309112.mp3",
+"They're riding bikes.": "teacher/06f98667d0.mp3",
+"They're sliding.": "teacher/81bd9f3cc6.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What are they doing first?": "teacher/ffa8e1ff7a.mp3",
+"What are they doing?": "teacher/0624ca369c.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"driving cars": "teacher/3e2038a9c8.mp3",
+"playground": "teacher/09fd168bd6.mp3",
+"riding bikes": "teacher/aaa48a0d79.mp3",
+"sliding": "teacher/32292fbf33.mp3"
+}
+}

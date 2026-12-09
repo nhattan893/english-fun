@@ -1,0 +1,44 @@
+{
+"mai": {
+"It's blue!": "mai/c7df21ba63.mp3"
+},
+"ms_hoa": {
+"A question: what colour is it?": "ms_hoa/9385efbc0e.mp3",
+"Good job!": "ms_hoa/b9447e18c2.mp3",
+"Great!": "ms_hoa/cf41cf986b.mp3",
+"He's doing a quiz.": "ms_hoa/a36665beb2.mp3",
+"She's answering a question.": "ms_hoa/91c2c9e96c.mp3",
+"She's colouring a square.": "ms_hoa/862413a278.mp3",
+"Well done!": "ms_hoa/7b95fcc48d.mp3",
+"What is it?": "ms_hoa/b1683149ba.mp3",
+"What's he doing?": "ms_hoa/1d39a6d3e3.mp3",
+"What's she doing?": "ms_hoa/54da9eb547.mp3",
+"Yes!": "ms_hoa/787b369cdf.mp3"
+},
+"teacher": {
+"A question: what colour is it?": "teacher/3843d9b554.mp3",
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find the question mark.": "teacher/68b3cae8fc.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"He's doing a quiz.": "teacher/9c08ec6b97.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"It's a question.": "teacher/4558bd6837.mp3",
+"It's a quiz.": "teacher/a3e00c0b95.mp3",
+"It's a square.": "teacher/7e2aaf63ae.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"She's answering a question.": "teacher/446a3168d3.mp3",
+"She's colouring a square.": "teacher/955279c17c.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What is Ben doing?": "teacher/27623f8b0c.mp3",
+"What is Mai colouring?": "teacher/4ce647f400.mp3",
+"What's he doing?": "teacher/a8ddf118d0.mp3",
+"What's she doing?": "teacher/73f17e4245.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"question": "teacher/2243e16fcc.mp3",
+"quiz": "teacher/6a80fee914.mp3",
+"square": "teacher/61f720b089.mp3"
+}
+}

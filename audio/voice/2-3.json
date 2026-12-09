@@ -1,0 +1,51 @@
+{
+"dad": {
+"Great!": "dad/e6d1e19225.mp3",
+"I can see the sea.": "dad/4aead3798e.mp3",
+"It's a sunny day.": "dad/5865dc8cfe.mp3",
+"Let's look at the sail.": "dad/44d0262284.mp3",
+"Let's look at the sand.": "dad/2bdf2ed033.mp3",
+"Super!": "dad/09beeebbfa.mp3",
+"Well done!": "dad/a837007242.mp3",
+"Yes!": "dad/bf5300b840.mp3"
+},
+"mary": {
+"Good job!": "mary/97fe09365c.mp3",
+"Great!": "mary/dae1902fd3.mp3",
+"Let's look at the sail.": "mary/db6e66146d.mp3",
+"Let's play!": "mary/cbee76070d.mp3",
+"Well done!": "mary/4460008ed0.mp3",
+"What can you see?": "mary/ef4cf86571.mp3",
+"Yes!": "mary/ac1522e479.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find the sail.": "teacher/2f7e654c41.mp3",
+"Find the sand.": "teacher/16d8053a45.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"How is the weather?": "teacher/3f7721e3a3.mp3",
+"I can see the sea!": "teacher/0ec98b2f1c.mp3",
+"I can see the sea.": "teacher/58cbaaaaea.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"It's a sunny day.": "teacher/d3bfe5a3a7.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"Let's look at the sail.": "teacher/bf5f9e8715.mp3",
+"Let's look at the sand.": "teacher/cfb626bdc4.mp3",
+"Let's look at the sea.": "teacher/3ed62f382e.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What can you see?": "teacher/2fde72697a.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"sail": "teacher/6fa683cc37.mp3",
+"sand": "teacher/111ac517af.mp3",
+"sea": "teacher/45c2d6c277.mp3",
+"sunny": "teacher/154544a7ff.mp3"
+},
+"tom": {
+"I can see the sea!": "tom/337c1f0e08.mp3",
+"It's white!": "tom/25589117cd.mp3",
+"Let's look at the sand.": "tom/3302f565a4.mp3"
+}
+}

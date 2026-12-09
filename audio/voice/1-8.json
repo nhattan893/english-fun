@@ -1,0 +1,50 @@
+{
+"ben": {
+"Head!": "ben/27c79e9493.mp3",
+"Look! It's a horse.": "ben/64a08b3b6a.mp3",
+"Touch your hair!": "ben/47bd8ffea7.mp3"
+},
+"mary": {
+"Good job!": "mary/97fe09365c.mp3",
+"Great!": "mary/dae1902fd3.mp3",
+"Hello, horse!": "mary/2483f79af8.mp3",
+"It's a horse.": "mary/eaed296fba.mp3",
+"Super!": "mary/8d3c530085.mp3",
+"Touch your hair!": "mary/8032456b7b.mp3",
+"Touch your hair.": "mary/398d6e0965.mp3",
+"Touch your hand!": "mary/604943e497.mp3",
+"Touch your hand.": "mary/6cf76ac2df.mp3",
+"Touch your head!": "mary/78b36c0b3d.mp3",
+"Touch your head.": "mary/ba5ea6200f.mp3",
+"Well done!": "mary/4460008ed0.mp3",
+"What is it?": "mary/1beb30346f.mp3",
+"Yes!": "mary/ac1522e479.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find the hair.": "teacher/4a914362c3.mp3",
+"Find the hand.": "teacher/e64ecb048f.mp3",
+"Find the horse.": "teacher/67617c031b.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"It's a hand.": "teacher/ac02528dd1.mp3",
+"It's a horse.": "teacher/ed1a5647ad.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"Look! It's a horse.": "teacher/62ae5d0bc7.mp3",
+"Touch your hair!": "teacher/32a7f36233.mp3",
+"Touch your hair.": "teacher/249088ffdd.mp3",
+"Touch your hand.": "teacher/66f974e077.mp3",
+"Touch your head! What are you touching?": "teacher/2681ea869b.mp3",
+"Touch your head.": "teacher/fc6f776ce5.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What is it?": "teacher/bac0e02fc6.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"hair": "teacher/570bb95866.mp3",
+"hand": "teacher/baba8070dc.mp3",
+"head": "teacher/1586870fe6.mp3",
+"horse": "teacher/29b8e3e2a2.mp3"
+}
+}

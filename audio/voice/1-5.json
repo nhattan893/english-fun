@@ -1,0 +1,51 @@
+{
+"ben": {
+"And this is chicken!": "ben/4180df0786.mp3",
+"Good job!": "ben/dee76a46c2.mp3",
+"Great!": "ben/4cbf499e12.mp3",
+"I like chips.": "ben/88c8ba3600.mp3",
+"I like fish.": "ben/713032a539.mp3",
+"I like milk.": "ben/6be9e9855b.mp3",
+"Super!": "ben/61b0025fda.mp3",
+"This is chicken.": "ben/a2f8cf93b8.mp3",
+"Well done!": "ben/9995b9d57f.mp3",
+"What do you like?": "ben/289874439f.mp3",
+"What is this?": "ben/d1322b098c.mp3",
+"Yes!": "ben/1a5b413e4a.mp3",
+"Yummy!": "ben/327728ba2a.mp3"
+},
+"dad": {
+"This is fish.": "dad/dd20dcd8ea.mp3"
+},
+"lucy": {
+"I like milk.": "lucy/fbd5f161ee.mp3",
+"Me too!": "lucy/5202611e23.mp3"
+},
+"teacher": {
+"And this is chicken!": "teacher/acb66d0486.mp3",
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find the fish.": "teacher/2ab5f9329c.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I like chicken.": "teacher/f3f2904c9b.mp3",
+"I like chips.": "teacher/7f1c59e6b5.mp3",
+"I like fish.": "teacher/faa68833e8.mp3",
+"I like milk.": "teacher/689b379d2b.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"This is chicken.": "teacher/9dea6dc898.mp3",
+"This is fish.": "teacher/1b2f25b4f8.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What do you like?": "teacher/64670b6cff.mp3",
+"What does Ben like?": "teacher/b55140d7f0.mp3",
+"What does Lucy like?": "teacher/19e39c447d.mp3",
+"What is this?": "teacher/4afe0d9297.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"chicken": "teacher/2c041dba9f.mp3",
+"chips": "teacher/490a3c4f53.mp3",
+"fish": "teacher/0df9b784b7.mp3",
+"milk": "teacher/6b46f0d5d6.mp3"
+}
+}

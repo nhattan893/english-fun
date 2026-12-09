@@ -516,7 +516,7 @@ export const STORIES = {
         lines: [['Lucy', 'Do you have an eraser?', 'Bạn có cục tẩy không?'],
                 ['Minh', "No, I don't.", 'Không, mình không có.']] },
       { bg: '#FDE4EF', art: { bg: 'bookshop', cast: [['minh', 80], ['seller', 300]], props: [['art:eraser', 172, 132, 32, 'ring'], ['📏', 222, 132, 38, 'ring']] },
-        lines: [['Seller', 'Here you are. An eraser and a ruler.', 'Của cháu đây. Một cục tẩy và một cây thước.'],
+        lines: [['Shop assistant', 'Here you are. An eraser and a ruler.', 'Của cháu đây. Một cục tẩy và một cây thước.'],
                 ['Minh', 'Thank you!', 'Cháu cảm ơn ạ!']] },
       { bg: '#E4F7E9', art: { bg: 'bookshop', cast: [['lucy', 120, 'cheer'], ['minh', 270, 'cheer']], props: [['📏', 340, 150, 38], ['🎒', 50, 160, 40]] },
         lines: [['Minh', 'Now I have a ruler and an eraser!', 'Giờ mình có thước kẻ và cục tẩy rồi!'],
@@ -1001,7 +1001,7 @@ export const STORIES = {
         lines: [['Ben', 'Do you have any cats, Linh?', 'Bạn có con mèo nào không, Linh?'],
                 ['Linh', "No, I don't. But I have many fish!", 'Không, mình không có. Nhưng mình có nhiều cá lắm!']] },
       { bg: '#E4F7E9', art: { bg: 'petshop', cast: [['ben', 100, 'cheer'], ['linh', 210], ['seller', 320]], props: [['🐰', 160, 170, 40, 'ring']] },
-        lines: [['Seller', 'Would you like a rabbit?', 'Cháu có muốn một chú thỏ không?'],
+        lines: [['Shop assistant', 'Would you like a rabbit?', 'Cháu có muốn một chú thỏ không?'],
                 ['Linh', 'Yes, please! My first rabbit!', 'Có ạ! Chú thỏ đầu tiên của cháu!']] },
     ],
     quiz: [
@@ -1267,7 +1267,7 @@ export const STORIES = {
     panels: [
       { bg: '#E4F7E9', art: { bg: 'zoo', cast: [['ben', 110], ['lucy', 220], ['keeper', 330]] },
         lines: [['', 'Ben and Lucy are at the zoo.', 'Ben và Lucy đến sở thú.'],
-                ['Keeper', 'Welcome to the zoo!', 'Chào mừng các cháu đến sở thú!']] },
+                ['Zookeeper', 'Welcome to the zoo!', 'Chào mừng các cháu đến sở thú!']] },
       { bg: '#E4F7E9', art: { bg: 'zoo', cast: [['ben', 90, 'point'], ['lucy', 200]], props: [['🐯', 320, 150, 70, 'ring']] },
         lines: [['Lucy', 'What can you see?', 'Bạn nhìn thấy gì?'],
                 ['Ben', 'I can see a tiger!', 'Mình nhìn thấy một con hổ!']] },
@@ -1278,7 +1278,7 @@ export const STORIES = {
         lines: [['Ben', "What's the parrot doing?", 'Con vẹt đang làm gì?'],
                 ['Lucy', "It's counting! One, two, three!", 'Nó đang đếm! Một, hai, ba!']] },
       { bg: '#FDE4EF', art: { bg: 'zoo', cast: [['ben', 80, 'cheer'], ['lucy', 180, 'cheer'], ['keeper', 340]], props: [['🐘', 262, 160, 70, 'ring'], ['🦚', 120, 214, 34]] },
-        lines: [['Keeper', "Look! The elephant is dancing!", 'Nhìn kìa! Con voi đang nhảy múa!'],
+        lines: [['Zookeeper', "Look! The elephant is dancing!", 'Nhìn kìa! Con voi đang nhảy múa!'],
                 ['Lucy', 'I love the zoo!', 'Mình yêu sở thú!']] },
     ],
     quiz: [

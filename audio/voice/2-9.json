@@ -1,0 +1,42 @@
+{
+"dad": {
+"What do you want?": "dad/bf94b79d43.mp3"
+},
+"mai": {
+"I want some yo-yos!": "mai/5995c00641.mp3",
+"I want some yogurt.": "mai/204f5d4222.mp3"
+},
+"mum": {
+"Good job!": "mum/1893a56ed5.mp3",
+"Great!": "mum/ba4777b297.mp3",
+"I want some yams.": "mum/26bf4a369a.mp3",
+"I want some yo-yos.": "mum/34aca57167.mp3",
+"I want some yogurt.": "mum/73c28af12e.mp3",
+"OK.": "mum/9cb564ec76.mp3",
+"Well done!": "mum/f7d7a16bed.mp3",
+"What do you want?": "mum/1361c28581.mp3",
+"Yes!": "mum/d63d177e43.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"I want some yams.": "teacher/d64fcd146f.mp3",
+"I want some yo-yos!": "teacher/7ae869c155.mp3",
+"I want some yo-yos.": "teacher/9ff957f39b.mp3",
+"I want some yogurt.": "teacher/e6013da4f8.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What do you want?": "teacher/522a03964d.mp3",
+"What does Mai want first?": "teacher/d1319f9798.mp3",
+"What does Mum want?": "teacher/d331d04681.mp3",
+"What toy does Mai want?": "teacher/6997ecca90.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"yams": "teacher/c7d5d58e6a.mp3",
+"yo-yos": "teacher/1f608cabc3.mp3",
+"yogurt": "teacher/55cb594609.mp3"
+}
+}

@@ -1,0 +1,45 @@
+{
+"dad": {
+"Here you are.": "dad/ed1577921d.mp3"
+},
+"mary": {
+"Good job!": "mary/97fe09365c.mp3",
+"Great!": "mary/dae1902fd3.mp3",
+"Super!": "mary/8d3c530085.mp3",
+"The apple is on the table.": "mary/959489d752.mp3",
+"The bananas are on the table.": "mary/496f1afc26.mp3",
+"The cake is on the table.": "mary/da97f486e0.mp3",
+"The grapes are on the table.": "mary/7dac260a12.mp3",
+"Well done!": "mary/4460008ed0.mp3",
+"What is on the table?": "mary/67dbb331c5.mp3",
+"Where is the cake?": "mary/439276c117.mp3",
+"Yes!": "mary/ac1522e479.mp3",
+"Yummy!": "mary/66619247d8.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find the cake.": "teacher/9cd1e81a92.mp3",
+"Find the grapes.": "teacher/c9f22d5602.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"The apple is on the table.": "teacher/ec5cdec486.mp3",
+"The bananas are on the table.": "teacher/513b694b9e.mp3",
+"The cake is on the table.": "teacher/8223014973.mp3",
+"The grapes are on the table.": "teacher/6d43c017c7.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"What is on the table?": "teacher/690504aeb4.mp3",
+"Where is the cake?": "teacher/2bf2f5f6ed.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"cake": "teacher/cda8d37db4.mp3",
+"grapes": "teacher/a1c9a93bff.mp3",
+"table": "teacher/b23f901679.mp3"
+},
+"tom": {
+"The apple is on the table!": "tom/ec12054e8c.mp3",
+"The grapes are on the table.": "tom/12ff9398ed.mp3"
+}
+}

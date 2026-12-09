@@ -1,0 +1,53 @@
+{
+"ben": {
+"Good job!": "ben/dee76a46c2.mp3",
+"Great!": "ben/4cbf499e12.mp3",
+"He's my brother.": "ben/97c3857dd3.mp3",
+"How old is your brother?": "ben/9d7e5799bf.mp3",
+"How old is your sister?": "ben/a038303c78.mp3",
+"She's my grandmother.": "ben/bf3b443452.mp3",
+"She's my sister.": "ben/ddb60c5039.mp3",
+"Well done!": "ben/9995b9d57f.mp3",
+"Who is she?": "ben/2627649612.mp3",
+"Who is this?": "ben/70a7833fbf.mp3",
+"Yes!": "ben/1a5b413e4a.mp3"
+},
+"grandma": {
+"Hello, Ben!": "grandma/04c989086d.mp3"
+},
+"lucy": {
+"He's nineteen.": "lucy/b02c63707d.mp3",
+"She's seventeen.": "lucy/7a127e494d.mp3",
+"This is my grandmother.": "lucy/960ad75f52.mp3"
+},
+"teacher": {
+"Beautiful poster!": "teacher/4910fe7e51.mp3",
+"Beautiful writing!": "teacher/691295d69e.mp3",
+"Find Lucy's grandmother.": "teacher/926238b703.mp3",
+"Find the brother.": "teacher/f5b6c8d83f.mp3",
+"Find the sister.": "teacher/f2a8d2dc6e.mp3",
+"Great job!": "teacher/d113258b27.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great sentences!": "teacher/ad9a4e6a25.mp3",
+"He is my brother.": "teacher/ef35c5db74.mp3",
+"He's nineteen.": "teacher/335bb1ef97.mp3",
+"He's sixteen.": "teacher/5eb151c155.mp3",
+"He's twenty.": "teacher/a16726d0ff.mp3",
+"How old is your brother?": "teacher/79b944f7f3.mp3",
+"How old is your sister?": "teacher/e728d9c3e1.mp3",
+"I love your family photo!": "teacher/e8208aefde.mp3",
+"Keep trying!": "teacher/85fe2003e7.mp3",
+"She is my grandmother.": "teacher/b09e2c21ea.mp3",
+"She is my sister.": "teacher/929ef96fb1.mp3",
+"She's eighteen.": "teacher/1fe3a44dc2.mp3",
+"She's my grandmother.": "teacher/f794ebab28.mp3",
+"She's seventeen.": "teacher/579e337cfb.mp3",
+"This is my grandmother.": "teacher/a57993ea20.mp3",
+"Very creative!": "teacher/1961a0fa38.mp3",
+"Who is she?": "teacher/40f8832de6.mp3",
+"Your English is clear!": "teacher/77871223d3.mp3",
+"brother": "teacher/83874d4b87.mp3",
+"grandmother": "teacher/300fe1af4a.mp3",
+"sister": "teacher/6b374c84c8.mp3"
+}
+}

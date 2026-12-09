@@ -49,27 +49,94 @@ function panelEl(st, p, showVi, active, ctl) {
   const arrow = (side, fn, label) => fn ? h('button', { class: 'pnav ' + side + (label ? ' txt' : ''), 'aria-label': side === 'prev' ? 'Khung trước' : 'Khung sau', onclick: fn }, label || (side === 'prev' ? '‹' : '›')) : null;
   const navs = ctl ? [arrow('prev', ctl.prev), ctl.count ? h('span', { class: 'pcount' }, ctl.count) : null, arrow('next', ctl.next, ctl.nextLabel)] : [];
   const pic = panelPic(st, p);
-  return h('div', { class: 'panel' + (ctl ? ' has-ctl' : ''), style: `background:${p.bg || '#fff'}` },
+  // Bóng nói trên tranh: hiện câu đang đọc (hoặc câu vừa đọc/vừa chạm); dòng chữ dưới tranh vẫn giữ để đọc lại và xem nghĩa
+  // (nghĩa tiếng Việt chỉ hiện ở dòng chữ dưới tranh, để bóng nói gọn, không che tranh)
+  const sb = p.img && p.spots ? speechLayer(st, p) : null;
+  if (sb) { pic[0].append(sb.layer); sb.show(active >= 0 ? active : (ctl && ctl.shown) || 0, active >= 0); }
+  const sayLine = async i => {
+    const [who, en] = p.lines[i];
+    if (sb) sb.show(i, true);
+    if (ctl && ctl.onShow) ctl.onShow(i);
+    lineBtns.forEach((b, k) => b.classList.toggle('on', k === i));
+    await say(en, false, vo(st, who));
+    if (sb) sb.quiet(i);
+  };
+  if (sb) sb.onTap = sayLine;
+  const lineBtns = p.lines.map(([who, en, vi], i) =>
+    h('button', { class: 'bubble' + (who ? '' : ' narr') + (i === active ? ' on' : ''), onclick: () => sayLine(i) },
+      who ? h('b', {}, who + ': ') : null, en,
+      showVi ? h('span', { class: 'vi' }, vi) : null));
+  return h('div', { class: 'panel' + (ctl ? ' has-ctl' : '') + (sb ? ' has-sb' : ''), style: `background:${p.bg || '#fff'}` },
     p.img ? h('div', { class: 'panel-stage' }, ...pic, ...navs) : pic,
-    h('div', { class: 'lines' }, ...p.lines.map(([who, en, vi], i) =>
-      h('button', { class: 'bubble' + (who ? '' : ' narr') + (i === active ? ' on' : ''), onclick: () => say(en, false, vo(st, who)) },
-        who ? h('b', {}, who + ': ') : null, en,
-        showVi ? h('span', { class: 'vi' }, vi) : null))),
+    h('div', { class: 'lines' }, ...lineBtns),
     ctl ? h('div', { class: 'panel-tools' }, ...(ctl.tools || []), ...(p.img ? [] : navs)) : null);
+}
+
+// Lớp bóng nói phủ lên tranh. Vị trí lấy từ p.spots (đơn vị theo tranh 400 x 250, xem content/stories.js).
+// Đuôi bóng vẽ bằng SVG sau khi bóng có kích thước thật, nên chữ dài/ngắn hay màn to/nhỏ đều chỉ đúng người nói.
+const SVGNS = 'http://www.w3.org/2000/svg';
+function speechLayer(st, p) {
+  const layer = h('div', { class: 'sb-layer' });
+  const tail = document.createElementNS(SVGNS, 'svg');
+  tail.setAttribute('class', 'sb-tail'); tail.setAttribute('viewBox', '0 0 400 250'); tail.setAttribute('preserveAspectRatio', 'none');
+  layer.append(tail);
+  let cur = -1, box = null;
+  const ro = window.ResizeObserver ? new ResizeObserver(() => drawTail()) : null;
+  const api = { layer, onTap: null };
+  const pct = (v, of) => (v / of * 100).toFixed(2) + '%';
+  const drawTail = () => {
+    tail.replaceChildren();
+    const sp = cur >= 0 && p.spots[p.lines[cur][0]];
+    if (!box || !sp || !sp.tip || !layer.clientWidth) return;
+    const k = 400 / layer.clientWidth;
+    const L = box.offsetLeft * k, T = box.offsetTop * k, R = L + box.offsetWidth * k, B = T + box.offsetHeight * k;
+    const [tx, ty] = sp.tip, cl = (v, a, b) => Math.max(a, Math.min(b, v)), in_ = 4, hw = 9;
+    let a, b;   // hai chân đuôi (nằm khuất bên trong bóng)
+    if (ty > B) { const x = cl(tx, L + 22, R - 22); a = [x - hw, B - in_]; b = [x + hw, B - in_]; }
+    else if (ty < T) { const x = cl(tx, L + 22, R - 22); a = [x - hw, T + in_]; b = [x + hw, T + in_]; }
+    else if (tx < L) { const y = cl(ty, T + 14, B - 14); a = [L + in_, y - hw * 0.8]; b = [L + in_, y + hw * 0.8]; }
+    else { const y = cl(ty, T + 14, B - 14); a = [R - in_, y - hw * 0.8]; b = [R - in_, y + hw * 0.8]; }
+    const path = document.createElementNS(SVGNS, 'path');
+    path.setAttribute('d', `M${a[0]} ${a[1]} Q${(a[0] + tx) / 2} ${(a[1] + ty) / 2 - 2} ${tx} ${ty} Q${(b[0] + tx) / 2} ${(b[1] + ty) / 2 + 2} ${b[0]} ${b[1]} Z`);
+    path.setAttribute('class', 'sb-tail-p' + (box.classList.contains('talk') ? ' talk' : ''));
+    path.setAttribute('vector-effect', 'non-scaling-stroke');
+    tail.append(path);
+  };
+  api.show = (i, talking) => {
+    if (i < 0 || i >= p.lines.length) return;
+    const [who, en] = p.lines[i];
+    const sp = p.spots[who];
+    if (!sp) { if (box) box.remove(); box = null; cur = -1; drawTail(); return; }
+    if (i !== cur || !box) {
+      if (box) box.remove();
+      const style = [`left:${pct(sp.x, 400)}`, `width:${pct(sp.w, 400)}`, sp.bot != null ? `bottom:${pct(250 - sp.bot, 250)}` : `top:${pct(sp.top || 0, 250)}`].join(';');
+      box = h('button', { class: 'sb' + (who ? '' : ' narr'), style, 'aria-label': 'Nghe lại câu này', onclick: () => api.onTap && api.onTap(i) },
+        who && Object.keys(p.spots).filter(n => n).length > 1 ? h('span', { class: 'sb-who' }, who) : null,
+        h('span', { class: 'sb-en' }, en));
+      layer.append(box);
+      if (ro) ro.observe(box);
+      cur = i;
+    }
+    box.classList.toggle('talk', !!talking);
+    requestAnimationFrame(drawTail);
+  };
+  api.quiet = i => { if (i === cur && box) { box.classList.remove('talk'); drawTail(); } };
+  if (ro) ro.observe(layer);
+  return api;
 }
 
 // ---------- Truyện thu gọn: hiện phía trên câu hỏi để em nghe/đọc lại khi trả lời ----------
 // Dùng chung cho mọi unit có truyện (chỉ cần st.panels). Có thể gập/mở; máy nhớ lựa chọn của em.
 let recapOpen = true, recapRun = 0;
 export function storyRecap(st, stopOthers) {
-  let pi = 0, showVi = false;
+  let pi = 0, showVi = false, shown = 0;
   const box = h('div', { class: 'recap' + (recapOpen ? ' open' : '') });
   const stop = () => { recapRun++; };
   const playFrom = async (start, all) => {
     const my = ++recapRun; if (stopOthers) stopOthers();
     for (let k = start; k < (all ? st.panels.length : start + 1); k++) {
       if (my !== recapRun) return;
-      pi = k;
+      pi = k; shown = 0;
       const p = st.panels[k];
       for (let i = 0; i < p.lines.length; i++) {
         if (my !== recapRun) return;
@@ -82,11 +149,12 @@ export function storyRecap(st, stopOthers) {
   };
   const draw = active => {
     const n = st.panels.length;
+    if (active >= 0) shown = active;
     const body = recapOpen ? h('div', { class: 'recap-body' },
       panelEl(st, st.panels[pi], showVi, active, {
-        prev: pi > 0 ? () => { stop(); pi--; draw(-1); } : null,
-        next: pi < n - 1 ? () => { stop(); pi++; draw(-1); } : null,
-        count: `${pi + 1}/${n}`,
+        prev: pi > 0 ? () => { stop(); pi--; shown = 0; draw(-1); } : null,
+        next: pi < n - 1 ? () => { stop(); pi++; shown = 0; draw(-1); } : null,
+        count: `${pi + 1}/${n}`, shown, onShow: i => { shown = i; },
         tools: [h('button', { class: 'sound', onclick: () => playFrom(pi, false) }, '🔊 Khung này'),
           h('button', { class: 'sound', onclick: () => playFrom(0, true) }, '▶ Cả truyện'),
           h('button', { class: 'sound' + (showVi ? ' on' : ''), onclick: () => { showVi = !showVi; draw(active); } }, showVi ? '🙈 Ẩn nghĩa' : '🇻🇳 Nghĩa')] })) : null;
@@ -117,7 +185,7 @@ export function storySection(grade, u, st, actScore) {
 
 // ---------- 1. Xem truyện + hiểu truyện ----------
 export function renderStory(grade, u, st) {
-  let pi = 0, showVi = false, playing = 0;
+  let pi = 0, showVi = false, playing = 0, shown = 0;
   const playPanel = async () => {
     const my = ++playing;
     const p = st.panels[pi];
@@ -132,9 +200,11 @@ export function renderStory(grade, u, st) {
   let nextBtn = null;
   const draw = active => {
     const last = pi === st.panels.length - 1;
-    const goNext = () => { playing++; if (last) return quizIntro(); pi++; draw(-1); playPanel(); };
+    if (active >= 0) shown = active;
+    const goNext = () => { playing++; if (last) return quizIntro(); pi++; shown = 0; draw(-1); playPanel(); };
     const panel = panelEl(st, st.panels[pi], showVi, active, {
-      prev: pi > 0 ? () => { playing++; pi--; draw(-1); playPanel(); } : null,
+      shown, onShow: i => { shown = i; },
+      prev: pi > 0 ? () => { playing++; pi--; shown = 0; draw(-1); playPanel(); } : null,
       next: goNext, nextLabel: last ? 'Câu hỏi ›' : null,
       tools: [h('button', { class: 'sound', onclick: playPanel }, '🔊 Nghe lại'),
         h('button', { class: 'sound' + (showVi ? ' on' : ''), onclick: () => { showVi = !showVi; draw(active); } }, showVi ? '🙈 Ẩn nghĩa' : '🇻🇳 Xem nghĩa')] });
@@ -143,12 +213,12 @@ export function renderStory(grade, u, st) {
       h('div', { class: 'act-head' }, '📖 ' + st.title, h('span', { class: 'count' }, `${pi + 1}/${st.panels.length}`)),
       h('div', { class: 'bar' }, h('div', { style: `width:${((pi + 1) / st.panels.length) * 100}%` })),
       panel,
-      h('p', { class: 'tip' }, 'Nhìn hình và nghe. Chạm vào câu để nghe lại câu đó. Bấm › để sang khung sau.')));
+      h('p', { class: 'tip' }, 'Nhìn hình và nghe. Chạm vào bóng nói hoặc câu bên dưới để nghe lại. Bấm › để sang khung sau.')));
   };
   const quizIntro = () => mount(X.topbar(back(grade, u)), h('main', { class: 'center-page' },
     h('div', { class: 'big-emoji' }, '🤔'), h('h2', {}, 'Em hiểu truyện không?'),
     h('p', {}, `Nghe câu hỏi về truyện, rồi chạm vào hình đúng. Có ${st.quiz.length} câu.`),
-    h('div', { class: 'nav' }, h('button', { class: 'big', onclick: () => { pi = 0; draw(-1); playPanel(); } }, '↻ Xem lại truyện'),
+    h('div', { class: 'nav' }, h('button', { class: 'big', onclick: () => { pi = 0; shown = 0; draw(-1); playPanel(); } }, '↻ Xem lại truyện'),
       h('button', { class: 'big primary', onclick: () => quiz(0) }, '▶ Bắt đầu'))));
   const quiz = qi => {
     const q = st.quiz[qi]; let first = true;

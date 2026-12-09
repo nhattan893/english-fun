@@ -30,6 +30,8 @@ export const CAST = {
   doctor:  { name: 'Doctor', voice: 'ms_hoa', pitch: 1.0, adult: true, scale: 1.06, cfg: kid({ gender: 'girl', hair: 'bun', hairC: 1, skin: 1, eyes: 'calm', top: 'long', topC: 8, bottom: 'pants', botC: 8, shoeC: 8, acc: 'glasses', height: 'tall' }) },
   seller:  { name: 'Shop assistant', voice: 'dad', pitch: 0.9, adult: true, scale: 1.08, cfg: kid({ hair: 'buzz', hairC: 1, skin: 2, top: 'shirt', topC: 2, bottom: 'pants', botC: 10, shoeC: 11, height: 'tall', build: 'round' }) },
   keeper:  { name: 'Zookeeper', voice: 'dad', pitch: 0.9, adult: true, scale: 1.08, cfg: kid({ hair: 'short', hairC: 2, skin: 3, top: 'tshirt', topC: 3, bottom: 'pants', botC: 11, shoeC: 11, height: 'tall', acc: 'cap' }) },
+  grandma: { name: 'Grandma', voice: 'grandma', pitch: 1.0, adult: true, scale: 1.0, cfg: kid({ ...VN, gender: 'girl', hair: 'bun', hairC: 7, eyes: 'calm', top: 'long', topC: 4, bottom: 'pants', botC: 10, shoeC: 10, acc: 'glasses', height: 'tall' }) },
+  grandpa: { name: 'Grandpa', voice: 'grandpa', pitch: 0.8, adult: true, scale: 1.04, cfg: kid({ ...VN, hair: 'short', hairC: 7, eyes: 'calm', top: 'shirt', topC: 2, bottom: 'pants', botC: 11, shoeC: 11, acc: 'glasses', height: 'tall' }), opt: { mustache: true } },
   police:  { name: 'Policeman', voice: 'police', pitch: 0.85, adult: true, scale: 1.1, cfg: kid({ ...VN, hair: 'short', top: 'shirt', topC: 10, bottom: 'pants', botC: 10, shoeC: 11, acc: 'cap', height: 'tall' }) },
 };
 

@@ -4,8 +4,7 @@
 // (tranh vẽ bằng tools/make-unit-art.mjs; bóng nói tự đặt trên đầu người nói, xem js/story-layout.js).
 // Hình trong câu hỏi/nhiệm vụ: emoji (hiện bằng hình 3D) hoặc 'art:story/cast/<mã>' (ảnh nhân vật).
 
-const P = id => `art:story/cast/${id}`;   // ảnh một nhân vật
-const HI = [['hi', 'hello']], YES = [['yes']], NO = [['no', 'not']];
+import { P, HI, YES, NO, mk } from './story-kit.js';
 
 export const STORIES = {
   // ===== Unit 1: Hello — Bến xe buýt =====
@@ -1334,21 +1333,6 @@ export const STORIES = {
   },
 
 };
-
-// Dự án viết gọn: mk() điền sẵn phần giống nhau (số câu, thời lượng, mẹo viết) theo khuôn Lớp 3 Unit 11
-const TIPS = ['Viết hoa chữ cái đầu câu.', 'Cuối câu có dấu chấm (.).', 'Vẽ thêm tranh bên cạnh bài viết cho đẹp.'];
-const STK = ['❤️', '🌟', '⭐', '✨', '🌈', '🌸', '🌻', '🎈', '🎀', '😊'];
-function mk(o) {
-  const [pAsk, pTip] = o.photo, [wAsk, frames, bank, example, keys] = o.write, [sAsk, steps] = o.present, W = o.writing;
-  return {
-    title: o.title, vi: o.vi, icon: o.icon, intro: o.intro,
-    photo: { ask: pAsk, tip: pTip },
-    write: { ask: wAsk, min: 2, frames, bank, example, ideas: [keys.map(k => new RegExp('\\b' + k, 'i'))] },   // từ khóa khớp theo đầu từ (sing -> singing)
-    present: { ask: sAsk, maxSec: 60, video: true, steps },
-    writing: { title: W.title, vi: W.vi, icon: '✍️', task: { en: W.task[0], vi: W.task[1] }, guide: W.guide.map(([en, vi]) => ({ en, vi })),
-      frames: W.frames, bank: W.bank, example: W.example, tips: W.tips || TIPS, stickers: [...W.stickers, ...STK] },
-  };
-}
 
 export const PROJECTS = {
   '3-1': {

@@ -140,6 +140,7 @@ export const getStory = (grade, unit) => STORIES[`${grade}-${unit}`] || null;
 // Truyện mới viết gọn: cast: ['mai', 'ben'] (mã nhân vật trong content/cast.js), khung có art (xem js/story-layout.js).
 const LOADERS = {
   3: () => import('./stories-g3.js'),
+  4: () => import('./stories-g4.js'),
 };
 const loaded = {}, ready = new Set();
 export const storyGrades = Object.keys(LOADERS).map(Number);

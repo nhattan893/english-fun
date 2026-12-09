@@ -27,7 +27,9 @@ export const STORY_ART = (() => {
     const v = localStorage.getItem('eng_story_art'); return v === 'a' || v === 'b' ? v : 'b';
   } catch { return 'b'; }
 })();
-const EMO_RE = /(\p{Extended_Pictographic}|[0-9#*]\uFE0F?\u20E3|art:[a-z0-9_/-]+)/u;
+const EMO_RE = /(\p{Extended_Pictographic}|[0-9#*]\uFE0F?\u20E3|[\u{1F1E6}-\u{1F1FF}]{2}|art:[a-z0-9_/-]+)/u;
+// Cờ các nước vẽ sẵn (tools/make-flags.mjs): Windows không hiện emoji cờ
+const FLAGS = new Set(['vn', 'jp', 'th', 'us', 'gb', 'au', 'my', 'sg']);
 const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('en', { granularity: 'grapheme' }) : null;
 const emoKey = g => [...g.replace(/\uFE0F/g, '')].map(c => c.codePointAt(0).toString(16)).join('-');
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'OPTION', 'SELECT', 'INPUT', 'TITLE']);
@@ -38,6 +40,11 @@ export function artImg(g, cls = 'emo') {
     return h('img', { class: cls + ' scene story-art', src, alt: '', draggable: 'false' });
   }
   if (m) return h('img', { class: cls + ' scene', src: `art/scenes/${m[1]}.svg`, alt: '', draggable: 'false' });
+  const cps = [...g].map(c => c.codePointAt(0));
+  if (cps.length === 2 && cps.every(c => c >= 0x1F1E6 && c <= 0x1F1FF)) {
+    const cc = String.fromCharCode(...cps.map(c => c - 0x1F1E6 + 97));
+    return FLAGS.has(cc) ? h('img', { class: cls + ' flag', src: `art/flags/${cc}.svg`, alt: g, draggable: 'false' }) : null;
+  }
   const k = emoKey(g);
   return EMOJI_ART.has(k) ? h('img', { class: cls, src: `art/emoji/${k}.webp`, alt: g, draggable: 'false' }) : null;
 }

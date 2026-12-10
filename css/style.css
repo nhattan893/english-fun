@@ -70,6 +70,8 @@ main{max-width:860px;margin:0 auto;padding:14px 14px 90px}
 .fb .big-emoji{font-size:44px}
 .fb .msg{font-weight:800;font-size:20px;margin:4px 0}
 .fb .heard{color:var(--mut);font-size:15px;margin:4px 0}
+.review-msg{background:#EAF4FF;border-radius:12px;padding:8px 12px;margin:8px auto;max-width:420px;font-weight:600;color:#1d4f91}
+.badge-review{display:inline-block;background:#FFE9C7;color:#8a4b00;border-radius:999px;padding:1px 8px;font-size:13px;font-weight:700;margin-left:6px}
 .fb.pending p{font-weight:700}
 .nav{display:flex;gap:10px;justify-content:center;margin-top:18px}
 .big{display:inline-block;font-size:19px;font-weight:800;padding:14px 22px;border-radius:16px;background:#e6ecff;text-align:center}

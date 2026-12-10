@@ -3,7 +3,7 @@
 import { EXAMS, getExam, SPEAK_PARTS, WRITE_PARTS, normWrite, cueOf, itemPrompt, itemAnswer, toTen } from '../content/exams.js';
 import { backend } from './backend.js';
 import { say, beep } from './speech.js';
-import { scoreAnswer, scoreRepeat, stars } from './scorer.js';
+import { scoreAnswer, scoreRepeat, stars, reviewNote, needsReview } from './scorer.js';
 import { h, mount, starsEl, toast } from './ui.js';
 
 let X = null;   // { topbar, micButton, feedback, progress(), record, banners() } do app.js truyền vào
@@ -80,7 +80,7 @@ export function renderExamSpeak(grade, id) {
   const show = () => {
     const it = items[i];
     const out = h('div', { class: 'result' });
-    let card;
+    let card, tries = 0;
     if (it.kind === 'answer') {
       card = h('div', { class: 'card question' }, picBox(it), h('div', { class: 'en' }, it.q),
         h('div', { class: 'row' }, h('button', { class: 'sound', onclick: () => say(it.q) }, '🔊 Nghe câu hỏi'), h('button', { class: 'sound slow', onclick: () => say(it.q, true) }, '🐢 Chậm')));
@@ -92,12 +92,14 @@ export function renderExamSpeak(grade, id) {
         out.replaceChildren(h('div', { class: 'fb s0' }, h('div', { class: 'big-emoji' }, '🔇'), h('p', { class: 'msg' }, 'Máy chưa thu được tiếng của em. Em nói to, gần micro hơn rồi thử lại nhé.')));
         return;
       }
+      tries++;
       const res = r.transcripts.length ? (it.kind === 'read' ? scoreRepeat(r.transcripts, it.text) : scoreAnswer(r.transcripts, it)) : null;
       const sc = res ? res.score : null;
-      out.replaceChildren(X.feedback(r, sc, null, res));
+      out.replaceChildren(X.feedback(r, sc, null, res, tries));
       const row = { grade, unit: ex.unit, activity: ACT.speak, item_index: i, prompt: itemPrompt(it), expected: itemAnswer(it),
         transcript: res ? res.transcript : (r.transcripts[0] || null), alternatives: r.transcripts.length ? r.transcripts : null,
         engine: r.engine || 'none', auto_score: sc, support_level: 0, duration_ms: r.durationMs };
+      if (needsReview(sc, tries)) row.teacher_note = reviewNote(tries);
       X.record(row);
       next.classList.add('pulse');
       try { await backend.saveAttempt(row, r); } catch (e) { console.warn(e); toast('Chưa lưu được, em kiểm tra mạng nhé.'); }

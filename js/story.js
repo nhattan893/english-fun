@@ -6,7 +6,7 @@ import { autoSpots } from './story-layout.js';
 import { CAST } from '../content/cast.js';
 import { backend } from './backend.js';
 import { say, beep } from './speech.js';
-import { scoreAnswer, scoreIdeas, scoreRepeat, stars } from './scorer.js';
+import { scoreAnswer, scoreIdeas, scoreRepeat, stars, reviewNote, needsReview } from './scorer.js';
 import { h, mount, starsEl, toast } from './ui.js';
 
 let X = null;   // { topbar, micButton, feedback, record, progress() } do app.js truyền vào
@@ -270,6 +270,9 @@ function kidSay(model, play) {
   return h('button', { class: 'kid-say', onclick: play }, h('span', { class: 'ks-ic' }, '🗣️'), h('span', {}, h('small', {}, 'Em nói theo:'), h('b', {}, model)), h('span', { class: 'ks-ic' }, '🔊'));
 }
 
+// Sau 2 lần máy chưa nhận ra: em vẫn đi tiếp, bài nói đã lưu để thầy cô nghe lại
+const reviewMsg = () => h('p', { class: 'review-msg' }, '🎧 Không sao đâu! Thầy cô sẽ nghe lại bài nói của em. Em đi tiếp nhé.');
+
 // ---------- Khung hội thoại dùng chung ----------
 function chatBubble(side, pic, text, extra) {
   return h('div', { class: 'msg ' + side }, h('span', { class: 'av' }, pic), h('div', { class: 'tx' }, text, extra || null));
@@ -294,7 +297,8 @@ export function renderRoleplay(grade, u, st) {
       const sc = res ? res.score : null;
       await save({ grade, unit: u.u, activity: 'roleplay', item_index: ti, prompt: t.say, expected: t.model,
         transcript: res ? res.transcript : (r.transcripts[0] || null), alternatives: r.transcripts.length ? r.transcripts : null,
-        engine: r.engine || 'none', auto_score: sc, support_level: support, duration_ms: r.durationMs }, r);
+        engine: r.engine || 'none', auto_score: sc, support_level: support, duration_ms: r.durationMs,
+        ...(needsReview(sc, tries) ? { teacher_note: reviewNote(tries) } : {}) }, r);
       const heard = (res && res.transcript) || r.transcripts[0];
       if (sc == null || sc >= 0.6) {           // hiểu được ý (hoặc máy không chấm được: thầy cô nghe sau)
         beep(true);
@@ -309,9 +313,10 @@ export function renderRoleplay(grade, u, st) {
       out.replaceChildren(h('div', { class: 'fb s0' },
         h('p', { class: 'msg' }, res && res.rejected === 'parrot' && !st.kid ? `🙂 Em vừa nhắc lại câu của ${who}. Em hãy trả lời ${who} nhé!` : `🤔 ${who} chưa hiểu em nói gì. Em thử lại nhé!`),
         heard ? h('p', { class: 'heard' }, 'Máy nghe được: “' + heard + '”') : null,
+        tries >= 2 ? reviewMsg() : null,
         tries >= 2 ? h('div', { class: 'row center' },
           h('button', { class: 'hint', onclick: () => { support = 3; say(t.model); toast(t.model, 3500); } }, '🔊 Nghe câu mẫu'),
-          h('button', { class: 'hint', onclick: () => { log.push(chatBubble('them', picOf(st, who), t.say), chatBubble('me', '🙂', t.model + ' (câu mẫu)')); if (ti < st.talk.length - 1) { ti++; turn(); } else done(grade, u, 'roleplay'); } }, 'Bỏ qua ➜')) : null));
+          h('button', { class: 'big primary', onclick: () => { log.push(chatBubble('them', picOf(st, who), t.say), chatBubble('me', '🙂', t.model + ' (câu mẫu)')); if (ti < st.talk.length - 1) { ti++; turn(); } else done(grade, u, 'roleplay'); } }, 'Đi tiếp ➜')) : null));
     };
     const draw = (waiting = false) => mount(X.topbar(back(grade, u)), h('main', {},
       h('div', { class: 'act-head' }, `🎭 Nói chuyện với ${who}`, h('span', { class: 'count' }, `${ti + 1}/${st.talk.length}`)),
@@ -426,7 +431,8 @@ export function renderTell(grade, u, st) {
         const sc = res ? res.score : null;
         save({ grade, unit: u.u, activity: 'task_tell', item_index: 1 + k, prompt: t.ask + ' (' + T.items[t.person].vi + ')', expected: t.model,
           transcript: res ? res.transcript : (r.transcripts[0] || null), alternatives: r.transcripts.length ? r.transcripts : null,
-          engine: r.engine || 'none', auto_score: sc, support_level: support, duration_ms: r.durationMs }, r);
+          engine: r.engine || 'none', auto_score: sc, support_level: support, duration_ms: r.durationMs,
+          ...(needsReview(sc, tries) ? { teacher_note: reviewNote(tries) } : {}) }, r);
         if (sc == null || sc >= 0.6) {
           passed[k] = sc == null ? 1 : sc; beep(true);   // máy không chấm được: vẫn tính là đã làm nhiệm vụ, thầy cô nghe lại sau
           if (t.first) doneSet.add(list.indexOf(t.person));
@@ -437,7 +443,8 @@ export function renderTell(grade, u, st) {
           beep(false);
           out.replaceChildren(h('div', { class: 'fb s0' }, h('p', { class: 'msg' }, `🤔 ${t.name} chưa hiểu. Em thử lại nhé!`),
             res && res.transcript ? h('p', { class: 'heard' }, 'Máy nghe được: “' + res.transcript + '”') : null,
-            tries >= 2 ? h('button', { class: 'hint', onclick: advance }, 'Bỏ qua ➜') : null));
+            tries >= 2 ? reviewMsg() : null,
+            tries >= 2 ? h('button', { class: 'big primary', onclick: advance }, 'Đi tiếp ➜') : null));
         }
       };
       mount(X.topbar(back(grade, u)), h('main', {},
@@ -471,15 +478,18 @@ export function renderWordCtx(grade, u, st) {
     const out = h('div', { class: 'result' });
     const re = new RegExp('(' + it.w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'i');
     const parts = it.s.split(re);
+    let tries = 0;
     const onDone = async r => {
       if (r.silent === true && !r.transcripts.length) { out.replaceChildren(h('p', { class: 'fb s0' }, '🔇 Máy chưa thu được tiếng của em. Em nói to hơn nhé.')); return; }
+      tries++;
       const res = r.transcripts.length ? scoreRepeat(r.transcripts, it.s) : null;
       const sc = res ? res.score : null;
-      out.replaceChildren(X.feedback(r, sc, null, res));
+      out.replaceChildren(X.feedback(r, sc, null, res, tries));
       next.classList.add('pulse');
       save({ grade, unit: u.u, activity: 'wordctx', item_index: i, prompt: it.s, expected: it.s,
         transcript: res ? res.transcript : (r.transcripts[0] || null), alternatives: r.transcripts.length ? r.transcripts : null,
-        engine: r.engine || 'none', auto_score: sc, support_level: 0, duration_ms: r.durationMs }, r);
+        engine: r.engine || 'none', auto_score: sc, support_level: 0, duration_ms: r.durationMs,
+        ...(needsReview(sc, tries) ? { teacher_note: reviewNote(tries) } : {}) }, r);
     };
     const next = h('button', { class: 'big primary', onclick: () => (i < st.words.length - 1 ? (i++, show()) : done(grade, u, 'wordctx')) }, i < st.words.length - 1 ? 'Tiếp theo ➜' : 'Hoàn thành ✓');
     const who = (p.lines.find(l => l[1] === it.s) || [''])[0];

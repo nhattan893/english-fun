@@ -22,7 +22,8 @@ export function storagePanel(ctx) {
     check.disabled = true;
     try {
       out.replaceChildren(h('p', { class: 'hint' }, 'Đang kiểm tra...'));
-      files = await backend.listRecordings(T.students.map(s => s.id), (k, n) => out.replaceChildren(h('p', { class: 'hint' }, `Đang kiểm tra học sinh ${k}/${n}...`)));
+      files = (await backend.listRecordings(T.students.map(s => s.id), (k, n) => out.replaceChildren(h('p', { class: 'hint' }, `Đang kiểm tra học sinh ${k}/${n}...`))))
+        .filter(f => !/\/\d+-phanhoi\//.test(f.path));   // ghi âm phản hồi / xác nhận của phụ huynh: giữ lại, không dọn
       show();
     } catch (e) { out.replaceChildren(h('p', { class: 'err' }, 'Không kiểm tra được: ' + e.message)); }
     check.disabled = false;

@@ -584,3 +584,60 @@ img.wdone-img{display:block;max-width:100%;max-height:70vh;margin:10px auto;bord
 .kid-say b{display:block;font-size:22px;color:#1d3b66;line-height:1.25}
 .kid-say .ks-ic{font-size:26px;flex:none}
 .kid-say>span:nth-child(2){flex:1}
+
+/* ---------- Nút "Gửi cho thầy cô" (phản hồi giọng nói, ba mẹ xác nhận) ---------- */
+.fb-fab{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:15;width:56px;height:56px;padding:0;border-radius:50%;background:#fff;border:3px solid var(--p);box-shadow:0 4px 12px #22304a33;display:grid;place-items:center}
+.fb-fab[hidden]{display:none}
+.fb-fab .fab-ico{font-size:28px;line-height:1}
+.fb-fab.has-new{animation:fbBounce 2.4s ease-in-out infinite}
+@keyframes fbBounce{0%,80%,100%{transform:none}86%{transform:translateY(-6px)}92%{transform:translateY(0)}}
+.fab-badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--bad);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;border:2px solid #fff}
+.fab-badge[hidden]{display:none}
+body.with-fab #app{padding-bottom:84px}
+body.sheet-open{overflow:hidden}
+.fb-banner{display:flex;align-items:center;gap:10px;justify-content:space-between;width:calc(100% - 24px);max-width:720px;margin:10px auto;padding:12px 14px;border-radius:16px;background:#fff4d6;border:2px solid #f1c94f;text-align:left;font-size:16px}
+.fb-banner b{white-space:nowrap;color:#8a5a00}
+.fb-sheet{position:fixed;inset:0;z-index:40;background:#22304a66;display:flex;align-items:flex-end;justify-content:center}
+.fb-box{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:0 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #0003}
+.fb-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:14px 0 10px;background:var(--bg);font-size:19px}
+.fb-x{width:40px;height:40px;padding:0;border-radius:50%;font-size:18px}
+.fb-inner{display:flex;flex-direction:column;gap:10px}
+.fb-inner h3,.fb-inner h4{margin:6px 0 0}
+.fb-req{background:#fff;border-radius:16px;padding:12px;border:2px solid #f1c94f;display:flex;flex-direction:column;gap:6px}
+.fb-req-msg{font-weight:700;font-size:17px}
+.fb-send-new{width:100%}
+.fb-msg{background:#fff;border-radius:14px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+.fb-msg-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fb-msg-top .hint{margin-left:auto}
+.fb-reply{background:#eef6ff;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.fb-reply.new{background:#e6f9ef;border:2px solid var(--ok)}
+.fb-reply em{color:var(--ok);font-style:normal;font-weight:800}
+.fb-who{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fb-who .chip.on{background:var(--p);color:#fff;border-color:var(--p)}
+.fb-consent{display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.35}
+.fb-consent input{width:24px;height:24px;flex:none;margin-top:2px}
+.fb-recorder{display:flex;flex-direction:column;align-items:center;gap:6px}
+.fb-recorder .mic{position:static;width:120px;height:120px;margin:6px auto 0}
+.fb-recorder .mic .ico{font-size:42px}
+.fb-recorder .mic:disabled{background:#c6cdda;box-shadow:0 6px 0 #a9b1c1}
+.fb-time{font-weight:700;color:var(--bad);min-height:1.2em}
+.fb-result{width:100%;display:flex;flex-direction:column;gap:6px;align-items:center}
+.fb-result audio,.fb-msg audio,.fb-reply audio,.fb-tcard audio{width:100%;max-width:340px}
+.fb-tx{background:#fff;border-left:4px solid var(--p);padding:6px 10px;border-radius:8px;margin:0;font-size:15px}
+.fb-done{padding:20px 0;display:flex;flex-direction:column;gap:10px;align-items:center}
+.center{text-align:center}
+/* bảng giáo viên */
+.tab-badge{display:inline-block;margin-left:6px;min-width:20px;padding:0 6px;border-radius:10px;background:var(--bad);color:#fff;font-size:12px;font-weight:800}
+.fb-tcard{display:flex;flex-direction:column;gap:6px}
+.fb-tcard.unseen{border-left:5px solid var(--bad)}
+.tag-new{background:var(--bad);color:#fff;border-radius:8px;padding:0 6px;font-size:12px;font-weight:800}
+.tag-closed{background:#9aa6bd;color:#fff;border-radius:8px;padding:0 6px;font-size:12px}
+.fb-reqcard.closed{opacity:.7}
+.fb-reply-box{background:#f4f7ff;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.fb-form{display:flex;flex-direction:column;gap:8px}
+.fb-form textarea{width:100%;box-sizing:border-box;border:1px solid #cfd8ea;border-radius:10px;padding:8px}
+.fb-form .chip{font-size:13px;font-weight:600;text-align:left}
+.row.wrap{flex-wrap:wrap}
+.fb-picks{display:flex;flex-wrap:wrap;gap:6px 14px;background:#f4f7ff;border-radius:10px;padding:8px}
+.fb-picks[hidden]{display:none}
+.fb-tcard .row,.fb-reqcard .row,.fb-form .row{justify-content:flex-start;margin-top:4px;align-items:center}

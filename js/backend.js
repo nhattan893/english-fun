@@ -142,6 +142,33 @@ class DemoBackend {
   async listNotes(studentIds) { return ls.get('db_notes', []).filter(n => !studentIds || studentIds.includes(n.student_id)).sort((a, b) => b.created_at.localeCompare(a.created_at)); }
   async addNote(studentId, note) { const n = { id: uid(), student_id: studentId, note, created_at: new Date().toISOString() }; const all = ls.get('db_notes', []); all.push(n); ls.set('db_notes', all); return n; }
   async deleteNote(id) { ls.set('db_notes', ls.get('db_notes', []).filter(n => n.id !== id)); }
+
+  // --- phản hồi giọng nói và phụ huynh xác nhận ---
+  _classOf(sid) { const st = ls.get('db_students', []).find(s => s.id === sid); return st ? st.class_id : null; }
+  async myRequests() {
+    const st = this.currentStudent(); const cid = this._classOf(st.id);
+    return ls.get('db_requests', []).filter(r => !r.closed && (st.id === 'demo-student' || r.class_id === cid) && (!r.student_ids || r.student_ids.includes(st.id)))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  async myMessages() { const st = this.currentStudent(); return ls.get('db_feedback', []).filter(f => f.student_id === st.id).sort((a, b) => b.created_at.localeCompare(a.created_at)); }
+  async sendFeedback(row, blob) {
+    const st = this.currentStudent();
+    return this._putFeedback({ ...row, student_id: st.id }, blob, st.grade);
+  }
+  async _putFeedback(row, blob, grade) {
+    const r = { id: uid(), created_at: new Date().toISOString(), device: device(), seen_at: null, consent: false, ...row };
+    if (blob && blob.size) { r.audio_path = `${r.student_id}/${grade || 0}-phanhoi/${r.id}.${extOf(blob.type)}`; await idbPut(r.audio_path, blob); }
+    const all = ls.get('db_feedback', []); all.push(r); ls.set('db_feedback', all); return r;
+  }
+  async listRequests(classId) { return ls.get('db_requests', []).filter(r => r.class_id === classId).sort((a, b) => b.created_at.localeCompare(a.created_at)); }
+  async createRequest(req) { const r = { id: uid(), created_at: new Date().toISOString(), closed: false, teacher_id: 'demo-teacher', ...req }; const all = ls.get('db_requests', []); all.push(r); ls.set('db_requests', all); return r; }
+  async updateRequest(id, patch) { const all = ls.get('db_requests', []); for (const r of all) if (r.id === id) Object.assign(r, patch); ls.set('db_requests', all); }
+  async deleteRequest(id) { ls.set('db_requests', ls.get('db_requests', []).filter(r => r.id !== id)); }
+  async listFeedback(studentIds) { return ls.get('db_feedback', []).filter(f => studentIds.includes(f.student_id)).sort((a, b) => b.created_at.localeCompare(a.created_at)); }
+  async markSeen(ids) { const all = ls.get('db_feedback', []); const t = new Date().toISOString(); for (const f of all) if (ids.includes(f.id) && !f.seen_at) f.seen_at = t; ls.set('db_feedback', all); }
+  async sendReply(student, replyTo, blob, durationMs) {
+    return this._putFeedback({ student_id: student.id, kind: 'reply', sender: 'teacher', reply_to: replyTo, duration_ms: durationMs, consent: true }, blob, student.grade);
+  }
 }
 
 // =================================================================
@@ -338,7 +365,58 @@ class CloudBackend {
     return data;
   }
   async deleteNote(id) { const { error } = await this.sb.from('student_notes').delete().eq('id', id); if (error) throw error; }
+
+  // --- phản hồi giọng nói và phụ huynh xác nhận (bảng parent_requests, feedback: supabase/update-2026-12-phan-hoi.sql) ---
+  async myRequests() {
+    const { data, error } = await this.sb.from('parent_requests').select('*').eq('closed', false).order('created_at', { ascending: false });
+    if (error) throw sqlErr(error); return data;
+  }
+  async myMessages() {
+    const st = this.currentStudent();
+    const { data, error } = await this.sb.from('feedback').select('*').eq('student_id', st.id).order('created_at', { ascending: false }).limit(200);
+    if (error) throw sqlErr(error); return data;
+  }
+  async _upload(studentId, grade, blob) {
+    const path = `${studentId}/${grade || 0}-phanhoi/${uid()}.${extOf(blob.type)}`;
+    const up = await this.sb.storage.from(CONFIG.AUDIO_BUCKET).upload(path, blob, { contentType: baseMime(blob.type) });
+    if (up.error) throw up.error;
+    return path;
+  }
+  async sendFeedback(row, blob) {
+    const st = this.currentStudent();
+    const r = { ...row, student_id: st.id, device: device() };
+    if (blob && blob.size) r.audio_path = await this._upload(st.id, st.grade, blob);
+    const { data, error } = await this.sb.from('feedback').insert(r).select().single();
+    if (error) throw sqlErr(error); return data;
+  }
+  async listRequests(classId) {
+    const { data, error } = await this.sb.from('parent_requests').select('*').eq('class_id', classId).order('created_at', { ascending: false });
+    if (error) throw sqlErr(error); return data;
+  }
+  async createRequest(req) {
+    const { data, error } = await this.sb.from('parent_requests').insert({ ...req, teacher_id: this.teacher().id }).select().single();
+    if (error) throw sqlErr(error); return data;
+  }
+  async updateRequest(id, patch) { const { error } = await this.sb.from('parent_requests').update(patch).eq('id', id); if (error) throw error; }
+  async deleteRequest(id) { const { error } = await this.sb.from('parent_requests').delete().eq('id', id); if (error) throw error; }
+  async listFeedback(studentIds) {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.sb.from('feedback').select('*').in('student_id', studentIds).order('created_at', { ascending: false }).range(from, from + 999);
+      if (error) throw sqlErr(error); out.push(...data); if (data.length < 1000) break;
+    }
+    return out;
+  }
+  async markSeen(ids) { const { error } = await this.sb.from('feedback').update({ seen_at: new Date().toISOString() }).in('id', ids).is('seen_at', null); if (error) throw error; }
+  async sendReply(student, replyTo, blob, durationMs) {
+    const path = await this._upload(student.id, student.grade, blob);
+    const { data, error } = await this.sb.from('feedback').insert({ student_id: student.id, kind: 'reply', sender: 'teacher', reply_to: replyTo, audio_path: path, duration_ms: durationMs, consent: true, device: device() }).select().single();
+    if (error) throw sqlErr(error); return data;
+  }
 }
+
+// bảng mới chưa được tạo trên máy chủ => báo cần chạy SQL
+const sqlErr = e => (/parent_requests|feedback|relation|schema cache/i.test(e.message || '') ? new Error('need_sql') : e);
 
 // Lưu tạm khi mất mạng, gửi lại sau (không gồm ghi âm)
 function queueOffline(row) { const q = ls.get('offline', []); q.push(row); ls.set('offline', q); }

@@ -13,6 +13,7 @@ import {
 import { isExamUnit, examLabel, examOfUnit } from '../content/exams.js';
 import { tabProjects, projectSheet } from './teacher-projects.js';
 import { storagePanel } from './teacher-storage.js';
+import { tabFeedback, loadFeedback, unheardCount } from './teacher-feedback.js';
 
 const T = {
   tab: 'overview', classId: null, classes: [], students: [], hidden: [], attempts: null, notes: [], notesOk: true, cls: null,
@@ -48,6 +49,7 @@ async function loadData() {
   T.attempts = ids.length ? await backend.listAttempts({ studentIds: ids }) : [];
   try { T.notes = ids.length ? await backend.listNotes(ids) : []; T.notesOk = true; }
   catch (e) { T.notes = []; T.notesOk = e.message !== 'need_sql'; if (T.notesOk) console.warn(e); }
+  await loadFeedback(T);
   T.cls = analyzeClass(T.students, T.attempts);
   if (!T.sid || !T.students.some(s => s.id === T.sid)) T.sid = T.students[0] ? T.students[0].id : null;
 }
@@ -78,7 +80,7 @@ function renderTeacherLogin() {
     h('button', { class: 'linklike', onclick: () => { signupBox.hidden = !signupBox.hidden; } }, 'Tài khoản mới?'), signupBox));
 }
 
-const TABS = [['overview', '📊 Tổng quan lớp'], ['student', '👤 Hồ sơ học sinh'], ['records', '🎧 Chấm bài nói'], ['projects', '🎨 Dự án'], ['students', '👥 Lớp & mã HS'], ['export', '⬇️ Xuất & dọn dữ liệu']];
+const TABS = [['overview', '📊 Tổng quan lớp'], ['student', '👤 Hồ sơ học sinh'], ['records', '🎧 Chấm bài nói'], ['projects', '🎨 Dự án'], ['feedback', '📣 Phụ huynh'], ['students', '👥 Lớp & mã HS'], ['export', '⬇️ Xuất & dọn dữ liệu']];
 function draw() {
   const classSel = h('select', { onchange: e => { T.classId = e.target.value; T.attempts = null; T.sid = null; renderTeacher(); } },
     ...T.classes.map(c => h('option', { value: c.id, selected: c.id === T.classId }, c.name)));
@@ -87,9 +89,9 @@ function draw() {
     h('div', { class: 'trow' }, T.classes.length ? h('label', {}, 'Lớp: ', classSel) : h('span', {}, 'Chưa có lớp nào.'),
       h('button', { onclick: async () => { const n = prompt('Tên lớp mới (ví dụ: Lớp thử nghiệm 2026):'); if (n && n.trim()) { const c = await backend.createClass(n.trim()); T.classId = c.id; renderTeacher(); } } }, '+ Tạo lớp'),
       h('button', { class: 'small', title: 'Tải lại số liệu mới nhất', onclick: () => renderTeacher() }, '↻ Cập nhật')),
-    h('nav', { class: 'ttabs' }, ...TABS.map(([k, l]) => h('button', { class: T.tab === k ? 'on' : '', onclick: () => go(k) }, l))),
+    h('nav', { class: 'ttabs' }, ...TABS.map(([k, l]) => h('button', { class: T.tab === k ? 'on' : '', onclick: () => go(k) }, l, k === 'feedback' && unheardCount(T) ? h('span', { class: 'tab-badge' }, unheardCount(T)) : null))),
     h('section', { id: 'tbody' })));
-  ({ overview: tabOverview, student: tabStudent, students: tabStudents, records: tabRecords, projects: () => tabProjects({ T, body, panel, sname, openStudent, audioBtn }), export: tabExport })[T.tab]();
+  ({ overview: tabOverview, student: tabStudent, students: tabStudents, records: tabRecords, projects: () => tabProjects({ T, body, panel, sname, openStudent, audioBtn }), feedback: () => tabFeedback({ T, body, panel, sname, audioBtn, redraw: draw }), export: tabExport })[T.tab]();
 }
 function go(tab, patch) { if (patch) Object.assign(T, patch); T.tab = tab; draw(); }
 const openStudent = id => go('student', { sid: id });

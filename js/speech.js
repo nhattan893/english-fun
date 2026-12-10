@@ -164,7 +164,8 @@ async function isSilent(blob) {
 //  - Chạy song song (Chrome máy tính mới cho nhận dạng dùng chung luồng micro: start(track)).
 //  - Nếu trên máy này nhận dạng làm ghi âm bị câm, hoặc báo lỗi micro / không được phép,
 //    thì ghi nhớ và từ lần sau chỉ ghi âm (bài nói vẫn lưu cho giáo viên chấm).
-export async function startTake({ maxMs = 12000, onAutoStop } = {}) {
+// lang: ngôn ngữ nhận dạng (mặc định tiếng Anh; phản hồi của phụ huynh dùng 'vi-VN', khi đó không dùng Whisper tiếng Anh)
+export async function startTake({ maxMs = 12000, onAutoStop, lang = 'en-US' } = {}) {
   let s = await getStream();
   if (!s.getAudioTracks().some(t => t.readyState === 'live')) { stream = null; s = await getStream(); }
   const track = s.getAudioTracks()[0];
@@ -184,7 +185,7 @@ export async function startTake({ maxMs = 12000, onAutoStop } = {}) {
     recogDone = new Promise(res => {
       try {
         recog = new SR();
-        recog.lang = 'en-US'; recog.interimResults = false; recog.maxAlternatives = 5; recog.continuous = true;
+        recog.lang = lang; recog.interimResults = false; recog.maxAlternatives = 5; recog.continuous = true;
         recog.onresult = e => {
           const parts = [];
           for (let i = 0; i < e.results.length; i++) {
@@ -224,7 +225,7 @@ export async function startTake({ maxMs = 12000, onAutoStop } = {}) {
       const silent = blob.size ? await isSilent(blob) : true;
       if (silent && transcripts.length) setSrOff();   // máy nghe ra chữ mà file ghi âm câm => tranh micro: lần sau chỉ ghi âm
       // Whisper trong trình duyệt nặng (~40 MB): chỉ dùng trên máy tính, và tối đa 25 giây
-      if (!transcripts.length && !isMobile && (mode === 'auto' || mode === 'whisper') && CONFIG.WHISPER_FALLBACK !== false) {
+      if (!transcripts.length && !isMobile && /^en/.test(lang) && (mode === 'auto' || mode === 'whisper') && CONFIG.WHISPER_FALLBACK !== false) {
         try {
           const t = await Promise.race([whisperTranscribe(blob), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 25000))]);
           if (t) { transcripts = [t]; engine = 'whisper-local'; }

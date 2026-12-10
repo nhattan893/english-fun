@@ -13,6 +13,7 @@ import { initProject, projectCard, renderProject } from './project.js';
 import { initProjectWrite, renderProjectWrite } from './project-write.js';
 import { getWorld } from '../content/worlds.js';
 import { celebrate } from './celebrate.js';
+import { syncFeedbackFab, bannerSlot } from './feedback.js';
 import { initWorld, worldHome, renderAvatarMaker, avatarMini, stopHeader } from './world.js';
 
 const ACTS = [
@@ -132,8 +133,8 @@ function renderHome() {
     state.list ? '🗺️ Xem bản đồ' : '📋 Xem dạng danh sách') : null;
   const examLink = EXAM_GRADES.includes(g.grade) ? h('a', { class: 'exam-banner', href: '#/exams/' + g.grade },
     h('span', { class: 'ico' }, '📝'), h('div', {}, h('b', {}, 'Ôn thi Lớp ' + g.grade), h('div', { class: 'hint' }, 'Thi nói và thi viết · 4 đề giữa kỳ, cuối kỳ')), h('span', { class: 'go' }, '➜')) : null;
-  if (world && !state.list) return worldHome(g.grade, g.units, { banners: [demoBanner(), inAppBanner()], tabs: allowed.length > 1 ? tabs : null, below: [examLink, viewBtn] });
-  mount(topbar(), demoBanner(), inAppBanner(), h('main', {}, h('h2', { class: 'hello' }, `Chào ${backend.currentStudent().name}! Hôm nay học bài nào?`), tabs, examLink, viewBtn, grid));
+  if (world && !state.list) return worldHome(g.grade, g.units, { banners: [demoBanner(), inAppBanner(), bannerSlot()], tabs: allowed.length > 1 ? tabs : null, below: [examLink, viewBtn] });
+  mount(topbar(), demoBanner(), inAppBanner(), bannerSlot(), h('main', {}, h('h2', { class: 'hello' }, `Chào ${backend.currentStudent().name}! Hôm nay học bài nào?`), tabs, examLink, viewBtn, grid));
 }
 
 // ---------- Trang unit ----------
@@ -334,6 +335,7 @@ async function loadProgress() {
 
 let allLoaded = false; const triedLoad = new Set();   // tải hỏng (mất mạng) thì vẫn mở trang, chỉ thiếu truyện
 function route() {
+  syncFeedbackFab();
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   // Truyện của từng lớp nằm ở file riêng: tải xong rồi mới dựng trang (giáo viên cần đủ mọi lớp cho báo cáo)
   if (parts[0] === 'teacher' && !allLoaded) return loadAllStories().then(() => { allLoaded = true; route(); });

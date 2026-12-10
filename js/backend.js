@@ -424,13 +424,16 @@ const sqlErr = e => (/parent_requests|feedback|relation|schema cache/i.test(e.me
 function copySpeechToDrive(be, blob, row, st) {
   if (!driveOn || !blob || !blob.size || /^project/.test(row.activity || '')) return;
   (async () => {
-    const token = await be.accessToken(); if (!token) return;
+    const token = await be.accessToken(); if (!token) throw new Error('not_signed_in');
     await driveUpload(token, blob, {
       section: 'speaking', grade: row.grade, unit: row.unit, kind: row.activity || 'noi', item: row.item_index,
       note: [row.expected || row.prompt, row.transcript && 'Máy nghe: ' + row.transcript, row.auto_score != null && 'Điểm: ' + row.auto_score + '%']
         .filter(Boolean).join(' · ').slice(0, 400),
     });
-  })().catch(e => console.warn('drive copy', e));
+  })().then(() => logDrive(null), e => { console.warn('drive copy', e); logDrive(e.message || String(e)); });
+}
+function logDrive(error) {
+  try { localStorage.setItem('drive_last', JSON.stringify({ at: Date.now(), error })); } catch { /* bỏ qua */ }
 }
 
 // Lưu tạm khi mất mạng, gửi lại sau (không gồm ghi âm)

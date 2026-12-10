@@ -14,6 +14,7 @@ import { initProjectWrite, renderProjectWrite } from './project-write.js';
 import { getWorld } from '../content/worlds.js';
 import { celebrate } from './celebrate.js';
 import { syncFeedbackFab, bannerSlot } from './feedback.js';
+import { renderDriveCheck } from './drive-check.js';
 import { initWorld, worldHome, renderAvatarMaker, avatarMini, stopHeader } from './world.js';
 
 const ACTS = [
@@ -347,6 +348,7 @@ function route() {
   const missing = need.filter(g => !storiesReady(g) && !triedLoad.has(g));
   if (missing.length) return Promise.all(missing.map(loadStories)).then(() => { missing.forEach(g => triedLoad.add(g)); route(); });
   if (parts[0] === 'teacher') return renderTeacher();
+  if (parts[0] === 'kiem-tra-drive') return renderDriveCheck(topbar);
   if (!backend.currentStudent()) return renderLogin();
   if (parts[0] === 'avatar') return renderAvatarMaker();
   if ((parts[0] === 'exams' || parts[0] === 'exam') && !(canOpen(+parts[1]) && EXAM_GRADES.includes(+parts[1]))) {

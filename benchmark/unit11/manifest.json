@@ -1,0 +1,243 @@
+{
+  "source_commit": "87159c760cd82987d3f5f5c266c69ff6773c87f2",
+  "engine": "Kokoro-82M ONNX v1.0",
+  "packages": {
+    "kokoro-onnx": "0.6.1",
+    "numpy": "2.4.6",
+    "soundfile": "0.14.0"
+  },
+  "locale": "en-us",
+  "note": "A copied byte-for-byte. B/C exploratory parameters, not rated. Slow version is independently synthesized with B voice.",
+  "samples": [
+    {
+      "role": "teacher",
+      "text": "Ben is at Lucy's house.",
+      "versions": {
+        "A": {
+          "path": "teacher-A.mp3",
+          "source": "audio/voice/teacher/054a892136.mp3",
+          "configured_voice": {
+            "voice": "af_heart",
+            "speed": 0.9,
+            "shift": 1.0,
+            "vi": "Cô giáo / người dẫn truyện"
+          },
+          "duration_s": 1.728,
+          "bytes": 10605,
+          "sha256": "3d78a04eb3fb3c31c17b1342f230f2e5444f7e6abd1d4a0d082d15dbae7adab7"
+        },
+        "B": {
+          "path": "teacher-B.mp3",
+          "voice": "af_heart",
+          "speed": 0.93,
+          "shift": 1.0,
+          "duration_s": 1.68,
+          "bytes": 10317,
+          "sha256": "20c5e8c61732ff09fc7a6af3339e4923456e4f2fa85a20f00892eebefc7a097f"
+        },
+        "C": {
+          "path": "teacher-C.mp3",
+          "voice": "af_nova",
+          "speed": 0.93,
+          "shift": 1.0,
+          "duration_s": 2.016,
+          "bytes": 12333,
+          "sha256": "1a4c1cc38be839f2c9b05f1a6807004580415d17256d7eeb551ffaf995b54420"
+        },
+        "slow": {
+          "path": "teacher-slow.mp3",
+          "voice": "af_heart",
+          "speed": 0.8,
+          "shift": 1.0,
+          "duration_s": 1.968,
+          "bytes": 12045,
+          "sha256": "c094f2f9d19928d4868a8ed0e917a423efb645dd0d0fc6ba9b6f0be68b352b6e"
+        }
+      }
+    },
+    {
+      "role": "lucy",
+      "text": "Look, Ben! This is my family photo.",
+      "versions": {
+        "A": {
+          "path": "lucy-A.mp3",
+          "source": "audio/voice/lucy/43416104c0.mp3",
+          "configured_voice": {
+            "voice": "af_bella",
+            "speed": 0.95,
+            "shift": 1.13,
+            "vi": "Lucy (bé gái 8 tuổi)"
+          },
+          "duration_s": 2.544,
+          "bytes": 15501,
+          "sha256": "d3a433aea0f5922c279a028b82b3cdbaa57f94bb9d3026319d6cc581ef047f1a"
+        },
+        "B": {
+          "path": "lucy-B.mp3",
+          "voice": "af_bella",
+          "speed": 1.0,
+          "shift": 1.06,
+          "duration_s": 2.448,
+          "bytes": 14925,
+          "sha256": "fb596d812ce56f1c090af6b7734f6b11c77e02b01a69bf94f7f412b3f7a87b03"
+        },
+        "C": {
+          "path": "lucy-C.mp3",
+          "voice": "af_sky",
+          "speed": 1.0,
+          "shift": 1.08,
+          "duration_s": 2.376,
+          "bytes": 14493,
+          "sha256": "84c8f0308ba36c21f770d614c395d436880fcc66202f146940ae1dbd9d636e5a"
+        },
+        "slow": {
+          "path": "lucy-slow.mp3",
+          "voice": "af_bella",
+          "speed": 0.8,
+          "shift": 1.06,
+          "duration_s": 3.048,
+          "bytes": 18525,
+          "sha256": "1b15115ad680da8e7daee904a87abb95218b3200399b25e8a7c0f9a2f0702261"
+        }
+      }
+    },
+    {
+      "role": "ben",
+      "text": "Wow! Nice photo!",
+      "versions": {
+        "A": {
+          "path": "ben-A.mp3",
+          "source": "audio/voice/ben/a33e6e300b.mp3",
+          "configured_voice": {
+            "voice": "af_sarah",
+            "speed": 0.95,
+            "shift": 1.08,
+            "vi": "Ben (bé trai 8 tuổi)"
+          },
+          "duration_s": 1.224,
+          "bytes": 7581,
+          "sha256": "70003cba7c00e54ed4b6ef9117eb25211fc00c8f97cbddab48686bfdf6869307"
+        },
+        "B": {
+          "path": "ben-B.mp3",
+          "voice": "af_sarah",
+          "speed": 1.02,
+          "shift": 1.02,
+          "duration_s": 1.2,
+          "bytes": 7437,
+          "sha256": "49b24f0c466dea514118b4a1333237a3ff6d321061651b279e489e69d3511308"
+        },
+        "C": {
+          "path": "ben-C.mp3",
+          "voice": "am_fenrir",
+          "speed": 1.02,
+          "shift": 1.12,
+          "duration_s": 1.104,
+          "bytes": 6861,
+          "sha256": "8e13681e05575157070d4866416659f82d0ab41564ff1bf443d964c5ce1bc049"
+        },
+        "slow": {
+          "path": "ben-slow.mp3",
+          "voice": "af_sarah",
+          "speed": 0.8,
+          "shift": 1.02,
+          "duration_s": 1.56,
+          "bytes": 9597,
+          "sha256": "9baca71a9bf999edf32c7b9eacfb5bff4417609ee01252a9b2d996938e299636"
+        }
+      }
+    },
+    {
+      "role": "nam",
+      "text": "This is my family. Find my mother!",
+      "versions": {
+        "A": {
+          "path": "nam-A.mp3",
+          "source": "audio/voice/nam/e0f1fc61c4.mp3",
+          "configured_voice": {
+            "voice": "af_aoede",
+            "speed": 0.95,
+            "shift": 1.08,
+            "vi": "Nam (bé trai 8 tuổi)"
+          },
+          "duration_s": 2.184,
+          "bytes": 13341,
+          "sha256": "4539a9d4b1dd6a30a249a76a355d5808fdad4a52d1cdbe4de47253d126cdf9c6"
+        },
+        "B": {
+          "path": "nam-B.mp3",
+          "voice": "af_aoede",
+          "speed": 0.97,
+          "shift": 1.02,
+          "duration_s": 2.112,
+          "bytes": 12909,
+          "sha256": "e48f9c86bd09aa85241dc3f1f4f7f7aa5f4b77ad66dd0420043e128e1b99f22c"
+        },
+        "C": {
+          "path": "nam-C.mp3",
+          "voice": "am_liam",
+          "speed": 0.97,
+          "shift": 1.12,
+          "duration_s": 2.304,
+          "bytes": 14061,
+          "sha256": "6c0c8a251bfc31194d943b7ff8e29b7ff44c81cec1a3ebf31871f6d46ca3456c"
+        },
+        "slow": {
+          "path": "nam-slow.mp3",
+          "voice": "af_aoede",
+          "speed": 0.8,
+          "shift": 1.02,
+          "duration_s": 2.664,
+          "bytes": 16221,
+          "sha256": "9de625dc104f1fd521ca3b15a4b523b38ae32d53434bad83101792fc9b7bc74b"
+        }
+      }
+    },
+    {
+      "role": "tom",
+      "text": "Hello, Ben!",
+      "versions": {
+        "A": {
+          "path": "tom-A.mp3",
+          "source": "audio/voice/tom/c6ab9f287d.mp3",
+          "configured_voice": {
+            "voice": "am_puck",
+            "speed": 0.95,
+            "shift": 1.08,
+            "vi": "Tom (anh trai 14 tuổi)"
+          },
+          "duration_s": 0.888,
+          "bytes": 5565,
+          "sha256": "28c2361fa834bd35859368f1d267f8e7ec94a6d8f166987a90961e317abe0786"
+        },
+        "B": {
+          "path": "tom-B.mp3",
+          "voice": "am_puck",
+          "speed": 1.0,
+          "shift": 1.02,
+          "duration_s": 0.912,
+          "bytes": 5709,
+          "sha256": "3934b999ad036df26ce58de0084f2acaca431f3669dc6dcdc9958000325c5f54"
+        },
+        "C": {
+          "path": "tom-C.mp3",
+          "voice": "am_eric",
+          "speed": 1.0,
+          "shift": 1.03,
+          "duration_s": 1.056,
+          "bytes": 6573,
+          "sha256": "3f35a1d080811a7e29c9aa2e471e79becb1199f8ad339f660c7021786db9e5a3"
+        },
+        "slow": {
+          "path": "tom-slow.mp3",
+          "voice": "am_puck",
+          "speed": 0.8,
+          "shift": 1.02,
+          "duration_s": 1.104,
+          "bytes": 6861,
+          "sha256": "b25ef5c89474dfd34e26add50eb6c71dabae7716629d32263332f6cabfc58055"
+        }
+      }
+    }
+  ]
+}

@@ -90,15 +90,25 @@ export async function localPut(key, blob) { const db = await idb(); return new P
 export async function localGet(key) { const db = await idb(); return new Promise((res, rej) => { const r = db.transaction('m').objectStore('m').get(key); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 
 // ---------- Google Drive (qua cầu nối Apps Script) ----------
-// Gửi bằng XMLHttpRequest để có thanh tiến độ. Kiểu "text/plain" để trình duyệt không phải hỏi trước (CORS).
+// Kiểu "text/plain" và KHÔNG gắn x.upload.onprogress: gắn sự kiện upload làm trình duyệt phải "hỏi trước" (CORS preflight),
+// mà Google Apps Script không trả lời kiểu hỏi đó => mọi lần gửi file đều hỏng (lỗi 12/2026: bài không về Drive).
+// Vì vậy thanh tiến độ chỉ là ước lượng theo thời gian (đi chậm dần tới 90%, xong thì 100%).
 function post(body, onProgress) {
+  const text = JSON.stringify(body);
   return new Promise((res, rej) => {
     const x = new XMLHttpRequest();
     x.open('POST', CONFIG.DRIVE_URL);
     x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
     x.timeout = 10 * 60 * 1000;
-    if (onProgress && x.upload) x.upload.onprogress = e => e.lengthComputable && onProgress(e.loaded / e.total);
+    let tick = null;
+    if (onProgress) {
+      const t0 = Date.now(), guess = 3000 + text.length / 150;   // ~150 KB/giây + 3 giây máy chủ xử lý
+      tick = setInterval(() => onProgress(0.9 * (1 - Math.exp(-(Date.now() - t0) / guess))), 300);
+    }
+    const stop = () => { if (tick) { clearInterval(tick); tick = null; } };
+    x.onloadend = stop;
     x.onload = () => {
+      stop(); if (onProgress) onProgress(1);
       let j = null; try { j = JSON.parse(x.responseText); } catch { /* trả về trang lỗi */ }
       if (!j) return rej(new Error('drive_bad_reply'));
       if (!j.ok) return rej(new Error(j.error || 'drive_error'));
@@ -106,7 +116,7 @@ function post(body, onProgress) {
     };
     x.onerror = () => rej(new Error('drive_network'));
     x.ontimeout = () => rej(new Error('drive_timeout'));
-    x.send(JSON.stringify(body));
+    x.send(text);
   });
 }
 // meta: { grade, unit, kind: photo|video|audio, folder (chỉ giáo viên: thư mục con để lưu trữ), name }

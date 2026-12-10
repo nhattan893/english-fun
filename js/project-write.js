@@ -8,6 +8,7 @@ import { say, beep } from './speech.js';
 import { h, mount, toast, starsEl } from './ui.js';
 import { celebrate } from './celebrate.js';
 import { EMOJI_ART } from './art-index.js';
+import { printSheet } from './print-sheet.js';
 import { driveOn, driveUpload, loadImage, resizeImage, blobToDataURL, localPut } from './media.js';
 
 let X = null;   // { topbar, record }
@@ -237,25 +238,5 @@ export async function renderProjectWrite(grade, u, p) {
   taskStep();
 }
 
-// ---------- Giấy viết có trang trí để in ----------
-export function printSheet(grade, u, W, name) {
-  const lines = 9;
-  const sheet = h('div', { class: 'print-sheet' },
-    h('div', { class: 'ps-border' },
-      h('div', { class: 'ps-head' },
-        h('div', { class: 'ps-title' }, W.title),
-        h('div', { class: 'ps-meta' }, `Lớp ${grade} · Unit ${u.u}`, h('span', {}, 'Name: ', name ? h('b', {}, name) : '______________'))),
-      h('div', { class: 'ps-task' }, h('b', {}, W.task.en), h('div', {}, W.task.vi)),
-      h('ol', { class: 'ps-guide' }, ...W.guide.map(g => h('li', {}, g.en, ' ', h('i', {}, '(' + g.vi + ')')))),
-      h('div', { class: 'ps-frames' }, 'Khung câu: ', W.frames.join('   ·   ')),
-      h('div', { class: 'ps-lines' }, ...Array.from({ length: lines }, () => h('div', { class: 'ps-line' }))),
-      h('div', { class: 'ps-draw' }, h('span', {}, 'Draw your family here! (Vẽ tranh gia đình em)')),
-      h('div', { class: 'ps-corner tl' }, h('img', { src: emoSrc('🌸') || '' })), h('div', { class: 'ps-corner tr' }, h('img', { src: emoSrc('⭐') || '' })),
-      h('div', { class: 'ps-corner bl' }, h('img', { src: emoSrc('❤️') || '' })), h('div', { class: 'ps-corner br' }, h('img', { src: emoSrc('🌈') || '' }))));
-  document.body.append(sheet);
-  document.body.classList.add('printing');
-  const done = () => { document.body.classList.remove('printing'); sheet.remove(); window.removeEventListener('afterprint', done); };
-  window.addEventListener('afterprint', done);
-  window.addEventListener('hashchange', done, { once: true });
-  setTimeout(() => window.print(), 300);
-}
+// Giấy viết có trang trí để in: js/print-sheet.js
+export { printSheet };

@@ -530,30 +530,36 @@ canvas.wprev{display:block;max-width:100%;max-height:60vh;margin:10px auto;borde
 .wstage{background:#e9edf5;border-radius:16px;padding:8px}
 canvas.wcanvas{display:block;width:100%;max-width:640px;margin:0 auto;border-radius:10px;touch-action:none;background:#fff}
 img.wdone-img{display:block;max-width:100%;max-height:70vh;margin:10px auto;border-radius:12px;box-shadow:0 4px 12px #0002}
-/* giấy viết để in */
+/* giấy viết để in (js/print-sheet.js): luôn vừa 1 trang A4. Khổ cố định 182x266mm, nhỏ hơn vùng in của A4 kể cả khi iPhone tự đặt lề 12,7mm */
 .print-sheet{display:none}
 @media print{
+  @page{size:A4 portrait;margin:10mm}
+  html:has(body.printing),body.printing{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}
   body.printing > *:not(.print-sheet){display:none!important}
   body.printing .print-sheet{display:block}
-  @page{size:A4;margin:10mm}
 }
-.ps-border{position:relative;border:6px solid #ffb84d;outline:3px dashed #ff8fb1;outline-offset:-14px;border-radius:24px;padding:16mm 14mm;min-height:265mm;box-sizing:border-box;font-family:'Baloo 2',sans-serif;color:#22304a}
-.ps-head{text-align:center}
-.ps-title{font-size:40px;font-weight:800;color:#e2557a;line-height:1}
-.ps-meta{display:flex;justify-content:space-between;font-size:16px;margin-top:6px}
-.ps-task{text-align:center;font-size:18px;margin:8px 0;background:#fff6e0;border-radius:12px;padding:6px}
-.ps-guide{font-size:15px;margin:6px 0 6px 18px}
-.ps-frames{font-size:14px;color:#555;margin-bottom:6px}
-.ps-line{height:11mm;border-bottom:1.5px solid #9db4e8}
-.ps-draw{margin-top:8mm;height:55mm;border:2px dashed #b8c4dc;border-radius:16px;display:grid;place-items:center;color:#9aa6bd;font-size:15px}
-.ps-corner{position:absolute;width:16mm;height:16mm}
-.ps-corner img{width:100%;height:100%}
-.ps-corner.tl{top:-4mm;left:-4mm}.ps-corner.tr{top:-4mm;right:-4mm}.ps-corner.bl{bottom:-4mm;left:-4mm}.ps-corner.br{bottom:-4mm;right:-4mm}
+.print-sheet{width:182mm;height:266mm;padding:3mm;box-sizing:border-box;margin:0 auto;overflow:hidden;break-inside:avoid;page-break-inside:avoid;page-break-after:avoid;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ps-border{position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding:11mm 12mm 7mm;border:.6mm solid #333;border-radius:9mm;font-family:'Baloo 2',sans-serif;color:#1d2433;line-height:1.25}
+.ps-border::before{content:'';position:absolute;inset:4mm;border:.4mm solid #333;border-radius:6mm;pointer-events:none}
+.ps-title{text-align:center;font-size:42px;font-weight:800;line-height:1.05;color:#fff;-webkit-text-stroke:1.6px #222;paint-order:stroke fill;letter-spacing:1px;padding:0 20mm}
+.ps-meta{display:flex;justify-content:space-between;font-size:14px;margin:2mm 0 1mm}
+.ps-task{text-align:center;font-size:15px;margin:1mm 0;border:.4mm solid #999;border-radius:3mm;padding:1.5mm 3mm}
+.ps-guide{font-size:13.5px;margin:1.5mm 0 1mm 6mm;padding:0}
+.ps-guide li{margin:0}
+.ps-frames{font-size:12.5px;color:#444}
+.ps-lines{margin-top:1mm}
+.ps-line{height:10mm;border-bottom:.35mm solid #8a94a6}
+.ps-draw{position:relative;flex:1;min-height:40mm;margin-top:4mm;border:.5mm dashed #999;border-radius:5mm}
+.ps-draw-t{position:absolute;top:1.5mm;left:0;right:0;text-align:center;font-size:12.5px;color:#666}
+.ps-big{position:absolute;width:38mm;height:38mm}
+.ps-big.b0{left:2mm;top:7mm}.ps-big.b1{right:2mm;top:7mm}.ps-big.b2{left:2mm;bottom:2mm}.ps-big.b3{right:2mm;bottom:2mm}
+.ps-corner{position:absolute;width:20mm;height:20mm;background:#fff;border-radius:50%}
+.ps-corner.c0{top:-3mm;left:-3mm}.ps-corner.c1{top:-3mm;right:-3mm}.ps-corner.c2{bottom:-3mm;left:-3mm}.ps-corner.c3{bottom:-3mm;right:-3mm}
+.ps-credit{position:absolute;bottom:.8mm;left:0;right:0;text-align:center;font-size:7px;color:#999}
 .act-head .ah-t{display:inline-flex;align-items:center;gap:6px}
 .lightbox{position:fixed;inset:0;background:#000c;z-index:60;display:grid;place-items:center;padding:16px;cursor:zoom-out}
 .lightbox img{max-width:100%;max-height:88vh;border-radius:10px;background:#fff}
 .lightbox span{position:fixed;top:14px;right:18px;color:#fff;font-weight:700}
-@media print{body.printing{background:#fff}.print-sheet,.ps-border{background:#fff}}
 
 /* ---------- Bóng nói trên tranh truyện (p.spots trong content/stories.js) ---------- */
 .panel-art:has(.sb-layer){position:relative}

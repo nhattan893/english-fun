@@ -11,6 +11,8 @@
   Trong nội dung viết `'art:story/3-11/p0'`; web chọn thư mục theo kiểu tranh (mặc định b, đổi bằng `?tranh=a` trên địa chỉ web).
   Vẽ lại bằng: `node tools/make-story-art.mjs`.
 - `kenney/`: nhà, cây, bụi, mây, hàng rào, nền cỏ và nước của **Kenney** (kenney.nl, giấy phép CC0: dùng tự do, không cần ghi tên). Dùng cho bản đồ thế giới (`js/world.js`).
+- `lineart/`: hình nét viền (không màu) của bộ **OpenMoji** bản "black" (openmoji.org, giấy phép CC BY-SA 4.0, ghi nguồn ở chân giấy in).
+  Dùng trên giấy viết A4 của dự án viết (`js/print-sheet.js`) để các em tô màu, vẽ thêm. Chép lại bằng: `node tools/make-lineart.mjs <gói openmoji>`.
 - Phông chữ `fonts/`: **Baloo 2** (SIL Open Font License, xem `fonts/OFL-Baloo2.txt`).
 - Pháo giấy: **canvas-confetti** (giấy phép ISC, `js/vendor/`).
 

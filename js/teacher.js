@@ -216,7 +216,7 @@ function heatmapPanel() {
     return k ? h('td', { class: 'hm hm-' + levelOf(k.mastery), 'data-tip': `Unit ${u.u}: ${pct(k.mastery)} (${k.n} em đã học)` }, Math.round(k.mastery * 100)) : h('td', { class: 'hm hm-none' }, '');
   }));
   const tbl = h('table', { class: 'tbl heat' },
-    h('tr', {}, h('th', { class: 'sticky' }, 'Học sinh'), ...g.units.map(u => h('th', { 'data-tip': `Unit ${u.u}: ${u.t} (${u.vi})` }, 'U' + u.u))),
+    h('tr', {}, h('th', { class: 'sticky' }, 'Học sinh'), ...g.units.map(u => h('th', { 'data-tip': `Unit ${u.u}: ${u.t}` }, 'U' + u.u))),
     ...T.cls.rows.map(x => h('tr', {}, h('td', { class: 'sticky' }, h('a', { class: 'lnk', onclick: () => openStudent(x.student.id) }, x.student.name)), ...g.units.map(u => cell(u, x)))),
     avgRow);
   const legend = h('div', { class: 'hm-legend' }, ...['good', 'mid', 'low'].map(l => h('span', { class: 'hm hm-' + l }, `${LEVELS[l].icon} ${LEVELS[l].name} (${l === 'good' ? 'từ 80%' : l === 'mid' ? '50–79%' : 'dưới 50%'})`)),

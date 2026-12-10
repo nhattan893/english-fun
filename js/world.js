@@ -61,7 +61,7 @@ function mapSVG(grade, world, st, justOpened) {
   const P = points(units.length, zoneOf);
   const H = P[P.length - 1][1] + 150;
   seed = 7 * grade + 1;
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="world-svg" role="img" aria-label="Bản đồ ${escX(world.name)}">`;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="world-svg" role="img" aria-label="Bản đồ ${escX(world.en)}">`;
   s += `<defs><filter id="gray"><feColorMatrix type="saturate" values="0.3"/><feComponentTransfer><feFuncA type="linear" slope=".8"/></feComponentTransfer></filter>`
     + `<linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FD3FF"/><stop offset="1" stop-color="#D8F1FF"/></linearGradient>`
     + `<pattern id="grass" width="64" height="64" patternUnits="userSpaceOnUse"><image href="art/kenney/map22.png" width="64" height="64"/></pattern>`
@@ -149,8 +149,11 @@ function mapSVG(grade, world, st, justOpened) {
     const stop = world.stops[x.u.u] || { place: x.u.t, icon: '📍' };
     const cls = x.done ? 'done' : x.open ? (i === st.cur ? 'cur' : 'open') : 'lock';
     const ring = { done: '#22B573', cur: '#FF9F43', open: '#4F7CFF', lock: '#A9B0BF' }[cls];
-    const label = stop.place;
-    const lw = Math.max(110, Math.round(label.length * 8.4 + 28));
+    const label = x.u.t;
+    // tên unit dài thì xuống 2 dòng
+    const lines = splitLabel(label);
+    const lw = Math.max(110, Math.round(Math.max(...lines.map(t => t.length)) * 8.4 + 28));
+    const lh = 36 + (lines.length - 1) * 20;
     const lx = Math.max(6, Math.min(W - lw - 6, px - lw / 2)) - px;
     s += `<g class="stop s-${cls}${x.u.u === justOpened ? ' just' : ''}" data-u="${x.u.u}" transform="translate(${px} ${py})" tabindex="0" role="button" aria-label="Unit ${x.u.u}: ${escX(label)}">`
       + `<g class="pop">`
@@ -163,10 +166,10 @@ function mapSVG(grade, world, st, justOpened) {
       + `<g transform="translate(40 -36)"><rect x="-15" y="-15" width="30" height="30" rx="6" transform="rotate(45)" fill="${ring}" stroke="#fff" stroke-width="3.5"/><text y="6.5" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">${x.u.u}</text></g>`
       + (cls === 'lock' ? svgImg('🔒', -15, -6, 30) : '')
       + `</g>`
-      + `<rect x="${lx}" y="${55}" width="${lw}" height="${x.done ? 52 : 36}" rx="12" fill="#4B4F5C"/>`
-      + `<rect x="${lx}" y="${52}" width="${lw}" height="${x.done ? 52 : 36}" rx="12" fill="#fff" stroke="#4B4F5C" stroke-width="2.5"/>`
-      + `<text x="${lx + lw / 2}" y="77" text-anchor="middle" font-size="17" font-weight="800" fill="${cls === 'lock' ? '#98a0b3' : '#22304a'}">${escX(label)}</text>`
-      + (x.done ? `<text x="${lx + lw / 2}" y="97" text-anchor="middle" font-size="17" letter-spacing="2">${[1, 2, 3].map(k => `<tspan fill="${k <= ctx.stars(x.sc) ? '#FFC531' : '#d6dbe6'}">★</tspan>`).join('')}</text>` : '')
+      + `<rect x="${lx}" y="${55}" width="${lw}" height="${x.done ? lh + 16 : lh}" rx="12" fill="#4B4F5C"/>`
+      + `<rect x="${lx}" y="${52}" width="${lw}" height="${x.done ? lh + 16 : lh}" rx="12" fill="#fff" stroke="#4B4F5C" stroke-width="2.5"/>`
+      + lines.map((t, k) => `<text x="${lx + lw / 2}" y="${77 + k * 20}" text-anchor="middle" font-size="17" font-weight="800" fill="${cls === 'lock' ? '#98a0b3' : '#22304a'}">${escX(t)}</text>`).join('')
+      + (x.done ? `<text x="${lx + lw / 2}" y="${97 + (lines.length - 1) * 20}" text-anchor="middle" font-size="17" letter-spacing="2">${[1, 2, 3].map(k => `<tspan fill="${k <= ctx.stars(x.sc) ? '#FFC531' : '#d6dbe6'}">★</tspan>`).join('')}</text>` : '')
       + `</g>`;
   });
   // nhân vật đứng cạnh điểm đang học
@@ -178,6 +181,19 @@ function mapSVG(grade, world, st, justOpened) {
   const [lx2, ly2] = P[P.length - 1];
   s += svgImg('🏆', lx2 + (lx2 > 200 ? -118 : 72), ly2 - 40, 48);
   return s + '</svg>';
+}
+
+// Chia tên dài (trên 22 ký tự) thành 2 dòng gần bằng nhau
+function splitLabel(t) {
+  if (t.length <= 22) return [t];
+  const words = t.split(' ');
+  let best = [t], diff = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+    const d = Math.abs(a.length - b.length);
+    if (d < diff) { diff = d; best = [a, b]; }
+  }
+  return best;
 }
 
 // ---------- Trang chủ dạng bản đồ ----------
@@ -196,12 +212,12 @@ export function worldHome(grade, units, { banners = [], tabs = null, below = [] 
   const head = h('div', { class: 'world-head' },
     h('a', { class: 'wh-av', href: '#/avatar', title: 'Sửa nhân vật' }, avatarMini('wh-face'), h('span', { class: 'wh-edit' }, '✏️')),
     h('div', { class: 'wh-txt' },
-      h('div', { class: 'wh-name' }, world.name),
+      h('div', { class: 'wh-name' }, world.en),
       h('div', { class: 'wh-sub' }, `Lớp ${grade} · Em đã đi qua ${st.doneCount}/${units.length} điểm`),
       h('div', { class: 'bar wh-bar' }, h('div', { style: `width:${(st.doneCount / units.length) * 100}%` }))));
   const intro = !hasAv ? h('div', { class: 'card make-av' },
     h('div', { class: 'ma-pic', 'data-noart': '', html: avatarSVG(PRESETS.girl, { pose: 'wave' }) + avatarSVG(PRESETS.boy, { pose: 'wave' }) }),
-    h('div', {}, h('b', {}, 'Chào mừng em đến ' + world.name + '!'), h('p', {}, world.intro),
+    h('div', {}, h('b', {}, 'Chào mừng em đến ' + world.en + '!'), h('p', {}, world.intro),
       h('a', { class: 'big primary', href: '#/avatar' }, '✨ Tạo nhân vật'))) : null;
 
   const holder = h('div', { class: 'world-map' });
@@ -210,14 +226,13 @@ export function worldHome(grade, units, { banners = [], tabs = null, below = [] 
   const openSheet = n => {
     const i = st.list.findIndex(x => x.u.u === n); const x = st.list[i]; if (!x) return;
     const stop = world.stops[n] || { place: x.u.t, icon: '📍', say: '' };
-    const prev = i > 0 ? (world.stops[st.list[i - 1].u.u] || {}).place : '';
+    const prev = i > 0 ? st.list[i - 1].u.t : '';
     sheet.replaceChildren(h('div', { class: 'ss-card' },
       h('button', { class: 'ss-x', onclick: () => sheet.classList.remove('on'), 'aria-label': 'Đóng' }, '✕'),
       h('div', { class: 'ss-pic' }, stop.icon),
       h('div', { class: 'ss-body' },
         h('div', { class: 'ss-num' }, `Điểm dừng ${n} · Unit ${n}`),
-        h('div', { class: 'ss-place' }, stop.place),
-        h('div', { class: 'ss-unit' }, `${x.u.t} · ${x.u.vi}`),
+        h('div', { class: 'ss-place' }, x.u.t),
         stop.say ? h('p', { class: 'ss-say' }, stop.say) : null,
         x.sc != null ? starsEl(ctx.stars(x.sc)) : null),
       x.open ? h('a', { class: 'big primary ss-go', href: `#/unit/${grade}/${n}` }, x.sc != null ? 'Học tiếp ➜' : 'Vào học ➜')
@@ -234,7 +249,7 @@ export function worldHome(grade, units, { banners = [], tabs = null, below = [] 
     if (!holder.isConnected) return;
     if (cur && st.cur > 0) cur.scrollIntoView({ block: 'center', behavior: 'smooth' });
     if (justOpened && holder.isConnected) celebrate();
-    if (justOpened && holder.isConnected) toast(`🎉 Đường mới đã mở: ${world.stops[justOpened].place}!`, 3500);
+    if (justOpened && holder.isConnected) toast(`🎉 Đường mới đã mở: ${(units.find(u => u.u === justOpened) || {}).t}!`, 3500);
   }, 250);
 }
 
@@ -243,7 +258,7 @@ export function stopHeader(grade, u) {
   const w = getWorld(grade); const stop = w && w.stops[u.u];
   if (!stop) return null;
   return h('div', { class: 'stop-banner' }, h('span', { class: 'sb-pic' }, stop.icon),
-    h('div', {}, h('div', { class: 'sb-place' }, `${w.name} · Điểm ${u.u}: ${stop.place}`), h('div', { class: 'sb-say' }, stop.say)));
+    h('div', {}, h('div', { class: 'sb-place' }, `${w.en} · Unit ${u.u}`), h('div', { class: 'sb-say' }, stop.say)));
 }
 
 // ---------- Trang tạo nhân vật ----------

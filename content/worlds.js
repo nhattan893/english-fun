@@ -9,12 +9,12 @@
 export const WORLDS = {
   1: {
     name: 'Làng Chữ Cái', en: 'Alphabet Village',
-    intro: 'Chào mừng em đến Làng Chữ Cái! Em cùng Bill và Linh đi chơi khắp làng: sân trường, chợ, vườn thú, hồ nước... Ở mỗi nơi, em xem truyện, nghe và nói theo các bạn nhé!',
+    intro: 'Chào mừng em đến Alphabet Village! Em cùng Bill và Linh đi chơi khắp làng: sân trường, chợ, vườn thú, hồ nước... Ở mỗi nơi, em xem truyện, nghe và nói theo các bạn nhé!',
     zones: [
-      { from: 1,  to: 4,  name: 'Trường và nhà em',  icon: '🏫', ground: '#E4F6D6', decor: ['🌳', '🌷', '🎈', '🌳'] },
-      { from: 5,  to: 8,  name: 'Phố và vườn',       icon: '🌻', ground: '#FFF0DD', decor: ['🌻', '🌼', '🌳', '🦋'] },
-      { from: 9,  to: 12, name: 'Đi chơi khắp làng', icon: '🚌', ground: '#E2F0FF', decor: ['🌲', '🐦', '🌳', '🌸'] },
-      { from: 13, to: 16, name: 'Vui cùng gia đình', icon: '🏡', ground: '#F1E8FF', decor: ['🌸', '🪴', '⚽', '🌼'] },
+      { from: 1,  to: 4,  name: 'School and Home',   icon: '🏫', ground: '#E4F6D6', decor: ['🌳', '🌷', '🎈', '🌳'] },
+      { from: 5,  to: 8,  name: 'Streets and Gardens', icon: '🌻', ground: '#FFF0DD', decor: ['🌻', '🌼', '🌳', '🦋'] },
+      { from: 9,  to: 12, name: 'Around the Village', icon: '🚌', ground: '#E2F0FF', decor: ['🌲', '🐦', '🌳', '🌸'] },
+      { from: 13, to: 16, name: 'Family Fun', icon: '🏡', ground: '#F1E8FF', decor: ['🌸', '🪴', '⚽', '🌼'] },
     ],
     stops: {
       1:  { place: 'Sân trường',            icon: '⚽', say: 'Chào bạn mới! Đây là cái gì?' },
@@ -37,12 +37,12 @@ export const WORLDS = {
   },
   2: {
     name: 'Đảo Vui Vẻ', en: 'Happy Island',
-    intro: 'Chào mừng em đến Đảo Vui Vẻ! Em cùng các bạn đi dự tiệc, ra biển, về quê, vào bếp và đi cắm trại. Ở mỗi nơi, em xem truyện, nghe và nói theo các bạn nhé!',
+    intro: 'Chào mừng em đến Happy Island! Em cùng các bạn đi dự tiệc, ra biển, về quê, vào bếp và đi cắm trại. Ở mỗi nơi, em xem truyện, nghe và nói theo các bạn nhé!',
     zones: [
-      { from: 1,  to: 4,  name: 'Bãi biển và đồng quê', icon: '🏖️', ground: '#E2F0FF', decor: ['🌴', '🐚', '🌈', '🌾'] },
-      { from: 5,  to: 8,  name: 'Trường và trang trại', icon: '🚜', ground: '#E4F6D6', decor: ['🌳', '🌻', '🐔', '🌳'] },
-      { from: 9,  to: 12, name: 'Phố mua sắm',          icon: '🛒', ground: '#FFF0DD', decor: ['🌸', '🎈', '🌼', '🌳'] },
-      { from: 13, to: 16, name: 'Nhà và khu cắm trại',  icon: '⛺', ground: '#F1E8FF', decor: ['🌲', '🍄', '🌲', '🔥'] },
+      { from: 1,  to: 4,  name: 'Beach and Countryside', icon: '🏖️', ground: '#E2F0FF', decor: ['🌴', '🐚', '🌈', '🌾'] },
+      { from: 5,  to: 8,  name: 'School and Farm', icon: '🚜', ground: '#E4F6D6', decor: ['🌳', '🌻', '🐔', '🌳'] },
+      { from: 9,  to: 12, name: 'Shopping Street',      icon: '🛒', ground: '#FFF0DD', decor: ['🌸', '🎈', '🌼', '🌳'] },
+      { from: 13, to: 16, name: 'Home and Campsite',    icon: '⛺', ground: '#F1E8FF', decor: ['🌲', '🍄', '🌲', '🔥'] },
     ],
     stops: {
       1:  { place: 'Tiệc sinh nhật',        icon: '🍕', say: 'Hôm nay là tiệc sinh nhật! Bánh pizza ngon quá.' },
@@ -65,12 +65,12 @@ export const WORLDS = {
   },
   3: {
     name: 'Thị trấn Nắng Mai', en: 'Sunny Town',
-    intro: 'Em vừa chuyển đến Thị trấn Nắng Mai. Hãy đi khắp thị trấn, làm quen bạn mới và học tiếng Anh ở mỗi nơi em đến nhé!',
+    intro: 'Em vừa chuyển đến Sunny Town. Hãy đi khắp thị trấn, làm quen bạn mới và học tiếng Anh ở mỗi nơi em đến nhé!',
     zones: [
-      { from: 1,  to: 5,  name: 'Khu phố Làm Quen', icon: '🚌', ground: '#E4F6D6', decor: ['🌳', '🌷', '🌻', '🌳'] },
-      { from: 6,  to: 10, name: 'Khu Trường Học',   icon: '🏫', ground: '#E2F0FF', decor: ['🌲', '🌸', '🎈', '🌳'] },
-      { from: 11, to: 15, name: 'Khu Nhà Em',       icon: '🏡', ground: '#FFF0DD', decor: ['🌳', '🪴', '🌼', '🌷'] },
-      { from: 16, to: 20, name: 'Khu Vui Chơi',     icon: '🎡', ground: '#F1E8FF', decor: ['🎈', '🌲', '🌻', '🦆'] },
+      { from: 1,  to: 5,  name: 'Hello Street', icon: '🚌', ground: '#E4F6D6', decor: ['🌳', '🌷', '🌻', '🌳'] },
+      { from: 6,  to: 10, name: 'School Zone',   icon: '🏫', ground: '#E2F0FF', decor: ['🌲', '🌸', '🎈', '🌳'] },
+      { from: 11, to: 15, name: 'Home Zone',        icon: '🏡', ground: '#FFF0DD', decor: ['🌳', '🪴', '🌼', '🌷'] },
+      { from: 16, to: 20, name: 'Play Zone',        icon: '🎡', ground: '#F1E8FF', decor: ['🎈', '🌲', '🌻', '🦆'] },
     ],
     stops: {
       1:  { place: 'Bến xe buýt',          icon: '🚏', say: 'Em xuống xe và chào mọi người.' },
@@ -97,12 +97,12 @@ export const WORLDS = {
   },
   4: {
     name: 'Thành phố Cầu Vồng', en: 'Rainbow City',
-    intro: 'Chào mừng em đến Thành phố Cầu Vồng! Ở đây có các bạn đến từ khắp nơi trên thế giới. Hãy đi khắp thành phố, kết bạn và học tiếng Anh ở mỗi nơi em đến nhé!',
+    intro: 'Chào mừng em đến Rainbow City! Ở đây có các bạn đến từ khắp nơi trên thế giới. Hãy đi khắp thành phố, kết bạn và học tiếng Anh ở mỗi nơi em đến nhé!',
     zones: [
-      { from: 1,  to: 5,  name: 'Khu phố Bạn Bè',   icon: '🏘️', ground: '#E4F6D6', decor: ['🌳', '🌷', '🌻', '🌳'] },
-      { from: 6,  to: 10, name: 'Khu Trường Học',   icon: '🏫', ground: '#E2F0FF', decor: ['🌲', '🌸', '🎈', '🌳'] },
-      { from: 11, to: 15, name: 'Khu Nhà và Phố',   icon: '🏙️', ground: '#FFF0DD', decor: ['🌳', '🪴', '🌼', '🌷'] },
-      { from: 16, to: 20, name: 'Khu Phiêu Lưu',    icon: '🏕️', ground: '#F1E8FF', decor: ['🌲', '🌻', '🦆', '🎈'] },
+      { from: 1,  to: 5,  name: 'Friends Street',   icon: '🏘️', ground: '#E4F6D6', decor: ['🌳', '🌷', '🌻', '🌳'] },
+      { from: 6,  to: 10, name: 'School Zone',   icon: '🏫', ground: '#E2F0FF', decor: ['🌲', '🌸', '🎈', '🌳'] },
+      { from: 11, to: 15, name: 'Home and City',   icon: '🏙️', ground: '#FFF0DD', decor: ['🌳', '🪴', '🌼', '🌷'] },
+      { from: 16, to: 20, name: 'Adventure Zone',    icon: '🏕️', ground: '#F1E8FF', decor: ['🌲', '🌻', '🦆', '🎈'] },
     ],
     stops: {
       1:  { place: 'Sân bay quốc tế',       icon: '✈️', say: 'Em gặp các bạn từ nhiều nước.' },
@@ -129,12 +129,12 @@ export const WORLDS = {
   },
   5: {
     name: 'Hành trình Khám Phá', en: 'Discovery Trail',
-    intro: 'Chào mừng em đến Hành trình Khám Phá! Em sẽ đi từ khu phố của mình, qua trường học, về quê ăn Tết rồi khám phá khắp Việt Nam. Ở mỗi chặng, em kể chuyện, hỏi đáp và học tiếng Anh nhé!',
+    intro: 'Chào mừng em đến Discovery Trail! Em sẽ đi từ khu phố của mình, qua trường học, về quê ăn Tết rồi khám phá khắp Việt Nam. Ở mỗi chặng, em kể chuyện, hỏi đáp và học tiếng Anh nhé!',
     zones: [
-      { from: 1,  to: 5,  name: 'Khu phố Ước Mơ',      icon: '🏘️', ground: '#E4F6D6', decor: ['🌳', '🌷', '🌻', '🌳'] },
-      { from: 6,  to: 10, name: 'Trường Khám Phá',     icon: '🏫', ground: '#E2F0FF', decor: ['🌲', '🌸', '🎈', '🌳'] },
-      { from: 11, to: 15, name: 'Gia đình và Sức khỏe', icon: '🏡', ground: '#FFF0DD', decor: ['🌸', '🪴', '🌼', '🏮'] },
-      { from: 16, to: 20, name: 'Khắp Việt Nam',       icon: '🗺️', ground: '#F1E8FF', decor: ['🌴', '⛰️', '🌾', '🏝️'] },
+      { from: 1,  to: 5,  name: 'Dream Street',      icon: '🏘️', ground: '#E4F6D6', decor: ['🌳', '🌷', '🌻', '🌳'] },
+      { from: 6,  to: 10, name: 'Discovery School',     icon: '🏫', ground: '#E2F0FF', decor: ['🌲', '🌸', '🎈', '🌳'] },
+      { from: 11, to: 15, name: 'Family and Health', icon: '🏡', ground: '#FFF0DD', decor: ['🌸', '🪴', '🌼', '🏮'] },
+      { from: 16, to: 20, name: 'Around Viet Nam',       icon: '🗺️', ground: '#F1E8FF', decor: ['🌴', '⛰️', '🌾', '🏝️'] },
     ],
     stops: {
       1:  { place: 'Lớp 5C',                 icon: '🙋', say: 'Giới thiệu về em: em sống ở đâu, thích gì?' },

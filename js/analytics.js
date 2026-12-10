@@ -29,6 +29,8 @@ const SESSION_GAP = 15 * 60 * 1000;  // nghỉ quá 15 phút = buổi học mớ
 const DAY = 86400000;
 
 export const levelOf = x => (x == null ? null : x >= LEVELS.good.min ? 'good' : x >= LEVELS.mid.min ? 'mid' : 'low');
+// Lượt nói em đã thử 2 lần mà máy chưa nhận ra (ghi chú '🎧 GV nghe lại'), thầy cô chưa chấm
+export const needsTeacher = a => a.teacher_score == null && typeof a.teacher_note === 'string' && a.teacher_note.startsWith('🎧 GV nghe lại');
 export const scoreOf = a => a.teacher_score ?? a.auto_score ?? null;   // giáo viên chấm lại thì lấy điểm giáo viên
 export const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const mean = xs => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
@@ -263,6 +265,7 @@ export function analyzeClass(students, attempts, now = Date.now()) {
     mastery: mean(active.filter(x => x.r.mastery != null).map(x => x.r.mastery)),
     skills: {},
     pending: attempts.filter(a => !noAudio(a) && a.activity !== 'exam_write' && a.activity !== 'project' && a.activity !== 'project_write' && a.teacher_score == null && a.audio_path).length,
+    review: attempts.filter(needsTeacher).length,
     projectsPending: attempts.filter(a => (a.activity === 'project' || a.activity === 'project_write') && a.teacher_score == null).length,
   };
   for (const s of SKILLS) cls.skills[s.key] = mean(active.map(x => x.r.skills[s.key]).filter(v => v != null));

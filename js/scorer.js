@@ -1,3 +1,5 @@
+import { GRADES } from '../content/units.js';
+
 // Chấm điểm theo NỘI DUNG: câu trả lời có đủ các "ý" cần có hay không.
 // Không chấm phát âm. Muốn dùng AI trả phí sau này: viết một hàm mới cùng dạng
 // score({transcript, item}) -> {score, found, missing, engine} và đổi ACTIVE_SCORER.
@@ -41,38 +43,136 @@ function stem(w) {
   return w;
 }
 
-function matchOne(normText, stemWords, alt) {
+// ---------- So khớp gần theo âm ----------
+// Trẻ phát âm chưa chuẩn nên máy nhận dạng hay nghe ra từ khác gần giống ("Tran Phu" -> "train for").
+// Mỗi cụm được đổi thành "mã âm" (bỏ nguyên âm, gộp phụ âm dễ lẫn: ph=f, th=t, sh=s, c=k/s, v=f, z=s...),
+// rồi so độ giống của mã âm. Chỉ dùng cho từ đủ dài (mã âm >= 3 phụ âm) và phải cùng âm đầu,
+// để những từ ngắn khác nghĩa (cat / cut / cap) KHÔNG bị tính là đúng. Số đếm luôn phải khớp đúng.
+export function phon(text) {
+  let s = String(text || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (!s) return '';
+  s = s.replace(/^(kn|gn|wr)/, m => m[1]).replace(/ph/g, 'f').replace(/gh/g, 'g').replace(/ck/g, 'k').replace(/qu/g, 'kw').replace(/q/g, 'k')
+    .replace(/th/g, 't').replace(/sh/g, 's').replace(/ch/g, 'j').replace(/wh/g, 'w').replace(/dg/g, 'j')
+    .replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/x/g, 'ks').replace(/z/g, 's').replace(/v/g, 'f');
+  const head = /[aeiouy]/.test(s[0]) ? 'a' : s[0];
+  let out = head;
+  for (const ch of s.slice(1).replace(/[aeiouyhw]/g, '')) if (out[out.length - 1] !== ch) out += ch;
+  return out;
+}
+function lev(a, b) {
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0]; d[0] = i;
+    for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+  }
+  return d[b.length];
+}
+// trẻ Việt Nam hay nuốt âm cuối (street -> "stree"): thiếu đúng một phụ âm cuối vẫn coi là rất gần
+const phonSim = (a, b) => (!a || !b || a[0] !== b[0] ? 0
+  : b.length >= 3 && a.length === b.length + 1 && a.startsWith(b) ? 0.85
+  : 1 - lev(a, b) / Math.max(a.length, b.length));
+
+// Từ đồng âm hay gặp khi máy nghe số (chỉ theo một chiều: máy nghe "for" khi câu cần "four")
+const HOMO = { for: 'four', fore: 'four', to: 'two', too: 'two', won: 'one', ate: 'eight', tree: 'three', free: 'three', sank: 'thank', tank: 'thank', sing: 'thing' };
+const NUM_WORDS = new Set([...SMALL, ...Object.values(TENS), 'hundred', 'thousand', 'first', 'second', 'third', 'fourth', 'fifth']);
+
+// Âm tiết tên riêng tiếng Việt (viết không dấu). Một "ý" mà mọi cách nói đều là tên tiếng Việt
+// (Tran Phu, Hoa Binh, Le Loi...) là "ô tự do": máy nhận dạng tiếng Anh gần như không nghe đúng tên tiếng Việt,
+// nên em nói tên gì ở chỗ đó cũng được tính, miễn phần tiếng Anh của câu đúng. Việt Nam không thuộc nhóm này.
+const VN_SYL = new Set(('an anh ba bac bai ban banh ben bien binh bui cam can chau chi chung cho cuong da dai dang dat dien dinh do doan dong duc dung duong gia giang giong ha hai hang hanh hao hau hien hieu hoa hoai hoan hoang hoi hong hue hung huong huy huynh ke khanh khoa kiem kien ky lai lam lan lat le lien linh loc loi long luan ly mai minh mon my nam nang nga ngan nghia ngo ngoc nguyen nha nhat nhi nhon nhu noi oanh phan phat pho phong phu phuc phuong quan quang quoc quy quynh sai son ta tam tan tau tay thach thai thang thanh thao thi thinh tho thu thuy tien tinh toan trang tran tri trinh trong truc trung tu tuan tuyet uyen van viet vinh vo vu vung vy xuan yen').split(' '));
+// các âm tiết trên trùng với từ tiếng Anh thường gặp: một mình chúng không đủ để coi là tên tiếng Việt
+const VN_EN = new Set('an ban ben can cho do gia ha hang hue hung kiem lai lam lan lat le long mai may mon my nam sai son ta tan tau tay thi tho thu tu van viet vo'.split(' '));
+const VN_NOT = /\bviet ?nam(ese)?\b/;
+export function isVnName(alt) {
+  if (alt.startsWith('/')) return false;
+  const n = normalize(alt);
+  if (!n || VN_NOT.test(n)) return false;
+  const ws = n.split(' ');
+  return ws.every(w => VN_SYL.has(w)) && ws.some(w => !VN_EN.has(w));
+}
+// Từ vựng của cả chương trình (lớp 1-5). Khi máy nghe ra một từ CÓ trong sách mà khác từ cần nói
+// (shirt / short, farm / farmer), đó là em nói từ khác chứ không phải phát âm chưa chuẩn: không khớp gần.
+let VOCAB = null;
+function vocab() {
+  if (VOCAB) return VOCAB;
+  VOCAB = new Set();
+  for (const g of GRADES) for (const u of g.units || []) for (const w of u.w || []) for (const x of normalize(w[0]).split(' ')) if (x) VOCAB.add(stem(x));
+  return VOCAB;
+}
+const isVnIdea = alts => alts.length > 0 && alts.every(isVnName);
+
+// Tìm một cách nói (alt) trong lời nói. Trả về { credit 0..1, kind: 'exact' | 'near', from, to } hoặc null.
+function matchOne(normText, stemWords, alt, vn) {
   if (alt.startsWith('/')) {
     const body = alt.slice(1, alt.lastIndexOf('/') > 0 ? alt.lastIndexOf('/') : undefined);
-    try { return new RegExp(body).test(normText); } catch { return false; }
+    try { return new RegExp(body).test(normText) ? { credit: 1, kind: 'exact', from: -1, to: -1 } : null; } catch { return null; }
   }
   const a = normalize(alt).split(' ').filter(Boolean).map(stem);
-  if (!a.length) return false;
-  // tìm chuỗi từ liên tiếp; từ đơn >=3 chữ cái được khớp theo tiền tố (rain -> rainy)
+  if (!a.length) return null;
+  // 1) khớp đúng: chuỗi từ liên tiếp; từ >= 3 chữ cái khớp theo tiền tố (rain -> rainy); từ đồng âm của số
   for (let i = 0; i + a.length <= stemWords.length; i++) {
     let ok = true;
     for (let j = 0; j < a.length; j++) {
       const w = stemWords[i + j], x = a[j];
-      if (w === x) continue;
+      if (w === x || HOMO[w] === x) continue;
       if (x.length >= 3 && w.startsWith(x)) continue;
       ok = false; break;
     }
-    if (ok) return true;
+    if (ok) return { credit: 1, kind: 'exact', from: i, to: i + a.length };
   }
-  return false;
+  // 2) khớp gần theo âm (không áp dụng cho số đếm)
+  if (a.some(w => NUM_WORDS.has(w))) return null;
+  const key = phon(a.join(''));
+  if (key.length < 3) return null;
+  const need = vn ? 0.6 : 0.8;
+  let best = null;
+  for (let len = Math.max(1, a.length - 1); len <= a.length + 1; len++) {
+    for (let i = 0; i + len <= stemWords.length; i++) {
+      const win = stemWords.slice(i, i + len);
+      if (win.some(w => NUM_WORDS.has(w))) continue;
+      if (!vn && len === 1 && vocab().has(win[0])) continue;
+      const sim = phonSim(key, phon(win.join('')));
+      if (sim >= need && (!best || sim > best.sim)) best = { sim, from: i, to: i + len };
+    }
+  }
+  // tên tiếng Việt nghe gần đúng: tính trọn; từ tiếng Anh nghe gần đúng: tính 0,8 (2 sao, để em còn cố nói rõ hơn)
+  return best ? { credit: vn ? 1 : 0.8, kind: 'near', from: best.from, to: best.to } : null;
 }
 
-// Chấm câu trả lời có các "ý" (ideas)
+// Chấm một lời nói theo các "ý". Trả về { score, found, missing, near, free }
+const FILL = new Set(['a', 'an', 'the', 'is', 'am', 'are', 'it', 'its', 'i', 'he', 'she', 'they', 'we', 'you', 'my', 'his', 'her', 'and', 'uh', 'um', 'er', 'oh', 'ah', 'yes', 'no', 'ok', 'okay']);
+function scoreOne(tr, ideas) {
+  const n = normalize(tr);
+  const sw = n.split(' ').filter(Boolean).map(stem);
+  const used = new Array(sw.length).fill(false);
+  const credit = new Array(ideas.length).fill(0), near = [], free = [], slots = [];
+  ideas.forEach((alts, i) => {
+    const vn = isVnIdea(alts);
+    let m = null;
+    for (const a of alts) { const r = matchOne(n, sw, a, vn); if (r && (!m || r.credit > m.credit || (r.kind === 'exact' && m.kind !== 'exact'))) m = r; if (m && m.kind === 'exact') break; }
+    if (m) { credit[i] = m.credit; if (m.kind === 'near') near.push(i); for (let k = m.from; k < m.to; k++) if (k >= 0) used[k] = true; }
+    else if (vn) slots.push(i);
+  });
+  // ô tự do (tên tiếng Việt): được tính khi MỌI ý còn lại (phần tiếng Anh, số nhà...) đã đúng và em có nói thêm từ ở chỗ tên.
+  // Nhờ vậy nói sai số nhà hay sai phần tiếng Anh thì ô tên không cứu được câu.
+  const others = credit.filter((_, i) => !slots.includes(i));
+  if (slots.length && others.length && others.every(c => c > 0)) {
+    const extra = sw.filter((w, k) => !used[k] && !FILL.has(w) && !NUM_WORDS.has(w)).length;
+    if (extra) for (const i of slots) { credit[i] = 1; free.push(i); }
+  }
+  const found = [], missing = [];
+  credit.forEach((c, i) => (c > 0 ? found : missing).push(i));
+  const score = ideas.length ? credit.reduce((s, c) => s + c, 0) / ideas.length : 0;
+  return { score, found, missing, near, free };
+}
+
+// Chấm câu trả lời có các "ý" (ideas). transcripts: các cách máy nghe được; lấy cách gần câu mẫu nhất.
 export function scoreIdeas(transcripts, ideas) {
   const list = (Array.isArray(transcripts) ? transcripts : [transcripts]).filter(Boolean);
-  let best = { score: 0, found: [], missing: ideas.map((_, i) => i), transcript: list[0] || '' };
+  let best = { score: 0, found: [], missing: ideas.map((_, i) => i), near: [], free: [], transcript: list[0] || '' };
   for (const tr of list) {
-    const n = normalize(tr);
-    const sw = n.split(' ').filter(Boolean).map(stem);
-    const found = [], missing = [];
-    ideas.forEach((alts, i) => (alts.some(a => matchOne(n, sw, a)) ? found : missing).push(i));
-    const score = ideas.length ? found.length / ideas.length : 0;
-    if (score > best.score) best = { score, found, missing, transcript: tr };
+    const r = scoreOne(tr, ideas);
+    if (r.score > best.score) best = { ...r, transcript: tr };
   }
   return best;
 }
@@ -103,8 +203,17 @@ export function scoreAnswer(transcripts, item) {
 // Chấm câu nhắc lại: tỉ lệ từ nội dung của câu mẫu xuất hiện trong lời nói
 const STOP = new Set(['a','an','the','is','am','are','i','you','he','she','it','we','they','to','of','and','my','your','his','her','do','does','at','in','on','this','that','please','be','with','some','there','not','for','what','s']);
 export function scoreRepeat(transcripts, sentence) {
-  const target = normalize(sentence).split(' ').filter(w => w && !STOP.has(w)).map(stem);
-  const words = target.length ? target : normalize(sentence).split(' ').map(stem);
+  const all = normalize(sentence).split(' ').filter(Boolean);
+  // gộp các âm tiết tên tiếng Việt liền nhau thành một ý (Tran Phu -> "tran phu")
+  const groups = [];
+  for (const w of all) {
+    const last = groups[groups.length - 1];
+    if (VN_SYL.has(w) && last && last.vn) last.w.push(w);
+    else groups.push({ w: [w], vn: VN_SYL.has(w) });
+  }
+  const phrases = groups.map(g => (g.vn && isVnName(g.w.join(' ')) ? g.w.join(' ') : null) || g.w).flat();
+  const target = phrases.filter(w => w && (w.includes(' ') || !STOP.has(w))).map(w => (w.includes(' ') ? w : stem(w)));
+  const words = target.length ? target : all.map(stem);
   const ideas = [...new Set(words)].map(w => [w]);
   return scoreIdeas(transcripts, ideas);
 }
@@ -113,6 +222,11 @@ export function scoreRepeat(transcripts, sentence) {
 export function scoreWord(transcripts, word) {
   return scoreIdeas(transcripts, [[word, word.replace(/[\s-]+/g, '')]]);
 }
+
+// Ghi chú gắn vào lượt nói khi em đã thử 2 lần mà máy chưa nhận ra: thầy cô nghe lại và chấm tay
+export const REVIEW_NOTE = '🎧 GV nghe lại';
+export const needsReview = (sc, tries) => sc != null && sc < 0.6 && tries >= 2;
+export const reviewNote = tries => `${REVIEW_NOTE}: em đã thử ${tries} lần, máy chưa nhận ra`;
 
 // 0..1 -> số sao 0..3
 export function stars(score) {

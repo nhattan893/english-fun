@@ -1,7 +1,7 @@
 import { GRADES, getUnit } from '../content/units.js';
 import { backend, summarize, flushOffline } from './backend.js';
 import { say, beep, stopSpeaking, loadVoicePack, startTake, canRecord, canSpeak, inAppBrowser, isIOSDevice } from './speech.js';
-import { scoreAnswer, scoreRepeat, scoreWord, stars } from './scorer.js';
+import { scoreAnswer, scoreRepeat, scoreWord, stars, reviewNote, needsReview } from './scorer.js';
 import { h, mount, starsEl, toast, shuffle } from './ui.js';
 import { renderTeacher } from './teacher.js';
 import { EXAM_GRADES } from '../content/exams.js';
@@ -187,8 +187,11 @@ function micButton(onDone) {
   return btn;
 }
 
-function feedback(result, sc, extra, res) {
-  const heard = result.transcripts[0];
+// Sau 2 lần máy chưa nhận ra: không để em bị kẹt. Bài nói đã lưu, thầy cô sẽ nghe lại và chấm.
+const reviewMsg = () => h('p', { class: 'review-msg' }, '🎧 Không sao đâu! Thầy cô sẽ nghe lại bài nói của em. Em đi tiếp nhé.');
+
+function feedback(result, sc, extra, res, tries = 0) {
+  const heard = (res && res.transcript) || result.transcripts[0];
   if (sc == null) {
     return h('div', { class: 'fb pending' }, h('div', { class: 'big-emoji' }, '📨'),
       h('p', {}, 'Đã lưu bài nói của em! Thầy cô sẽ nghe và chấm nhé.'));
@@ -199,7 +202,7 @@ function feedback(result, sc, extra, res) {
     : heard ? ['🙂', 'Chưa đúng rồi. Em nghe lại và thử lần nữa nhé.'] : ['🙂', 'Máy chưa nghe rõ. Em nói lại to hơn nhé.'];
   beep(n >= 2);
   return h('div', { class: 'fb s' + n }, h('div', { class: 'big-emoji' }, msg[0]), starsEl(n), h('p', { class: 'msg' }, msg[1]),
-    heard ? h('p', { class: 'heard' }, 'Máy nghe được: “' + heard + '”') : null, extra || null);
+    heard ? h('p', { class: 'heard' }, 'Máy nghe được: “' + heard + '”') : null, extra || null, needsReview(sc, tries) ? reviewMsg() : null);
 }
 
 const speakBtn = (text, label = '🔊 Nghe') => h('button', { class: 'sound', onclick: () => say(text) }, label);
@@ -255,10 +258,11 @@ function renderSpeakAct(grade, u, act) {
       const sc = res ? res.score : null;
       const extra = act === 'answer' && sc != null && sc < 1 && support < 3
         ? h('button', { class: 'hint', onclick: () => { support = 3; say(it.model); toast(it.model, 3500); } }, '🔊 Nghe câu mẫu') : null;
-      out.replaceChildren(feedback(r, sc, extra, res));
+      out.replaceChildren(feedback(r, sc, extra, res, tries));
       const row = { grade, unit: u.u, activity: act, item_index: i, prompt, expected,
         transcript: res ? res.transcript : (r.transcripts[0] || null), alternatives: r.transcripts.length ? r.transcripts : null,
         engine: r.engine || 'none', auto_score: sc, support_level: support, duration_ms: r.durationMs };
+      if (needsReview(sc, tries)) row.teacher_note = reviewNote(tries);
       record(row);
       next.classList.add('pulse');
       try { await backend.saveAttempt(row, r); } catch (e) { console.warn(e); toast('Chưa lưu được, em kiểm tra mạng nhé.'); }

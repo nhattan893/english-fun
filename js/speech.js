@@ -193,10 +193,12 @@ export async function startTake({ maxMs = 12000, onAutoStop, lang = 'en-US' } = 
             for (let k = 0; k < r.length; k++) alts.push(r[k].transcript);
             parts.push(alts);
           }
-          // ghép: bản tốt nhất của từng đoạn + các phương án của đoạn cuối
-          const best = parts.map(p => p[0]).join(' ');
-          const extra = parts.length === 1 ? parts[0].slice(1) : [];
-          transcripts = [best, ...extra];
+          // Máy thường đoán ra 3-5 cách nghe cho mỗi đoạn. Giữ hết để bộ chấm chọn cách gần câu mẫu nhất:
+          // bản tốt nhất của từng đoạn, rồi lần lượt thay một đoạn bằng từng cách nghe khác của đoạn đó.
+          const best = parts.map(p => p[0]);
+          const all = [best.join(' ')];
+          parts.forEach((p, i) => p.slice(1).forEach(alt => { const c = best.slice(); c[i] = alt; all.push(c.join(' ')); }));
+          transcripts = [...new Set(all.map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean))].slice(0, 12);
         };
         recog.onerror = e => { sttError = e.error || 'error'; };
         recog.onend = () => res();

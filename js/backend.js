@@ -4,7 +4,7 @@
 // Muốn đổi sang máy chủ khác sau này: viết một lớp mới có cùng các hàm.
 
 import { CONFIG } from './config.js';
-import { driveGet } from './media.js';
+import { driveGet, driveOn, driveUpload } from './media.js';
 
 const LS = 'eng_';
 const ls = {
@@ -208,7 +208,7 @@ class CloudBackend {
     if (audio && audio.blob && audio.blob.size) {
       const path = `${st.id}/${a.grade}-${a.unit}/${uid()}.${extOf(audio.blob.type)}`;
       const up = await this.sb.storage.from(CONFIG.AUDIO_BUCKET).upload(path, audio.blob, { contentType: baseMime(audio.blob.type) });
-      if (!up.error) row.audio_path = path;
+      if (!up.error) { row.audio_path = path; copySpeechToDrive(this, audio.blob, row, st); }
       else {
         console.warn('upload', up.error);
         // mất mạng: giữ ghi âm trên máy để gửi lại sau
@@ -418,6 +418,21 @@ class CloudBackend {
 // bảng mới chưa được tạo trên máy chủ => báo cần chạy SQL
 const sqlErr = e => (/parent_requests|feedback|relation|schema cache/i.test(e.message || '') ? new Error('need_sql') : e);
 
+// Gửi thêm một bản ghi âm bài nói sang Google Drive của giáo viên (thư mục Bài nói > Lớp > tên HS > Unit).
+// Bản chính vẫn ở máy chủ Supabase để Bảng giáo viên chạy như cũ; gửi Drive chạy nền, lỗi thì bỏ qua, không làm phiền HS.
+// Bài dự án tự gửi Drive riêng (js/project.js) nên không gửi lại ở đây.
+function copySpeechToDrive(be, blob, row, st) {
+  if (!driveOn || !blob || !blob.size || /^project/.test(row.activity || '')) return;
+  (async () => {
+    const token = await be.accessToken(); if (!token) return;
+    await driveUpload(token, blob, {
+      section: 'speaking', grade: row.grade, unit: row.unit, kind: row.activity || 'noi', item: row.item_index,
+      note: [row.expected || row.prompt, row.transcript && 'Máy nghe: ' + row.transcript, row.auto_score != null && 'Điểm: ' + row.auto_score + '%']
+        .filter(Boolean).join(' · ').slice(0, 400),
+    });
+  })().catch(e => console.warn('drive copy', e));
+}
+
 // Lưu tạm khi mất mạng, gửi lại sau (không gồm ghi âm)
 function queueOffline(row) { const q = ls.get('offline', []); q.push(row); ls.set('offline', q); }
 export async function flushOffline(be) {
@@ -434,7 +449,7 @@ export async function flushOffline(be) {
       const blob = await idbGet(row.audio_pending);
       if (!blob) { delete row.audio_pending; continue; }
       const up = await be.sb.storage.from(CONFIG.AUDIO_BUCKET).upload(row.audio_pending, blob, { contentType: baseMime(blob.type) });
-      if (!up.error || /exists|Duplicate/i.test(up.error.message)) { row.audio_path = row.audio_pending; delete row.audio_pending; idbDel(row.audio_path).catch(() => {}); }
+      if (!up.error || /exists|Duplicate/i.test(up.error.message)) { row.audio_path = row.audio_pending; delete row.audio_pending; idbDel(row.audio_path).catch(() => {}); if (!up.error) copySpeechToDrive(be, blob, row, st); }
       else if (/row-level security|violates|403|Unauthorized/i.test(up.error.message + up.error.statusCode)) { delete row.audio_pending; }
     } catch (e) { console.warn(e); }
   }

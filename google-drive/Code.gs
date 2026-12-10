@@ -1,7 +1,7 @@
 /**
  * CẦU NỐI GOOGLE DRIVE cho web English Fun.
  * Chạy trên tài khoản Google của giáo viên (Google Apps Script, miễn phí).
- * Nhận ảnh / video bài dự án từ web và lưu vào thư mục "English Fun - Bài của học sinh" trong Google Drive.
+ * Nhận ảnh / video bài dự án và ghi âm bài nói từ web và lưu vào thư mục "English Fun - Bài của học sinh" trong Google Drive.
  *
  * An toàn:
  *  - Chỉ nhận file từ học sinh hoặc giáo viên ĐÃ ĐĂNG NHẬP web (kiểm tra với máy chủ Supabase).
@@ -18,7 +18,7 @@ var MAX_BYTES = 40 * 1024 * 1024;                                     // tối �
 
 // Mở địa chỉ cầu nối trên trình duyệt để kiểm tra: thấy {"ok":true,...} là chạy được.
 function doGet() {
-  return out_({ ok: true, app: 'english-fun-drive', folder: root_().getUrl() });
+  return out_({ ok: true, app: 'english-fun-drive', version: 2, folder: root_().getUrl() });
 }
 
 function doPost(e) {
@@ -83,8 +83,17 @@ function upload_(req, who) {
   if (who.role === 'student') {
     if (!/^(image|video|audio)\//.test(mime)) throw new Error('bad_type');
     var g = parseInt(req.grade, 10) || who.grade || 0, u = parseInt(req.unit, 10) || 0;
-    folder = sub_(root_(), ['Bài dự án', 'Lớp ' + g, clean_(who.name) + ' (' + who.id.slice(0, 4) + ')']);
-    name = 'L' + g + '-U' + u + '-' + clean_(req.kind || 'file') + '-' + stamp + '.' + ext;
+    var me = clean_(who.name) + ' (' + who.id.slice(0, 4) + ')';
+    if (req.section === 'speaking') {
+      // bài nói thường (bài học, nhập vai, nhiệm vụ nói, ôn thi): Bài nói > Lớp 5 > tên em > Unit 02
+      if (!/^audio\//.test(mime) && !/webm|mp4|ogg/.test(mime)) throw new Error('bad_type');
+      folder = sub_(root_(), ['Bài nói', 'Lớp ' + g, me, 'Unit ' + (u < 10 ? '0' : '') + u]);
+      var item = parseInt(req.item, 10);
+      name = 'L' + g + '-U' + u + '-' + clean_(req.kind || 'noi') + (isNaN(item) ? '' : '-c' + (item + 1)) + '-' + stamp + '.' + ext;
+    } else {
+      folder = sub_(root_(), ['Bài dự án', 'Lớp ' + g, me]);
+      name = 'L' + g + '-U' + u + '-' + clean_(req.kind || 'file') + '-' + stamp + '.' + ext;
+    }
   } else {
     // giáo viên: lưu trữ ghi âm cũ, theo thư mục con do web gửi
     var parts = String(req.folder || 'Lưu trữ').split('/').map(clean_).filter(String).slice(0, 6);
@@ -93,7 +102,7 @@ function upload_(req, who) {
     if (!/\.[a-z0-9]{2,5}$/i.test(name)) name += '.' + ext;
   }
   var file = folder.createFile(Utilities.newBlob(bytes, mime, name));
-  file.setDescription('English Fun · gửi bởi ' + who.name + ' (' + who.role + ')');
+  file.setDescription(('English Fun · gửi bởi ' + who.name + ' (' + who.role + ')' + (req.note ? ' · ' + String(req.note) : '')).slice(0, 500));
   return { ok: true, id: file.getId(), url: file.getUrl(), size: bytes.length };
 }
 

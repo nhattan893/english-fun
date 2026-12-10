@@ -124,7 +124,7 @@ function renderHome() {
     return h('a', { class: 'unit' + (sc != null ? ' started' : ''), href: `#/unit/${g.grade}/${u.u}` },
       h('div', { class: 'num' }, 'Unit ' + u.u, getStory(g.grade, u.u) ? h('span', { class: 'story-tag' }, '📖 Truyện') : null),
       h('div', { class: 'pic' }, (u.w.find(w => w[2]) || ['', '', '📘'])[2]),
-      h('div', { class: 'name' }, u.t), h('div', { class: 'vi' }, u.vi),
+      h('div', { class: 'name' }, u.t),
       sc != null ? starsEl(stars(sc)) : h('span', { class: 'new' }, 'Chưa học'));
   }));
   const world = getWorld(g.grade);
@@ -142,7 +142,7 @@ function renderUnit(grade, n) {
   const st = getStory(grade, u.u);
   const pj = getProject(grade, u.u);
   mount(topbar('#/'), h('main', {},
-    h('div', { class: 'unit-head' }, h('div', { class: 'num' }, `Lớp ${grade} · Unit ${u.u}`), h('h1', {}, u.t), h('p', {}, u.vi)),
+    h('div', { class: 'unit-head' }, h('div', { class: 'num' }, `Lớp ${grade} · Unit ${u.u}`), h('h1', {}, u.t)),
     stopHeader(grade, u),
     st ? storySection(grade, u, st, actScore) : null,
     pj && st ? projectCard(grade, u, pj, projectDone(grade, u)) : null,

@@ -4,12 +4,27 @@
 "And who's this?": "ben/6dd2377314.mp3",
 "Ha ha! Hello, Kitty!": "ben/0ee98ed913-v2.mp3",
 "Hi, Tom! You're fourteen!": "ben/b45bfe68a4.mp3",
+"How old is Mai's brother?": "ben/5dc02283f5.mp3",
 "How old is he?": "ben/d9d58adcce.mp3",
 "How old is she?": "ben/d92b559c84.mp3",
+"Nine! Thank you!": "ben/b35a2b3534.mp3",
+"Sorry?": "ben/93994c9418.mp3",
 "Who's that girl?": "ben/1cc8d93911.mp3",
 "Who's this boy?": "ben/b81c8cf044.mp3",
 "Who's this?": "ben/68e26fe716.mp3",
 "Wow! Nice photo!": "ben/a33e6e300b.mp3"
+},
+"dad": {
+"Nice to meet you, too!": "dad/37dc53e70b.mp3"
+},
+"grandma": {
+"Nice to meet you, too!": "grandma/45e739d822.mp3"
+},
+"grandpa": {
+"Nice to meet you, too!": "grandpa/9607b433c8.mp3"
+},
+"linh": {
+"Hi!": "linh/928f0ee850.mp3"
 },
 "lucy": {
 "And who's that?": "lucy/bee3d17927.mp3",
@@ -39,6 +54,59 @@
 "Wow! Nice!": "lucy/3cb5762694.mp3",
 "Your mother! She is nice.": "lucy/a5b49cc62a.mp3"
 },
+"mai": {
+"Ha ha! I don't know!": "mai/b05bd358dd.mp3",
+"He's nine.": "mai/095cff7fc0.mp3",
+"It's my brother.": "mai/58e25d8945.mp3",
+"It's my father.": "mai/cc36f51dc0.mp3",
+"It's my mother.": "mai/7b6219985b.mp3",
+"It's my sister.": "mai/3d7a8c7719.mp3",
+"No, it isn't.": "mai/8fe878daf3.mp3",
+"She's four.": "mai/8c5d449ea0.mp3",
+"Sorry? Can you ask me again?": "mai/0b97f7e54d.mp3",
+"Tap a photo and ask me!": "mai/5483a91e6b.mp3",
+"Thank you! Now you know my family!": "mai/04a0655595.mp3",
+"Yes, it is!": "mai/49ef07feb2.mp3",
+"You know! Ask me another question.": "mai/ade3c2d09f.mp3"
+},
+"minh": {
+"Bye bye!": "minh/84a17e1f06.mp3",
+"Hello...": "minh/7f7f5b2b64.mp3",
+"Huhu...": "minh/49b43b469f.mp3",
+"I can't find my mother!": "minh/ead6fc18a5.mp3",
+"I don't know.": "minh/8746161af3.mp3",
+"I'm Bin.": "minh/9ea0579b9a.mp3",
+"I'm five.": "minh/95dcd989e7.mp3",
+"My mother is with my sister.": "minh/e2e0eff9b9.mp3",
+"My sister is ten.": "minh/71aa15328a.mp3",
+"No, she isn't.": "minh/e5ef343984.mp3",
+"Tap a mother, then ask me!": "minh/f6ce5f8980.mp3",
+"Thank you so much!": "minh/e8535ee093.mp3",
+"Thank you! Bye!": "minh/1924231120.mp3",
+"Yes! That's my mother! Mum!": "minh/2112a5de08.mp3"
+},
+"ms_hoa": {
+"And who's this?": "ms_hoa/4a0b164b58.mp3",
+"Ha ha! A cat! Hello, Kitty!": "ms_hoa/3555231543.mp3",
+"Ha ha! A dog! Hello, doggy!": "ms_hoa/2f8cf804f6.mp3",
+"Hello! Nice to meet you!": "ms_hoa/a0ad4cddcc.mp3",
+"Hello! Welcome to Family Day! Who's this?": "ms_hoa/f2c781ee74.mp3",
+"Let's take a family photo!": "ms_hoa/2fa0a168d8.mp3",
+"Oh, your brother! How old is he?": "ms_hoa/09de460cc3.mp3",
+"Oh, your sister! How old is she?": "ms_hoa/1c78b0af88.mp3",
+"Say cheese!": "ms_hoa/395a522b23.mp3",
+"Sorry? How old?": "ms_hoa/39314da599.mp3",
+"Sorry? Who's this?": "ms_hoa/6e6ee00fc4.mp3",
+"What a nice family! Have fun!": "ms_hoa/156bad81d2.mp3",
+"Who's that?": "ms_hoa/2273c58902.mp3",
+"Wow! Hello!": "ms_hoa/0f42959049.mp3"
+},
+"mum": {
+"Nice to meet you, too!": "mum/7487de312b.mp3",
+"Oh, Bin! Thank you! What's your name?": "mum/603076cb5a.mp3",
+"Sorry?": "mum/3deaba7217.mp3",
+"Thank you so much!": "mum/0b4bf50253.mp3"
+},
 "nam": {
 "And I'm eight. Find me!": "nam/43e4ac51b8.mp3",
 "Find my father!": "nam/f78ea8b193.mp3",
@@ -52,21 +120,28 @@
 "Yes! It's my mother.": "nam/9dd623a40a.mp3"
 },
 "teacher": {
+"A little boy is crying.": "teacher/1eb31435da.mp3",
 "Beautiful poster!": "teacher/4910fe7e51.mp3",
 "Beautiful writing!": "teacher/691295d69e.mp3",
 "Ben is at Lucy's house.": "teacher/054a892136.mp3",
 "Do you love your family?": "teacher/cebb1849eb.mp3",
+"Goodbye, Bin!": "teacher/396df4fe8c.mp3",
 "Goodbye, Lucy!": "teacher/a0198930a7.mp3",
 "Great job!": "teacher/d113258b27.mp3",
 "Great job! Thank you!": "teacher/f85efd7e78.mp3",
 "Great sentences!": "teacher/ad9a4e6a25.mp3",
 "He's fourteen.": "teacher/fe7d1c2b61.mp3",
+"He's nine.": "teacher/e504be0588.mp3",
 "He's ten.": "teacher/911f403a4e.mp3",
+"How old are you?": "teacher/f2dbea4e8e.mp3",
 "How old are your brothers or sisters?": "teacher/0a601524a1.mp3",
 "How old is he?": "teacher/a372b5288a.mp3",
 "How old is he? He's fourteen.": "teacher/90a0afe36d.mp3",
+"How old is she?": "teacher/9db56f382e.mp3",
 "How old is she? She's twelve.": "teacher/c602bc601c.mp3",
 "I love your family photo!": "teacher/e8208aefde.mp3",
+"Is it your sister?": "teacher/58f90eb646.mp3",
+"Is she your mother?": "teacher/3ecfc145b6.mp3",
 "It's my brother, Tom.": "teacher/be08e333de.mp3",
 "It's my brother.": "teacher/d8cef3adc3.mp3",
 "It's my father.": "teacher/be44fa5d0e.mp3",
@@ -74,11 +149,13 @@
 "It's my sister, Anna.": "teacher/f0d7dafbb9.mp3",
 "It's my sister.": "teacher/307f02b96a.mp3",
 "Keep trying!": "teacher/85fe2003e7.mp3",
+"Meow!": "teacher/c4d5c5f275.mp3",
 "My name's Mai.": "teacher/fa00406500.mp3",
 "She's ten.": "teacher/a2726ec989.mp3",
 "She's twelve.": "teacher/fcaa5a9b7d.mp3",
 "This is my family photo.": "teacher/0f5c4d8b9c.mp3",
 "Very creative!": "teacher/1961a0fa38.mp3",
+"What's your name?": "teacher/89eb6cd065.mp3",
 "Who is Kitty?": "teacher/6a13f20b24.mp3",
 "Who is Lucy's father?": "teacher/587ea42d96.mp3",
 "Who is fourteen?": "teacher/4449ace65c.mp3",
@@ -88,6 +165,7 @@
 "Who's that? It's my mother.": "teacher/96f051398c.mp3",
 "Who's this?": "teacher/87fd1f1e25.mp3",
 "Who's this? It's my father.": "teacher/ef23979a34.mp3",
+"Woof woof!": "teacher/f154291573.mp3",
 "Wow! Nice photo!": "teacher/c00c23d8f8.mp3",
 "Write about your family. Write 3–5 sentences.": "teacher/5473825d8e.mp3",
 "Yes, it is.": "teacher/ed64ef4313.mp3",
@@ -107,6 +185,7 @@
 "twelve": "teacher/ba62d6a74d.mp3"
 },
 "tom": {
+"Hello!": "tom/fabcc16c30.mp3",
 "Hello, Ben!": "tom/c6ab9f287d.mp3",
 "Yes, I am!": "tom/85acf52c37.mp3"
 }

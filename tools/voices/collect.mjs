@@ -2,7 +2,7 @@
 // Chạy: node tools/voices/collect.mjs 3-11 > /tmp/jobs.json   (hoặc cả lớp: node tools/voices/collect.mjs 3)
 // Mỗi dòng kết quả: { role, text, pack }. role là tên giọng trong tools/voices/voices.json; pack là unit ("3-11").
 import { GRADES } from '../../content/units.js';
-import { STORIES, loadStories } from '../../content/stories.js';
+import { STORIES, loadStories, useLines } from '../../content/stories.js';
 import { PROJECTS, PRAISE } from '../../content/projects.js';
 import { CAST } from '../../content/cast.js';
 
@@ -48,6 +48,7 @@ for (const key of keys) {
       });
       add(host, T.end || 'Thank you!');
     }
+    useLines(st).forEach(([role, text]) => add(role, text));   // phần "Dùng tiếng Anh" (st.use)
     st.words.forEach(w => { add('teacher', w.w); add(roleOf(st, (st.panels[w.panel].lines.find(l => l[1] === w.s) || [''])[0]), w.s); add('teacher', w.s); });
   }
   const pj = PROJECTS[key];

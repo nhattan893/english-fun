@@ -101,6 +101,7 @@ function eyes(style, c, hairC) {
 }
 function mouth(style) {
   if (style === 'grin') return `<path d="M-13 22 Q0 40 13 22 Z" fill="#B53A3A" stroke="#7d2626" stroke-width="2" stroke-linejoin="round"/><path d="M-9 23 L9 23 L8 27 L-8 27 Z" fill="#fff"/>`;
+  if (style === 'sad') return `<path d="M-11 31 Q0 21 11 31" fill="none" stroke="#7d2626" stroke-width="3.5" stroke-linecap="round"/>`;
   if (style === 'o') return `<ellipse cx="0" cy="28" rx="6" ry="7" fill="#B53A3A" stroke="#7d2626" stroke-width="2"/>`;
   return `<path d="M-11 24 Q0 34 11 24" fill="none" stroke="#7d2626" stroke-width="3.5" stroke-linecap="round"/>`;
 }
@@ -167,6 +168,7 @@ function bodyParts(cfg, T, TH, W, legH, skin, pose) {
   return s;
 }
 
+// opt.tears: nước mắt (bạn nhỏ bị lạc đang khóc, cfg.mouth 'sad')
 // cfg: nhân vật; opt.crop: 'head' (chỉ đầu, cho ảnh nhỏ) | 'full'; opt.pose: 'wave' | 'point' | 'cheer'; opt.adult: người lớn
 export function avatarSVG(cfg, opt = {}) {
   cfg = { ...PRESETS.boy, ...(cfg || {}) };
@@ -186,6 +188,7 @@ export function avatarSVG(cfg, opt = {}) {
     + `<ellipse ${fill(skin)} cx="0" cy="0" rx="54" ry="50"/>`
     + `<circle cx="-34" cy="18" r="8" fill="#FF8A8A" opacity=".35"/><circle cx="34" cy="18" r="8" fill="#FF8A8A" opacity=".35"/>`
     + eyes(cfg.eyes, eyeC, hairC) + mouth(cfg.mouth)
+    + (opt.tears ? `<path d="M-22 10 Q-27 20 -22 25 Q-17 20 -22 10 Z" fill="#7CC8FF" stroke="#3d8fd1" stroke-width="1.5"/><path d="M22 10 Q17 20 22 25 Q27 20 22 10 Z" fill="#7CC8FF" stroke="#3d8fd1" stroke-width="1.5"/>` : '')
     + (opt.mustache ? `<path d="M-16 18 Q-8 12 0 18 Q8 12 16 18 Q8 24 0 20 Q-8 24 -16 18 Z" fill="${shade(hairC, -0.1)}"/>` : '')
     + hairFront(cfg.hair, hairC)
     + accessory(cfg.acc, CLOTH_COLORS[cfg.topC] || '#4F7CFF')

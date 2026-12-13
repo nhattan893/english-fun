@@ -5,7 +5,7 @@
 
 import { GRADES } from '../content/units.js';
 import { EXAMS, EXAM_GRADES, EXAM_ACTS, isExamUnit, getExam, toTen } from '../content/exams.js';
-import { getStory, STORY_ACT_NAMES, storyItemCount, storyItemText } from '../content/stories.js';
+import { getStory, STORY_ACT_NAMES, USE_ACT_NAMES, storyItemCount, storyItemText } from '../content/stories.js';
 
 export const PASS = 0.75;            // điểm từ mức này trở lên = "đạt" một mục
 export const LEVELS = {              // mức nắm vững một unit / một kỹ năng
@@ -13,7 +13,7 @@ export const LEVELS = {              // mức nắm vững một unit / một k�
   mid:  { min: 0.5, name: 'Đang hình thành', icon: '~' },
   low:  { min: 0,   name: 'Cần hỗ trợ', icon: '!' },
 };
-export const ACT_NAMES = { words: 'Từ mới', choose: 'Nghe chọn hình', repeat: 'Nhắc lại câu', answer: 'Trả lời câu hỏi', ...STORY_ACT_NAMES, ...EXAM_ACTS, project: 'Dự án nói', project_write: 'Dự án viết' };
+export const ACT_NAMES = { words: 'Từ mới', choose: 'Nghe chọn hình', repeat: 'Nhắc lại câu', answer: 'Trả lời câu hỏi', ...STORY_ACT_NAMES, ...USE_ACT_NAMES, ...EXAM_ACTS, project: 'Dự án nói', project_write: 'Dự án viết' };
 // Hoạt động chạm chọn (không có ghi âm); dòng tổng kết nhiệm vụ (engine 'task') cũng không có ghi âm
 export const CLICK_ACTS = ['choose', 'story', 'task_find'];
 export const noAudio = a => CLICK_ACTS.includes(a.activity) || a.engine === 'task';
@@ -21,10 +21,10 @@ export const SKILLS = [
   { key: 'listen',  name: 'Nghe hiểu', acts: ['choose', 'story', 'task_find'],  hint: 'Nghe và chọn hình đúng, nghe hiểu truyện' },
   { key: 'vocab',   name: 'Từ vựng',   acts: ['words', 'wordctx'],   hint: 'Nói đúng từ mới (cả trong câu)' },
   { key: 'pattern', name: 'Mẫu câu',   acts: ['repeat'],  hint: 'Nghe và nhắc lại câu mẫu' },
-  { key: 'speak',   name: 'Nói (trả lời)', acts: ['answer', 'roleplay', 'task_tell'], hint: 'Trả lời câu hỏi, nói chuyện với nhân vật, làm nhiệm vụ nói' },
+  { key: 'speak',   name: 'Nói (trả lời)', acts: ['answer', 'roleplay', 'task_tell', 'use_branch', 'use_gap', 'use_help'], hint: 'Trả lời câu hỏi, nói chuyện với nhân vật, làm nhiệm vụ nói, dùng tiếng Anh trong tình huống' },
   { key: 'indep',   name: 'Tự lực',    acts: [],          hint: 'Tỉ lệ câu trả lời không cần bấm gợi ý' },
 ];
-const SPEAK_ACTS = ['words', 'repeat', 'answer', 'roleplay', 'task_tell', 'wordctx'];
+const SPEAK_ACTS = ['words', 'repeat', 'answer', 'roleplay', 'task_tell', 'wordctx', 'use_branch', 'use_gap', 'use_help'];
 const SESSION_GAP = 15 * 60 * 1000;  // nghỉ quá 15 phút = buổi học mới
 const DAY = 86400000;
 
@@ -44,7 +44,7 @@ export function chooseWords(u) {
 export const getUnitC = (g, n) => ((GRADES.find(x => x.grade === +g) || { units: [] }).units.find(u => u.u === +n));
 export function itemCount(u, act, grade) {
   if (!u) return 0;
-  if (STORY_ACT_NAMES[act]) return storyItemCount(getStory(grade, u.u), act);
+  if (STORY_ACT_NAMES[act] || USE_ACT_NAMES[act]) return storyItemCount(getStory(grade, u.u), act);
   return act === 'words' ? u.w.length : act === 'choose' ? chooseWords(u).length : act === 'repeat' ? u.s.length : u.q.length;
 }
 // Tổng số mục của unit: nếu unit có truyện, lấy con đường dài hơn (học theo truyện / luyện tập)
@@ -55,7 +55,7 @@ export function unitTotal(u, grade) {
 }
 export function itemText(g, n, act, i, fallback) {
   const u = getUnitC(g, n); if (!u) return fallback || '';
-  if (STORY_ACT_NAMES[act]) return storyItemText(getStory(g, n), act, i) || fallback || '';
+  if (STORY_ACT_NAMES[act] || USE_ACT_NAMES[act]) return storyItemText(getStory(g, n), act, i) || fallback || '';
   try {
     if (act === 'words') return u.w[i][0];
     if (act === 'choose') return chooseWords(u)[i].w[0];

@@ -55,7 +55,8 @@ function hairBack(style, c) {
   const f = fill(c);
   switch (style) {
     case 'bob': return `<path ${f} d="M-64 34 C-72 -50 -32 -72 0 -72 C32 -72 72 -50 64 34 C46 42 -46 42 -64 34 Z"/>`;
-    case 'long': return `<path ${f} d="M-64 10 C-72 -52 -32 -72 0 -72 C32 -72 72 -52 64 10 L70 96 C40 108 -40 108 -70 96 Z"/>`;
+    // Tóc dài: phần sau đầu + hai lọn rủ xuống hai bên vai. Giữa để trống (thấy cổ, áo) để dưới cằm không có mảng tóc trông như râu.
+    case 'long': return `<path ${f} d="M-64 10 C-72 -52 -32 -72 0 -72 C32 -72 72 -52 64 10 C68 40 72 68 68 86 C62 96 48 96 42 86 C40 66 42 50 44 40 Q0 18 -44 40 C-42 50 -40 66 -42 86 C-48 96 -62 96 -68 86 C-72 68 -68 40 -64 10 Z"/>`;
     case 'ponytail': return `<path ${f} d="M36 -54 C84 -66 100 -14 86 34 C80 54 64 50 68 30 C74 2 66 -26 40 -40 Z"/>`;
     case 'twin': return `<path ${f} d="M-46 -30 C-88 -26 -96 34 -78 64 C-68 54 -72 22 -52 -2 Z"/><path ${f} d="M46 -30 C88 -26 96 34 78 64 C68 54 72 22 52 -2 Z"/>`;
     case 'bun': return `<circle ${f} cx="0" cy="-70" r="21"/>`;

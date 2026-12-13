@@ -8,6 +8,7 @@ import { EXAM_GRADES } from '../content/exams.js';
 import { initExam, renderExamList, renderExamSpeak, renderExamWrite } from './exam.js';
 import { getStory, STORY_ACTS, storyItemCount, loadStories, storiesReady, loadAllStories } from '../content/stories.js';
 import { initStory, storySection, renderStory, renderRoleplay, renderFind, renderTell, renderWordCtx } from './story.js';
+import { initUse, useSection, renderBranch, renderGap, renderHelp } from './use.js';
 import { getProject } from '../content/projects.js';
 import { initProject, projectCard, renderProject } from './project.js';
 import { initProjectWrite, renderProjectWrite } from './project-write.js';
@@ -37,7 +38,7 @@ const canOpen = grade => allowedGrades().includes(grade);
 
 // ---------- Tiến độ ----------
 function itemsOf(unit, act, grade) {
-  if (STORY_ACTS.some(a => a.key === act)) return storyItemCount(getStory(grade, unit.u), act);
+  if (STORY_ACTS.some(a => a.key === act) || act.startsWith('use_')) return storyItemCount(getStory(grade, unit.u), act);
   if (act === 'words') return unit.w.length;
   if (act === 'choose') return chooseWords(unit).length;
   if (act === 'repeat') return unit.s.length;
@@ -147,6 +148,7 @@ function renderUnit(grade, n) {
     h('div', { class: 'unit-head' }, h('div', { class: 'num' }, `Lớp ${grade} · Unit ${u.u}`), h('h1', {}, u.t)),
     stopHeader(grade, u),
     st ? storySection(grade, u, st, actScore) : null,
+    st ? useSection(grade, u, st, actScore) : null,
     pj && st ? projectCard(grade, u, pj, projectDone(grade, u)) : null,
     st ? h('div', { class: 'path-head small' }, h('div', { class: 'path-pic' }, '🔁'), h('div', {}, h('b', {}, 'Luyện thêm'), h('div', { class: 'hint' }, 'Ôn từ và mẫu câu của unit'))) : null,
     h('div', { class: 'acts' + (st ? ' compact' : '') }, ...ACTS.map((a, i) => {
@@ -373,7 +375,8 @@ function route() {
     if (parts[3] === 'project_write') { const pj = getProject(grade, u.u); return pj && pj.writing ? renderProjectWrite(grade, u, pj) : renderUnit(grade, u.u); }
     if (parts[3] === 'project') { const pj = getProject(grade, u.u); return pj ? renderProject(grade, u, pj) : renderUnit(grade, u.u); }
     const st = getStory(grade, u.u);
-    const storyR = { story: renderStory, roleplay: renderRoleplay, task_find: renderFind, task_tell: renderTell, wordctx: renderWordCtx }[parts[3]];
+    const storyR = { story: renderStory, roleplay: renderRoleplay, task_find: renderFind, task_tell: renderTell, wordctx: renderWordCtx,
+      use_branch: st && st.use && st.use.branch ? renderBranch : null, use_gap: st && st.use && st.use.gap ? renderGap : null, use_help: st && st.use && st.use.help ? renderHelp : null }[parts[3]];
     if (storyR) return st ? storyR(grade, u, st) : renderUnit(grade, u.u);
     if (!ACTS.some(a => a.key === parts[3])) return renderUnit(grade, u.u);
     return renderSpeakAct(grade, u, parts[3]);
@@ -382,6 +385,7 @@ function route() {
 }
 
 initStory({ topbar, micButton, feedback, record, progress: () => progress, storyCount: (grade, u, act) => itemsOf(u, act, grade) });
+initUse({ topbar, micButton, record, progress: () => progress, storyCount: (grade, u, act) => itemsOf(u, act, grade) });
 initProject({ topbar, record });
 initProjectWrite({ topbar, record });
 initWorld({ topbar, unitScore, stars, student: () => backend.currentStudent() });

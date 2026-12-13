@@ -140,7 +140,7 @@ export const STORIES = {
         asks: ["Hello! Welcome to Family Day! Who's this?", "And who's this?", "Who's that?"],
         vi: 'Cô Hoa hỏi người đi cùng em là ai. Em nói người em muốn dẫn đến.',
         frame: "It's my ___.", model: "It's my mother.",
-        sorry: "Sorry? Who's this?",
+        sorry: "Sorry? Who's this?", hello: "Hello! Who's this?",
         people: {
           father:  { vi: 'bố', ideas: [['father', 'dad', 'daddy']], he: true, adult: true, pics: ['art:story/3-11/fam-father'], back: ['dad', 'Nice to meet you, too!'] },
           mother:  { vi: 'mẹ', ideas: [['mother', 'mom', 'mum', 'mommy', 'mummy']], she: true, adult: true, pics: ['art:story/3-11/fam-mother'], back: ['mum', 'Nice to meet you, too!'] },
@@ -159,18 +159,19 @@ export const STORIES = {
       // 2. Lỗ hổng thông tin: Mai có ảnh gia đình, em không thấy. Em phải HỎI mới biết ai là ai, bao nhiêu tuổi.
       gap: {
         title: 'Ảnh bí mật của Mai', en: 'Ask and find out', host: 'mai',
-        intro: 'Mai có một bức ảnh gia đình, nhưng em chưa nhìn thấy ai cả! Em chạm vào một ô rồi HỎI Mai bằng tiếng Anh để biết đó là ai, bao nhiêu tuổi. Em hỏi gì cũng được, Mai sẽ trả lời đúng điều em hỏi.',
+        intro: 'Mai có một bức ảnh gia đình, nhưng em chưa nhìn thấy ai cả! Em chạm vào một ô rồi HỎI Mai bằng tiếng Anh để biết đó là ai, bao nhiêu tuổi, tên gì. Em hỏi gì cũng được, Mai sẽ trả lời đúng điều em hỏi.',
+        // mỗi người có tên và tuổi thật, để Mai trả lời được mọi câu hỏi tự nhiên (ai, mấy tuổi, tên gì).
+        // Điều BẮT BUỘC phải hỏi: là ai (mọi ô) + tuổi (anh, chị em). Tên và tuổi bố mẹ: em hỏi thêm thì Mai vẫn trả lời.
         cards: [
-          { pic: 'art:story/use/mai-father', rel: 'father', he: true, adult: true },
-          { pic: 'art:story/use/mai-sister', rel: 'sister', she: true, age: 'four' },
-          { pic: 'art:story/use/mai-mother', rel: 'mother', she: true, adult: true },
-          { pic: 'art:story/use/mai-brother', rel: 'brother', he: true, age: 'nine' },
+          { pic: 'art:story/use/mai-father', rel: 'father', he: true, adult: true, name: 'Tuan', age: 'forty', n: 40 },
+          { pic: 'art:story/use/mai-sister', rel: 'sister', she: true, name: 'Na', age: 'four', n: 4, must: true },
+          { pic: 'art:story/use/mai-mother', rel: 'mother', she: true, adult: true, name: 'Lan', age: 'thirty-five', n: 35 },
+          { pic: 'art:story/use/mai-brother', rel: 'brother', he: true, name: 'Bao', age: 'nine', n: 9, must: true },
         ],
         // các câu hỏi em có thể dùng (gợi ý 2, 3); em không cần nói đúng y như vậy
-        asks: ["Who's this?", 'How old is he?', 'How old is she?', 'Is it your sister?'],
-        say: { pick: 'Tap a photo and ask me!', sorry: 'Sorry? Can you ask me again?', idk: "Ha ha! I don't know!", yes: 'Yes, it is!', no: "No, it isn't.",
-          known: 'You know! Ask me another question.', done: 'Thank you! Now you know my family!' },
-        // Sau khi biết hết, Ben hỏi em: lúc này em biết điều Ben chưa biết
+        asks: ["Who's this?", 'How old is he?', 'How old is she?', "What's his name?", "What's her name?", 'Is it your sister?'],
+        say: { pick: 'Tap a photo and ask me!', sorry: 'Sorry? Can you ask me again?', yes: 'Yes, it is!', no: "No, it isn't.",
+          done: 'Thank you! Now you know my family!', myName: "My name's Mai.", myAge: "I'm eight.", hello: 'Hello! Tap a photo and ask me!', hello2: 'Hello! Ask me a question!' },
         check: { who: 'Ben', voice: 'ben', pic: 'art:story/cast/ben-face', q: "How old is Mai's brother?", ideas: [['nine', '9']], frame: "He's ___.", model: "He's nine.", ok: 'Nine! Thank you!' },
       },
       // 3. Giúp nhân vật giải quyết vấn đề: bé Bin bị lạc mẹ ở Ngày hội. Em dùng câu đã học để giúp Bin.
@@ -180,6 +181,8 @@ export const STORIES = {
         bin: { name: 'Bin', voice: 'minh', cry: 'art:story/use/bin-cry', happy: 'art:story/use/bin', cryFace: 'art:story/use/bin-cry-face', face: 'art:story/use/bin-face' },
         mum: { voice: 'mum', pic: 'art:story/use/bin-mum', face: 'art:story/use/bin-mum-face' },
         narr: 'A little boy is crying.',
+        // em hỏi ngoài nhiệm vụ thì Bin vẫn trả lời
+        free: { name: "I'm Bin.", age: "I'm five.", sister: 'My sister is ten.', mother: 'My mother is with my sister.' },
         steps: [
           { goal: 'Hỏi tên bạn nhỏ', ideas: [['name', '/\\bwho are you\\b/']], ok: "I'm Bin.", greet: 'Hello...', other: 'Huhu...',
             vi: 'Em muốn biết tên bạn ấy. Em hỏi thế nào?', frame: "What's your ___?", model: "What's your name?" },
@@ -280,7 +283,7 @@ export const USE_ACTS = [
 ];
 export const useActsOf = st => (st && st.use ? USE_ACTS.filter(a => st.use[a.part]).map(a => ({ ...a, name: st.use[a.part].title })) : []);
 // Mục được chấm: branch = 3 người em dẫn đến; gap = 6 điều cần hỏi + 1 câu Ben hỏi; help = các bước giúp Bin
-export const gapFacts = G => G.cards.flatMap((c, i) => [{ card: i, kind: 'who' }, ...(c.age ? [{ card: i, kind: 'age' }] : [])]);
+export const gapFacts = G => G.cards.flatMap((c, i) => [{ card: i, kind: 'who' }, ...(c.must ? [{ card: i, kind: 'age' }] : [])]);
 function useCount(st, act) {
   const U = st && st.use; if (!U) return 0;
   if (act === 'use_branch') return U.branch ? U.branch.asks.length : 0;
@@ -302,7 +305,7 @@ export function useLines(st) {
   const voiceOf = id => (CAST[id] || {}).voice || 'teacher';
   if (U.branch) {
     const B = U.branch, v = voiceOf(B.host);
-    B.asks.forEach(t => add(v, t)); add(v, B.sorry); add(v, B.age.sorry); add(v, B.age.ok);
+    B.asks.forEach(t => add(v, t)); add(v, B.sorry); add(v, B.hello); add(v, B.age.sorry); add(v, B.age.ok);
     Object.values(B.reply).forEach(t => add(v, t)); B.end.forEach(t => add(v, t));
     Object.values(B.people).forEach(p => p.back && add(p.back[0], p.back[1]));
     add('teacher', B.model); add('teacher', B.age.model); add('teacher', 'Meow!'); add('teacher', 'Woof woof!');
@@ -310,13 +313,13 @@ export function useLines(st) {
   if (U.gap) {
     const G = U.gap, v = voiceOf(G.host);
     Object.values(G.say).forEach(t => add(v, t));
-    G.cards.forEach(c => { add(v, `It's my ${c.rel}.`); if (c.age) add(v, `${c.he ? 'He' : 'She'}'s ${c.age}.`); });
+    G.cards.forEach(c => { add(v, `It's my ${c.rel}.`); if (c.age) add(v, `${c.he ? 'He' : 'She'}'s ${c.age}.`); if (c.name) add(v, `${c.he ? 'His' : 'Her'} name is ${c.name}.`); });
     G.asks.forEach(t => add('teacher', t));
     if (G.check) { add(G.check.voice, 'Sorry?'); add(G.check.voice, G.check.q); add(G.check.voice, G.check.ok); add('teacher', G.check.model); }
   }
   if (U.help) {
     const H = U.help;
-    add('teacher', H.narr);
+    add('teacher', H.narr); Object.values(H.free).forEach(t => add(H.bin.voice, t));
     H.steps.forEach(s => {
       const v = s.mum ? H.mum.voice : H.bin.voice;
       [s.ok, s.greet, s.other, s.no, s.who, s.pickFirst].forEach(t => add(H.bin.voice, t));

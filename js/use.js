@@ -66,7 +66,7 @@ function speakBox(o) {
     const res = list.length ? o.judge(list) : { ok: null };   // ok null: máy không nghe được chữ, thầy cô nghe sau
     const sc = res.ok == null ? null : res.ok ? (res.score ?? 1) : (res.partial ?? 0);
     if (res.ok === false && !res.soft) tries++;
-    await save({ grade: o.grade, unit: o.u.u, activity: o.act, item_index: res.index ?? o.index(), prompt: o.prompt(), expected: res.expected || o.expected(),
+    if (!res.nosave) await save({ grade: o.grade, unit: o.u.u, activity: o.act, item_index: res.index ?? o.index(), prompt: o.prompt(), expected: res.expected || o.expected(),
       transcript: res.transcript || list[0] || null, alternatives: list.length ? list : null, engine: r.engine || 'none',
       auto_score: sc, support_level: support, duration_ms: r.durationMs,
       ...(res.ok === false && !res.soft && needsReview(sc, tries) ? { teacher_note: reviewNote(tries) } : {}) }, r);
@@ -175,10 +175,15 @@ export function renderBranch(grade, u, st) {
     hints: () => ({ vi: B.vi, frame: B.frame, model: B.model }),
     judge: list => {
       const b = bestCat(list, cats);
-      return b ? { ok: true, key: b.key, score: b.score, transcript: b.transcript, expected: `It's my ${b.key}.` } : { ok: false };
+      if (b) return { ok: true, key: b.key, score: b.score, transcript: b.transcript, expected: `It's my ${b.key}.` };
+      const hi = anyMatch(list, /\b(hello|hi|hey|good morning|good afternoon)\b/);
+      return hi ? { ok: false, soft: true, kind: 'hello', partial: 0.5, transcript: hi } : { ok: false };
     },
     onOk: res => choose(res.key, res.transcript),
-    onMiss: () => say(B.sorry, false, hostV),
+    onMiss: res => {
+      if (res.kind === 'hello') { addMsg(bubble('me', '🙂', res.transcript)); addMsg(bubble('them', hostPic, B.hello)); return say(B.hello, false, hostV); }
+      say(B.sorry, false, hostV);
+    },
     fallback: () => Object.entries(P).map(([k, p]) => h('button', { class: 'pick-fam', onclick: () => choose(k) }, p.pics[0], h('small', {}, p.vi))),
   });
   const ageTurn = () => ({
@@ -222,7 +227,7 @@ export function renderBranch(grade, u, st) {
 export function renderGap(grade, u, st) {
   const G = st.use.gap; const hostV = castVoice(G.host), hostPic = castPic(G.host);
   const F = gapFacts(G);
-  const known = G.cards.map(() => ({ who: false, age: false }));
+  const known = G.cards.map(() => ({ who: false, age: false, name: false }));
   let sel = -1, log = [], checking = false;
   const factIdx = (card, kind) => F.findIndex(f => f.card === card && f.kind === kind);
   const nKnown = () => F.filter(f => known[f.card][f.kind]).length;
@@ -235,15 +240,15 @@ export function renderGap(grade, u, st) {
     const k = known[i];
     return h('button', { class: 'person secret' + (i === sel ? ' on' : '') + (k.who ? ' shown' : ''), onclick: () => { if (checking) return; sel = i; draw(); } },
       h('span', { class: 'face' }, k.who ? c.pic : h('span', { class: 'mystery' }, '?')),
-      c.age ? h('span', { class: 'age' + (k.age ? '' : ' unk') }, k.age ? NUMS.indexOf(c.age) + 1 : '?') : null,
-      h('span', { class: 'rel' }, k.who ? c.rel : `#${i + 1}`));
+      k.age || c.must ? h('span', { class: 'age' + (k.age ? '' : ' unk') }, k.age ? c.n : '?') : null,
+      h('span', { class: 'rel' }, (k.who ? c.rel : `#${i + 1}`) + (k.name ? ' · ' + c.name : '')));
   })));
   const draw = () => {
     msgs = h('div', { class: 'chat' }, ...log.slice(-3));
     const C = G.check;
     mount(X.topbar(back(grade, u)), h('main', {},
       ...head('🕵️', G.title, nKnown(), F.length),
-      h('p', { class: 'use-goal' }, checking ? `🎯 Ben chưa biết gia đình Mai. Em biết rồi: em trả lời Ben nhé!` : `🎯 Em hỏi Mai để biết từng người là ai, bao nhiêu tuổi. Em đã biết ${nKnown()}/${F.length} điều.`),
+      h('p', { class: 'use-goal' }, checking ? `🎯 Ben chưa biết gia đình Mai. Em biết rồi: em trả lời Ben nhé!` : `🎯 Em hỏi Mai để biết từng người là ai, bao nhiêu tuổi (hỏi thêm tên cũng được). Em đã biết ${nKnown()}/${F.length} điều.`),
       photo(), msgs,
       checking
         ? h('div', {}, h('div', { class: 'chat' }, bubble('them now', C.pic, C.q, h('button', { class: 'mini', onclick: () => say(C.q, false, { voice: C.voice }) }, '🔊'))), speakBox(checkTurn()))
@@ -262,41 +267,57 @@ export function renderGap(grade, u, st) {
       else done(grade, u, 'use_gap', photo());
     }
   };
-  // Hiểu câu hỏi của em: hỏi "ai" / hỏi "mấy tuổi" / đoán "có phải ... không"
+  // Hiểu câu hỏi của em. Máy nghe trẻ nói thường thiếu chữ ("What his name", "how old he"), nên chỉ cần từ khóa:
+  //   hỏi chính Mai (your name / how old are you) · ai (who) · tên (name) · mấy tuổi (old / age / how) · đoán "Is it your sister?" · chào
+  const ABOUT = /\b(he|she|his|her|this|that|it|father|mother|brother|sister|dad|mum|mom)\b/;
   const judgeAsk = list => {
-    const c = G.cards[sel];
+    const c = sel >= 0 ? G.cards[sel] : null;
+    const whoIx = sel >= 0 ? factIdx(sel, 'who') : 0;
+    const me = list.find(tr => { const n = normalize(tr); return !ABOUT.test(n) && /\b(your name|how old are you|old are you)\b/.test(n); });
+    if (me) return { ok: true, soft: true, kind: /name/.test(normalize(me)) ? 'myName' : 'myAge', score: 0.5, nosave: sel < 0, transcript: me, index: whoIx };
+    if (!c) {
+      const hi = anyMatch(list, /\b(hello|hi|hey)\b/);
+      return hi ? { ok: true, soft: true, nosave: true, kind: 'hello', transcript: hi, index: 0 } : { ok: false, soft: true, nosave: true, kind: 'pick', transcript: list[0], index: 0 };
+    }
     const w = anyMatch(list, /\bwho\b/);
-    if (w) return { ok: true, kind: 'who', transcript: w, index: factIdx(sel, 'who'), expected: "Who's this?" };
+    if (w) return { ok: true, kind: 'who', transcript: w, index: whoIx, expected: "Who's this?" };
+    const nm = anyMatch(list, /\bname\b/);
+    if (nm) return { ok: true, kind: 'name', transcript: nm, index: whoIx, expected: c.he ? "What's his name?" : "What's her name?" };
     const a = anyMatch(list, /\b(how old|old|age)\b|\bhow\b/);
-    if (a) return { ok: true, kind: 'age', transcript: a, index: c.age ? factIdx(sel, 'age') : factIdx(sel, 'who'), expected: c.he ? 'How old is he?' : 'How old is she?' };
+    if (a) return { ok: true, kind: 'age', transcript: a, index: c.must ? factIdx(sel, 'age') : whoIx, expected: c.he ? 'How old is he?' : 'How old is she?' };
     const g = bestCat(list, fam);
-    if (g) return { ok: true, kind: 'guess', rel: g.key, transcript: g.transcript, index: factIdx(sel, 'who'), expected: `Is it your ${c.rel}?` };
-    return { ok: false, index: known[sel].who && c.age ? factIdx(sel, 'age') : factIdx(sel, 'who') };
+    if (g) return { ok: true, kind: 'guess', rel: g.key, transcript: g.transcript, index: whoIx, expected: `Is it your ${c.rel}?` };
+    const hi = anyMatch(list, /\b(hello|hi|hey)\b/);
+    if (hi) return { ok: true, soft: true, score: 0.5, kind: 'hello', transcript: hi, index: whoIx };
+    return { ok: false, index: known[sel].who && c.must ? factIdx(sel, 'age') : whoIx };
   };
   const askTurn = () => ({
-    act: 'use_gap', grade, u, index: () => factIdx(Math.max(sel, 0), 'who'), prompt: () => `Ô ${sel + 1} (${G.cards[Math.max(sel, 0)].rel})`, expected: () => "Who's this?",
-    canSpeak: () => (sel >= 0 ? true : '👆 Em chạm vào một ô trong ảnh trước, rồi hỏi Mai nhé.'),
+    act: 'use_gap', grade, u, index: () => factIdx(Math.max(sel, 0), 'who'), prompt: () => (sel < 0 ? 'Hỏi Mai (chưa chọn ô)' : `Ô ${sel + 1} (${G.cards[sel].rel})`), expected: () => "Who's this?",
     hints: () => {
       const c = G.cards[Math.max(sel, 0)], k = known[Math.max(sel, 0)];
-      const model = !k.who ? G.asks[0] : c.age && !k.age ? (c.he ? G.asks[1] : G.asks[2]) : G.asks[0];
-      return { vi: 'Em muốn biết người trong ô là ai, bao nhiêu tuổi. Em hỏi Mai bằng tiếng Anh. Em cũng có thể đoán: “Is it your sister?”', frame: "Who's ___? · How old is ___? · Is it your ___?", model };
+      const model = !k.who ? G.asks[0] : !k.age ? (c.he ? G.asks[1] : G.asks[2]) : !k.name ? (c.he ? G.asks[3] : G.asks[4]) : G.asks[0];
+      return { vi: 'Em chạm vào một ô, rồi hỏi Mai bằng tiếng Anh: người đó là ai, bao nhiêu tuổi, tên gì. Em cũng có thể đoán: “Is it your sister?”', frame: "Who's ___? · How old is ___? · What's his / her ___? · Is it your ___?", model };
     },
     judge: judgeAsk,
     onOk: (res, first) => {
       const c = G.cards[sel], k = known[sel];
+      if (res.kind === 'myName') return answer(res.transcript, G.say.myName);
+      if (res.kind === 'myAge') return answer(res.transcript, G.say.myAge);
+      if (res.kind === 'hello') return answer(res.transcript, sel < 0 ? G.say.hello : G.say.hello2);
       if (res.kind === 'who') { k.who = true; return answer(res.transcript || first || '🎤', `It's my ${c.rel}.`); }
-      if (res.kind === 'age') {
-        if (!c.age) return answer(res.transcript, G.say.idk);
-        k.age = true; return answer(res.transcript, `${c.he ? 'He' : 'She'}'s ${c.age}.`);
-      }
+      if (res.kind === 'age') { k.age = true; return answer(res.transcript, `${c.he ? 'He' : 'She'}'s ${c.age}.`); }
+      if (res.kind === 'name') { k.name = true; return answer(res.transcript, `${c.he ? 'His' : 'Her'} name is ${c.name}.`); }
       if (res.rel === c.rel) { k.who = true; return answer(res.transcript, G.say.yes); }
       return answer(res.transcript, G.say.no);
     },
-    onMiss: () => say(G.say.sorry, false, hostV),
-    fallback: () => [h('button', { class: 'big primary', onclick: () => {
+    onMiss: res => {
+      if (res.kind === 'pick') { addMsg(bubble('them', hostPic, G.say.pick)); return say(G.say.pick, false, hostV); }
+      say(G.say.sorry, false, hostV);
+    },
+    fallback: () => sel < 0 ? null : [h('button', { class: 'big primary', onclick: () => {
       const c = G.cards[sel], k = known[sel];
       if (!k.who) { k.who = true; answer(G.asks[0] + ' (câu mẫu)', `It's my ${c.rel}.`); }
-      else if (c.age && !k.age) { k.age = true; answer((c.he ? G.asks[1] : G.asks[2]) + ' (câu mẫu)', `${c.he ? 'He' : 'She'}'s ${c.age}.`); }
+      else if (!k.age) { k.age = true; answer((c.he ? G.asks[1] : G.asks[2]) + ' (câu mẫu)', `${c.he ? 'He' : 'She'}'s ${c.age}.`); }
       else draw();
     } }, 'Nghe câu mẫu và đi tiếp ➜')],
   });
@@ -373,6 +394,13 @@ export function renderHelp(grade, u, st) {
     if (then) return then();
     draw();
   };
+  // Câu hỏi tự nhiên ngoài nhiệm vụ: Bin vẫn trả lời (hỏi tên, tuổi, mẹ ở đâu, chị mấy tuổi), không tính là sai
+  const freeAnswer = list => {
+    const s = S(); if (s.mum) return null;
+    const hit = (re, t) => { const tr = anyMatch(list, re); return tr ? { ok: false, soft: true, kind: 'free', reply: t, partial: 0.5, transcript: tr } : null; };
+    return hit(/\b(your )?name\b/, H.free.name) || hit(/\b(how old|old are you)\b/, H.free.age)
+      || hit(/\b(sister|how old is she)\b/, H.free.sister) || hit(/\b(where|mother|mom|mum)\b/, H.free.mother) || null;
+  };
   const turn = () => {
     const s = S();
     return {
@@ -385,10 +413,14 @@ export function renderHelp(grade, u, st) {
           if (r.score >= 0.6) return { ok: true, kind: 'ask', score: r.score, transcript: r.transcript, expected: s.model };
           const w = anyMatch(list, /\bwho\b/);
           if (w) return { ok: false, soft: true, kind: 'who', partial: 0.5, transcript: w };
+          const fr = freeAnswer(list);
+          if (fr) return fr;
           return { ok: false };
         }
         const r = lastLine() ? scoreAnswer(list, { q: lastLine(), ideas: s.ideas }) : scoreIdeas(list, s.ideas);
         if (r.score >= 0.6) return { ok: true, score: r.score, transcript: r.transcript };
+        const fr = freeAnswer(list);
+        if (fr) return fr;
         if (s.greet) { const g = anyMatch(list, /\b(hello|hi|hey|are you ok|dont cry|do not cry)\b/); if (g) return { ok: false, soft: true, kind: 'greet', partial: 0.5, transcript: g }; }
         return { ok: false, transcript: r.transcript };
       },
@@ -403,7 +435,7 @@ export function renderHelp(grade, u, st) {
         return reply(heard, [[s.mum ? H.mum.face : binFace(), s.ok, s.mum ? mumV : binV]], nextStep);
       },
       onMiss: res => {
-        const t = res.kind === 'greet' ? s.greet : res.kind === 'who' ? s.who : s.mum ? 'Sorry?' : s.other || 'Sorry?';
+        const t = res.kind === 'free' ? res.reply : res.kind === 'greet' ? s.greet : res.kind === 'who' ? s.who : s.mum ? 'Sorry?' : s.other || 'Sorry?';
         if (res.transcript) addMsg(bubble('me', '🙂', res.transcript));
         addMsg(bubble('them', s.mum ? H.mum.face : binFace(), t));
         say(t, false, s.mum ? mumV : binV);

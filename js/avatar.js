@@ -19,6 +19,27 @@ export const OPTIONS = {
   acc:    [['none', 'Không'], ['glasses', 'Kính'], ['cap', 'Mũ lưỡi trai'], ['bow', 'Nơ'], ['headband', 'Băng đô'], ['flower', 'Kẹp hoa']],
 };
 
+// Món hợp với từng giới tính: bạn trai không có váy, tóc dài kiểu nữ, nơ, kẹp hoa;
+// bạn gái không có tóc nam (ngắn, dựng, rẽ ngôi, cắt sát) và mũ lưỡi trai.
+export const ALLOWED = {
+  boy:  { hair: ['short', 'spiky', 'side', 'buzz', 'curly'], top: ['tshirt', 'striped', 'long', 'hoodie', 'shirt'], bottom: ['shorts', 'pants'], acc: ['none', 'glasses', 'cap'] },
+  girl: { hair: ['bob', 'long', 'ponytail', 'twin', 'bun', 'curly'], top: ['tshirt', 'striped', 'long', 'hoodie', 'shirt', 'dress'], bottom: ['skirt', 'shorts', 'pants'], acc: ['none', 'glasses', 'bow', 'headband', 'flower'] },
+};
+const FALLBACK = { boy: { hair: 'short', top: 'tshirt', bottom: 'shorts', acc: 'none' }, girl: { hair: 'ponytail', top: 'tshirt', bottom: 'skirt', acc: 'none' } };
+// Các lựa chọn cho một giới tính (trang tạo nhân vật chỉ hiện những món này)
+export const optionsFor = (key, gender) => {
+  const ok = (ALLOWED[gender] || ALLOWED.boy)[key];
+  return ok ? OPTIONS[key].filter(([v]) => ok.includes(v)) : OPTIONS[key];
+};
+// Đổi món không hợp giới tính sang món hợp (dùng cho nhân vật đã lưu từ trước)
+export function fitGender(cfg) {
+  if (!cfg) return cfg;
+  const g = cfg.gender === 'girl' ? 'girl' : 'boy';
+  const out = { ...cfg, gender: g };
+  for (const k of Object.keys(ALLOWED[g])) if (!ALLOWED[g][k].includes(out[k])) out[k] = FALLBACK[g][k];
+  return out;
+}
+
 export const PRESETS = {
   boy:  { gender: 'boy', build: 'normal', height: 'medium', skin: 1, hair: 'short', hairC: 0, eyes: 'round', eyeC: 0, mouth: 'smile', top: 'tshirt', topC: 5, bottom: 'shorts', botC: 10, shoeC: 0, acc: 'none' },
   girl: { gender: 'girl', build: 'normal', height: 'medium', skin: 1, hair: 'ponytail', hairC: 1, eyes: 'big', eyeC: 0, mouth: 'smile', top: 'dress', topC: 7, bottom: 'skirt', botC: 6, shoeC: 4, acc: 'bow' },
@@ -202,5 +223,5 @@ export function avatarSVG(cfg, opt = {}) {
 
 // ---------- Lưu trên máy (theo từng học sinh) ----------
 const KEY = id => 'eng_avatar_' + (id || 'guest');
-export function loadAvatar(id) { try { return JSON.parse(localStorage.getItem(KEY(id))); } catch { return null; } }
+export function loadAvatar(id) { try { return fitGender(JSON.parse(localStorage.getItem(KEY(id)))); } catch { return null; } }
 export function saveAvatar(id, cfg) { localStorage.setItem(KEY(id), JSON.stringify(cfg)); }

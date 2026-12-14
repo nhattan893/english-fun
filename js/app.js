@@ -200,7 +200,8 @@ function feedback(result, sc, extra, res, tries = 0) {
       h('p', {}, 'Đã lưu bài nói của em! Thầy cô sẽ nghe và chấm nhé.'));
   }
   const n = stars(sc);
-  const msg = n === 3 ? ['🎉', 'Tuyệt vời!'] : n === 2 ? ['👍', 'Giỏi lắm! Gần đúng rồi.'] : n === 1 ? ['💪', 'Cố lên! Em thử lại nhé.']
+  const msg = n === 3 ? ['🎉', 'Tuyệt vời!'] : n === 2 && res && res.short ? ['👍', 'Đúng ý rồi! ' + (res.full ? `Em thử nói cả câu “${res.full}” để được 3 sao nhé.` : 'Em thử nói cả câu để được 3 sao nhé.')]
+    : n === 2 ? ['👍', 'Giỏi lắm! Gần đúng rồi.'] : n === 1 ? ['💪', 'Cố lên! Em thử lại nhé.']
     : res && res.rejected === 'parrot' ? ['🙂', 'Em vừa đọc lại câu hỏi. Em hãy trả lời câu hỏi nhé!']
     : heard ? ['🙂', 'Chưa đúng rồi. Em nghe lại và thử lần nữa nhé.'] : ['🙂', 'Máy chưa nghe rõ. Em nói lại to hơn nhé.'];
   beep(n >= 2);

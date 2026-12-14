@@ -73,7 +73,9 @@ const phonSim = (a, b) => (!a || !b || a[0] !== b[0] ? 0
   : 1 - lev(a, b) / Math.max(a.length, b.length));
 
 // Từ đồng âm hay gặp khi máy nghe số (chỉ theo một chiều: máy nghe "for" khi câu cần "four")
-const HOMO = { for: 'four', fore: 'four', to: 'two', too: 'two', won: 'one', ate: 'eight', tree: 'three', free: 'three', sank: 'thank', tank: 'thank', sing: 'thing' };
+const HOMO = { for: 'four', fore: 'four', to: 'two', too: 'two', won: 'one', ate: 'eight', tree: 'three', free: 'three', sank: 'thank', tank: 'thank', sing: 'thing',
+  // máy hay nghe nhầm từ trẻ nói
+  yami: 'yummy', yumi: 'yummy', yummie: 'yummy', yammy: 'yummy', yum: 'yummy' };
 const NUM_WORDS = new Set([...SMALL, ...Object.values(TENS), 'hundred', 'thousand', 'first', 'second', 'third', 'fourth', 'fifth']);
 
 // Âm tiết tên riêng tiếng Việt (viết không dấu). Một "ý" mà mọi cách nói đều là tên tiếng Việt
@@ -197,7 +199,101 @@ export function scoreAnswer(transcripts, item) {
   const list = (Array.isArray(transcripts) ? transcripts : [transcripts]).filter(Boolean);
   const ok = list.filter(tr => !NO_IDEA.test(normalize(tr)) && !isParrot(tr, item.q));
   if (!ok.length) return { score: 0, found: [], missing: item.ideas.map((_, i) => i), transcript: list[0] || '', rejected: list.length ? 'parrot' : null };
-  return scoreIdeas(ok, item.ideas);
+  const pol = ynPolarity(item);
+  if (!pol) return scoreIdeas(ok, item.ideas);
+  // Câu hỏi Có/Không: chấm từng cách nghe theo đúng ý (Có hay Không), rồi lấy cách tốt nhất
+  let best = null;
+  for (const tr of ok) {
+    const r = scoreYesNo(tr, item, pol);
+    if (!best || r.score > best.score) best = r;
+  }
+  return best;
+}
+
+// ---------- Câu hỏi Có/Không (Is the pasta yummy? / Can she cook? / Do you like...?) ----------
+// Giao tiếp: đúng ý là đạt. Với câu hỏi Có/Không, các cách sau đều được tính:
+//   "Yes." (trả lời ngắn, đúng ý)                      -> 2 sao (đạt), kèm gợi ý nói cả câu
+//   "Yes, it is." (câu trả lời ngắn đầy đủ, đổi chủ ngữ) -> 3 sao
+//   "The pasta is yummy." (nói lại ý của câu hỏi)        -> 3 sao (như trước)
+// Nhưng trả lời NGƯỢC ý thì không được tính: "No" / "It isn't yummy" khi đúng là "Yes", và ngược lại.
+// Câu hỏi hỏi ý riêng của em (Do you like...? ý có cả yes lẫn no) thì Có hay Không đều đúng.
+const AUX = 'is am are was were do does did can could will would have has may might shall should must';
+const AUX_SET = new Set(AUX.split(' '));
+const YN_Q = new RegExp('^(' + AUX.replace(/ /g, '|') + ')\\b');
+const YES_RE = /\b(yes|yeah|yep|yup|of course)\b/;
+const NEG_RE = /\b(no|not|nope|never)\b/;
+const PRON = 'i|you|he|she|it|we|they|there|this|that';
+// "yes it is", "no i do not", "yes she can", "yes there is"...
+const SHORT_RE = new RegExp('\\b(' + PRON + ') (' + AUX.replace(/ /g, '|') + ')\\b');
+const words = t => normalize(t).split(' ').filter(Boolean).map(stem);
+
+// Câu hỏi này cần trả lời Có ('+'), Không ('-'), tùy em ('any'), hay không phải câu hỏi Có/Không (null)
+export function ynPolarity(item) {
+  const q = normalize(String(item.q || '').split(/[?!.]/)[0]);
+  if (!YN_Q.test(q) || /\bor\b/.test(q)) return null;       // "Is the door big or small?" không phải câu Có/Không
+  const alts = item.ideas.map(l => l.filter(a => typeof a === 'string' && !a.startsWith('/')).map(normalize));
+  const hasYes = alts.some(l => l.some(a => YES_RE.test(a)));
+  const hasNeg = alts.some(l => l.some(a => NEG_RE.test(a) || /\bsorry\b/.test(a)));   // lời mời: Sorry, I can't cũng là một cách đáp
+  if (hasYes && hasNeg) return 'any';
+  if (hasYes) return '+';
+  if (hasNeg) return '-';
+  if (item.model) {
+    const m = normalize(item.model);
+    if (YES_RE.test(m)) return '+';
+    if (NEG_RE.test(m)) return '-';
+  }
+  // không có yes/no trong ý: chỉ coi là câu Có/Không khi ý cần nói nằm sẵn trong câu hỏi ("yummy" trong "Is the pasta yummy?")
+  return alts.length && alts.every(l => l.some(a => isEcho(a, q))) ? '+' : null;
+}
+// một cách nói có nằm sẵn trong câu hỏi không (hoặc chỉ là trợ động từ: can, did, was...)
+function isEcho(alt, q) {
+  const a = words(alt), qs = new Set(words(q));
+  return a.length > 0 && a.every(w => qs.has(w) || AUX_SET.has(w));
+}
+const PRON_SET = new Set(PRON.split('|').concat(['me', 'my', 'your', 'his', 'her', 'our', 'their']));
+function isStatement(n, q) {
+  const qw = words(String(q || '').split(/[?!.]/)[0]);
+  // bỏ trợ động từ đứng đầu câu hỏi; động từ chính phía sau (have, like, ride...) vẫn phải có
+  const qs = qw.slice(1).filter(w => !['is', 'am', 'are', 'was', 'were'].includes(w) && !FILL.has(w) && !STOP.has(w) && !PRON_SET.has(w));
+  const t = n.split(' ').filter(Boolean).map(stem);
+  if (!qs.length || !t.some(w => AUX_SET.has(w) || PRON_SET.has(w) || w === 'the')) return false;
+  // chủ ngữ phải đúng người được hỏi: hỏi "you" -> em nói "I/we"; hỏi "she" -> "she"; hỏi "this/that/it/the pasta" -> "it/this/that/the..."
+  const subj = qw[1], first = t.find(w => PRON_SET.has(w) || w === 'the');
+  const want = subj === 'you' ? ['i', 'we'] : ['he', 'she', 'they', 'we', 'i'].includes(subj) ? [subj] : ['it', 'this', 'that', 'the', 'there', 'they'];
+  if (!first || !want.includes(first)) return false;
+  // từ chính khớp đúng (cho phép thêm -s, -ed: plant -> planted); "cook" không khớp "cooking"
+  return qs.every(w => t.some(x => x === w || x === w + 'ed' || x === w + 'd' || HOMO[x] === w));
+}
+const AUX_FAM = { is: 'be', am: 'be', are: 'be', was: 'was', were: 'was', do: 'do', does: 'do', did: 'did', can: 'can', could: 'can', may: 'can',
+  will: 'will', would: 'would', have: 'have', has: 'have', shall: 'will', should: 'should', might: 'can', must: 'must' };
+function shortMatches(n, q) {
+  const fam = AUX_FAM[words(String(q || ''))[0]];
+  const m = n.match(new RegExp('\\b(' + PRON + ') (' + AUX.replace(/ /g, '|') + ')\\b', 'g')) || [];
+  return m.some(x => AUX_FAM[x.split(' ')[1]] === fam || (fam === 'can' && x.endsWith(' can')));
+}
+function scoreYesNo(tr, item, pol) {
+  const base = scoreIdeas([tr], item.ideas);
+  const n = normalize(tr);
+  const yes = YES_RE.test(n), neg = NEG_RE.test(n);
+  // trả lời ngược ý: không tính
+  if ((pol === '+' && neg) || (pol === '-' && yes && !neg)) return { ...base, score: 0, found: [], missing: item.ideas.map((_, i) => i), rejected: 'opposite' };
+  if (base.score >= 1) return base;
+  // em nói thành câu kể, đủ các từ chính của câu hỏi: "She can cook." / "I like the zoo." / "That is not Bill."
+  if (isStatement(n, item.q) && (pol === 'any' || (pol === '-') === neg))
+    return { ...base, score: 1, found: item.ideas.map((_, i) => i), missing: [] };
+  // "Sorry, I can't" không phải là "No" cho câu "Is that Bill?": chữ phủ định phải là "no", hoặc câu ngắn cùng trợ động từ với câu hỏi
+  const sNeg = /\b(no|nope)\b/.test(n) || (neg && shortMatches(n, item.q));
+  const said = pol === '+' ? yes : pol === '-' ? sNeg : (yes || sNeg);
+  if (!said) return base;
+  // câu ngắn sai trợ động từ ("Yes, she is." cho câu "Can you swim?") thường là em nói câu của bài khác: không cộng
+  if (SHORT_RE.test(n) && !shortMatches(n, item.q)) return base;
+  // đã nói đúng Có/Không. Câu ngắn đầy đủ ("Yes, it is.") và mọi ý còn thiếu chỉ là ý có sẵn trong câu hỏi -> trọn điểm
+  const q = normalize(String(item.q || '').split(/[?!.]/)[0]);
+  const restEcho = base.missing.every(i => item.ideas[i].some(a => typeof a === 'string' && !a.startsWith('/') && (isEcho(a, q) || YES_RE.test(normalize(a)) || NEG_RE.test(normalize(a)))));
+  const full = shortMatches(n, item.q) && restEcho;
+  const score = Math.max(base.score, full ? 1 : 0.8);
+  if (score <= base.score) return base;
+  return { ...base, score, found: item.ideas.map((_, i) => i), missing: [], short: !full, full: item.model || null };
 }
 
 // Chấm câu nhắc lại: tỉ lệ từ nội dung của câu mẫu xuất hiện trong lời nói

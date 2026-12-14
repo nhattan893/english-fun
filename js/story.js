@@ -293,7 +293,7 @@ export function renderRoleplay(grade, u, st) {
     const onDone = async r => {
       if (r.silent === true && !r.transcripts.length) { out.replaceChildren(h('p', { class: 'fb s0' }, '🔇 Máy chưa thu được tiếng của em. Em nói to hơn nhé.')); return; }
       tries++;
-      const res = r.transcripts.length ? scoreAnswer(r.transcripts, { q: t.say, ideas: t.ideas }) : null;
+      const res = r.transcripts.length ? scoreAnswer(r.transcripts, { q: t.say, ideas: t.ideas, model: t.model }) : null;
       const sc = res ? res.score : null;
       await save({ grade, unit: u.u, activity: 'roleplay', item_index: ti, prompt: t.say, expected: t.model,
         transcript: res ? res.transcript : (r.transcripts[0] || null), alternatives: r.transcripts.length ? r.transcripts : null,

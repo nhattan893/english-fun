@@ -3,7 +3,7 @@ import { h, mount, starsEl, toast } from './ui.js';
 import { celebrate } from './celebrate.js';
 import { EMOJI_ART } from './art-index.js';
 import { getWorld } from '../content/worlds.js';
-import { avatarSVG, loadAvatar, saveAvatar, randomAvatar, OPTIONS, PRESETS, SKINS, HAIR_COLORS, EYE_COLORS, CLOTH_COLORS } from './avatar.js';
+import { avatarSVG, loadAvatar, saveAvatar, randomAvatar, OPTIONS, optionsFor, fitGender, PRESETS, SKINS, HAIR_COLORS, EYE_COLORS, CLOTH_COLORS } from './avatar.js';
 
 let ctx = null;   // { topbar, unitScore, stars, student }
 export function initWorld(c) { ctx = c; }
@@ -280,19 +280,19 @@ export function renderAvatarMaker() {
   const panel = h('div', { class: 'av-panel' });
   const tabs = h('div', { class: 'av-tabs' });
   const thumb = (c, crop) => { const d = h('span', { class: 'av-thumb' + (crop ? ' head' : ''), 'data-noart': '' }); d.innerHTML = avatarSVG(c, crop ? { crop: 'head' } : {}); return d; };
-  const optGrid = (key, crop, labelOnly) => h('div', { class: 'av-opts' }, ...OPTIONS[key].map(([v, name]) =>
+  const optGrid = (key, crop, labelOnly) => h('div', { class: 'av-opts' }, ...optionsFor(key, cfg.gender).map(([v, name]) =>
     h('button', { class: 'av-opt' + (cfg[key] === v ? ' on' : ''), onclick: () => { set({ [key]: v }); } },
       labelOnly ? null : thumb({ ...cfg, [key]: v }, crop), h('span', { class: 'av-lab' }, name))));
   const swatches = (key, colors, title) => h('div', { class: 'av-sw-wrap' }, h('div', { class: 'av-sub' }, title),
     h('div', { class: 'av-sw' }, ...colors.map((c, i) => h('button', { class: 'sw' + (cfg[key] === i ? ' on' : ''), style: `background:${c}`, 'aria-label': title + ' ' + (i + 1), onclick: () => set({ [key]: i }) }))));
-  const set = patch => { cfg = { ...cfg, ...patch }; draw(); };
+  const set = patch => { cfg = fitGender({ ...cfg, ...patch }); draw(); };
   const draw = () => {
     preview.innerHTML = avatarSVG(cfg, { pose: 'wave' });
     tabs.replaceChildren(...TABS.map(t => h('button', { class: 'av-tab' + (t.k === tab ? ' on' : ''), onclick: () => { tab = t.k; draw(); } }, h('span', { class: 'ico' }, t.icon), t.name)));
     let body;
     if (tab === 'gender') body = [h('div', { class: 'av-opts two' }, ...OPTIONS.gender.map(([v, name]) =>
       h('button', { class: 'av-opt big' + (cfg.gender === v ? ' on' : ''), onclick: () => set({ ...PRESETS[v], skin: cfg.skin }) }, thumb({ ...PRESETS[v], skin: cfg.skin }), h('span', { class: 'av-lab' }, name)))),
-      h('p', { class: 'hint-txt' }, 'Bạn trai hay bạn gái đều chọn được mọi kiểu tóc, quần áo nhé.')];
+      h('p', { class: 'hint-txt' }, 'Chọn bạn trai hay bạn gái trước nhé. Tóc và quần áo sẽ hiện theo bạn em chọn.')];
     else if (tab === 'body') body = [h('div', { class: 'av-sub' }, 'Vóc dáng'), optGrid('build'), h('div', { class: 'av-sub' }, 'Chiều cao'), optGrid('height')];
     else if (tab === 'skin') body = [h('div', { class: 'av-opts' }, ...SKINS.map((c, i) => h('button', { class: 'av-opt' + (cfg.skin === i ? ' on' : ''), onclick: () => set({ skin: i }) }, thumb({ ...cfg, skin: i }, true))))];
     else if (tab === 'hair') body = [swatches('hairC', HAIR_COLORS, 'Màu tóc'), h('div', { class: 'av-sub' }, 'Kiểu tóc'), optGrid('hair', true)];

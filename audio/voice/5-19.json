@@ -1,9 +1,9 @@
 {
 "bill": {
-"Fantastic! It's exciting!": "bill/d88a69b521.mp3",
+"Fantastic! It's exciting!": "bill/d88a69b521-p.mp3",
 "How far is it from Da Nang to Hoi An?": "bill/9edb43224c.mp3",
-"I think it's beautiful. Look at the lanterns!": "bill/1074f4458c.mp3",
-"Next time, can we visit Hue? How far is it from Da Nang to Hue?": "bill/bf985afd75.mp3"
+"I think it's beautiful. Look at the lanterns!": "bill/1074f4458c-p.mp3",
+"Next time, can we visit Hue? How far is it from Da Nang to Hue?": "bill/bf985afd75-p.mp3"
 },
 "mai": {
 "Good!": "mai/31dd45b0d0.mp3",
@@ -19,7 +19,7 @@
 "What do you think of Ba Na Hills?": "mai/d9b3a4d9fd.mp3",
 "What do you think of Dragon Bridge?": "mai/5f41124770.mp3",
 "What do you think of Ha Long Bay?": "mai/de4bf2cf0b.mp3",
-"What do you think of Hoi An Old Town, Bill?": "mai/3a79249821.mp3",
+"What do you think of Hoi An Old Town, Bill?": "mai/3a79249821-p.mp3",
 "What do you think of Hoi An Old Town?": "mai/fe2b4bec73.mp3",
 "What do you think of Phu Quoc Island?": "mai/d60f39aa99.mp3",
 "What do you think of your town?": "mai/ce73b1bbab.mp3",
@@ -27,28 +27,28 @@
 "Yes!": "mai/24b19d1f21.mp3"
 },
 "mr_long": {
-"Good! Forty.": "mr_long/96e4ef4a6a.mp3",
-"Great! One hundred.": "mr_long/00eb154297.mp3",
+"Good! Forty.": "mr_long/96e4ef4a6a-p.mp3",
+"Great! One hundred.": "mr_long/00eb154297-p.mp3",
 "Hoi An has a lot of lanterns.": "mr_long/371ed6868c.mp3",
 "It's about forty kilometres.": "mr_long/da1064d971.mp3",
 "It's about one hundred kilometres.": "mr_long/eb6d52e314.mp3",
 "It's about twenty-nine kilometres.": "mr_long/5f1a67dcad.mp3",
-"That's right! Exciting.": "mr_long/d9bf00940a.mp3",
+"That's right! Exciting.": "mr_long/d9bf00940a-p.mp3",
 "The countryside is very peaceful.": "mr_long/0d4a11e1a5.mp3",
 "The flowers are beautiful.": "mr_long/642b77b581.mp3",
 "The funfair is exciting!": "mr_long/0dff8d5f57.mp3",
-"Yes! Beautiful.": "mr_long/b0759d47f0.mp3",
-"Yes! Lanterns.": "mr_long/bb1ae2eb6c.mp3",
-"Yes! Peaceful.": "mr_long/0200501f3c.mp3"
+"Yes! Beautiful.": "mr_long/b0759d47f0-p.mp3",
+"Yes! Lanterns.": "mr_long/bb1ae2eb6c-p.mp3",
+"Yes! Peaceful.": "mr_long/0200501f3c-p.mp3"
 },
 "teacher": {
 "Beautiful poster!": "teacher/4910fe7e51.mp3",
 "Beautiful writing!": "teacher/691295d69e.mp3",
 "Class 5A is on a school trip to Hoi An Old Town.": "teacher/ea654ea285.mp3",
 "Fantastic": "teacher/993945fa2a.mp3",
-"Fantastic! It's exciting!": "teacher/b338b027c4.mp3",
+"Fantastic! It's exciting!": "teacher/b338b027c4-p.mp3",
 "Great job!": "teacher/d113258b27.mp3",
-"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78-p.mp3",
 "Great sentences!": "teacher/ad9a4e6a25.mp3",
 "How did they go on the river?": "teacher/be863817f5.mp3",
 "How far is it from Can Tho to Vinh Long?": "teacher/550b97e40c.mp3",
@@ -69,7 +69,7 @@
 "It's about twenty-nine kilometres.": "teacher/3e121a33e8.mp3",
 "Keep trying!": "teacher/85fe2003e7.mp3",
 "She thinks it's peaceful.": "teacher/bd74aa1d49.mp3",
-"The next day, they go to My Son.": "teacher/30775e9310.mp3",
+"The next day, they go to My Son.": "teacher/30775e9310-p.mp3",
 "Very creative!": "teacher/1961a0fa38.mp3",
 "What did Bill look at in Hoi An?": "teacher/65a0db7c8c.mp3",
 "What do you think of Hoi An Old Town?": "teacher/bb2655e516.mp3",
@@ -77,7 +77,7 @@
 "What does Mai think of My Son?": "teacher/e7540399c8.mp3",
 "What is the place?": "teacher/ac5a52812a.mp3",
 "Where does Bill want to visit next time?": "teacher/fed3fb217a.mp3",
-"Write about a place of interest in Viet Nam. Write 3–4 sentences.": "teacher/22a7c95571.mp3",
+"Write about a place of interest in Viet Nam. Write 3–4 sentences.": "teacher/22a7c95571-p.mp3",
 "Your English is clear!": "teacher/77871223d3.mp3",
 "beautiful": "teacher/6f28f93736.mp3",
 "exciting": "teacher/08e2a5f1cf.mp3",

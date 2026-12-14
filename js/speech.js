@@ -81,20 +81,38 @@ export async function say(text, slow = false, opts = {}) {
   return sayTTS(text, slow, opts);
 }
 
+// Tách lời thành từng câu theo . ! ? (không tách "Mr." "Mrs." "Ms." "Dr.")
+export function sentences(text) {
+  const t = String(text).replace(/\b(Mr|Mrs|Ms|Dr|St)\./gi, '$1\u2024');
+  return (t.match(/[^.!?…]+(?:[.!?…]+["')\]]*|$)/g) || [t])
+    .map(x => x.trim().replace(/\u2024/g, '.')).filter(x => /[a-z0-9]/i.test(x));
+}
+
 function sayTTS(text, slow, opts) {
   return new Promise(resolve => {
     if (!canSpeak) return resolve();
     stopSpeaking();
     // máy đọc đọc "Ha ha" rất máy móc: bỏ đi, chỉ đọc phần lời
     const t = String(text).replace(/\b(ha|he|hee|hi)(?:[\s,-]+\1)+\b[!.]?\s*/gi, '').trim() || text;
-    const u = new SpeechSynthesisUtterance(t);
-    if (voice) u.voice = voice;
-    u.lang = voice ? voice.lang : 'en-US';
-    u.rate = slow ? 0.6 : 0.85;
-    if (opts.pitch) u.pitch = opts.pitch;   // giọng nhân vật: trẻ em cao hơn
-    u.onend = u.onerror = () => resolve();
-    speechSynthesis.speak(u);
-    setTimeout(resolve, 8000 + t.length * 150);
+    // Đọc từng câu một (máy đọc hay đọc liền nhiều câu không nghỉ): "Hello! My name is Nam." -> 2 lượt, nghỉ giữa
+    const parts = sentences(t);
+    let i = 0, over = false;
+    const finish = () => { if (!over) { over = true; resolve(); } };
+    const next = () => {
+      if (over) return;
+      if (i >= parts.length) return finish();
+      const u = new SpeechSynthesisUtterance(parts[i++]);
+      if (voice) u.voice = voice;
+      u.lang = voice ? voice.lang : 'en-US';
+      u.rate = slow ? 0.6 : 0.85;
+      if (opts.pitch) u.pitch = opts.pitch;   // giọng nhân vật: trẻ em cao hơn
+      u.onend = () => (i < parts.length ? setTimeout(next, slow ? 450 : 300) : finish());
+      u.onerror = finish;
+      speechSynthesis.speak(u);
+    };
+    playing = () => { playing = null; finish(); };
+    next();
+    setTimeout(finish, 8000 + t.length * 150 + parts.length * 500);
   });
 }
 

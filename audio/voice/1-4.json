@@ -1,7 +1,7 @@
 {
 "mary": {
 "And this is a duck.": "mary/e37bd49c51.mp3",
-"Hello, dog!": "mary/83b95d8db5.mp3",
+"Hello, dog!": "mary/83b95d8db5-p.mp3",
 "This is a desk.": "mary/bff12e621c.mp3"
 },
 "teacher": {
@@ -12,7 +12,7 @@
 "Find the door.": "teacher/f2125ab33b.mp3",
 "Find the duck.": "teacher/4f424f7263.mp3",
 "Great job!": "teacher/d113258b27.mp3",
-"Great job! Thank you!": "teacher/f85efd7e78.mp3",
+"Great job! Thank you!": "teacher/f85efd7e78-p.mp3",
 "Great sentences!": "teacher/ad9a4e6a25.mp3",
 "I love your family photo!": "teacher/e8208aefde.mp3",
 "Keep trying!": "teacher/85fe2003e7.mp3",
@@ -31,7 +31,7 @@
 "tom": {
 "Good job!": "tom/497b7bacf7.mp3",
 "Great!": "tom/9a93ec4962.mp3",
-"Quack, quack!": "tom/1b171757c4.mp3",
+"Quack, quack!": "tom/1b171757c4-p.mp3",
 "Super!": "tom/0decb39358.mp3",
 "This is a desk.": "tom/8a156b7f64.mp3",
 "This is a dog.": "tom/9e3911ae88.mp3",

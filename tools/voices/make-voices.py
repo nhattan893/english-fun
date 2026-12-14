@@ -22,6 +22,33 @@ md = os.environ.get('MODEL_DIR', '/tmp/tts')
 K = Kokoro(os.path.join(md, 'kokoro-v1.0.onnx'), os.path.join(md, 'voices-v1.0.bin'))
 LAUGH = re.compile(r"\b(ha|he|hee|hi)(?:[\s,-]+\1)+\b[!.]?\s*", re.I)
 
+# Ngắt nghỉ theo dấu câu (14/12/2026): Kokoro đọc cả đoạn nhiều câu gần như liền một hơi
+# ("Hello! My name is Nam. Nice to meet you!" chỉ nghỉ ~0,08 giây). Nên tách câu ra đọc riêng
+# rồi chèn khoảng lặng: hết câu (. ! ?) nghỉ PAUSE_END, dấu phẩy/chấm phẩy/hai chấm nghỉ PAUSE_COMMA.
+PAUSE_END, PAUSE_COMMA, PAUSE_TAIL = 0.42, 0.2, 0.08
+ABBR = re.compile(r"\b(Mr|Mrs|Ms|Dr|St|Mt)\.", re.I)
+SPLIT = re.compile(r"([.!?…]+[\"')\]]*|[,;:])\s+(?=\S)")
+
+def segments(text):
+    """Tách lời thành [(đoạn, khoảng nghỉ sau đoạn)] theo dấu câu."""
+    t = ABBR.sub(lambda m: m.group(1) + '\u2024', text)   # Mr. -> Mr․ (không coi là hết câu)
+    out, pos = [], 0
+    for m in SPLIT.finditer(t):
+        chunk = t[pos:m.end()].strip()
+        if re.search(r'[a-z0-9]', chunk, re.I):
+            out.append([chunk, PAUSE_COMMA if m.group(1) in ',;:' else PAUSE_END])
+        elif out: out[-1][0] += ' ' + chunk
+        pos = m.end()
+    rest = t[pos:].strip()
+    if rest:
+        if re.search(r'[a-z0-9]', rest, re.I) or not out: out.append([rest, PAUSE_TAIL])
+        else: out[-1][0] += ' ' + rest
+    if out: out[-1][1] = PAUSE_TAIL
+    return [(c.replace('\u2024', '.'), p) for c, p in out]
+
+def is_split(text):
+    return len(segments(LAUGH.sub('', text).strip() or text)) > 1
+
 def tts(role, text, speed=None):
     v = VOICES[role]
     a, _ = K.create(text, voice=v['voice'], speed=speed or v['speed'], lang='en-us')
@@ -69,13 +96,15 @@ def render(role, text):
     out = []
     for kind, t in parts:
         if kind == 'say':
-            out.append(tts(role, t))
+            for chunk, pause in segments(t):
+                out.append(np.concatenate([tts(role, chunk), np.zeros(int(pause * SR), np.float32)]))
         else:
             # Người dùng thấy tiếng cười ghép nghe quái dị (08/12): mặc định bỏ, chỉ đọc phần lời.
             # Có thu âm thật audio/voice/laugh/<vai>.wav thì mới chèn tiếng cười.
             if os.path.exists(os.path.join(OUT, 'laugh', role + '.wav')):
                 clip, _ = laugh_clip(role); out.append(resample(clip, 1 / shift))
-    a = np.concatenate([np.concatenate([x, np.zeros(int(0.08 * SR), np.float32)]) for x in out])
+        if kind != 'say' and out: out.append(np.zeros(int(PAUSE_END * SR), np.float32))
+    a = np.concatenate(out)
     return a, shift
 
 def save_mp3(a, shift, path):
@@ -96,9 +125,11 @@ def main(jobs_file, default_pack=None):
         for j in pj:
             role, text = j['role'], j['text']
             h = hashlib.sha1(f'{VOICES[role]}|{text}'.encode()).hexdigest()[:10]
-            rel = f'{role}/{h}.mp3'; path = os.path.join(OUT, rel)
+            multi = is_split(text)   # câu có ngắt nghỉ: tên file đuôi -p (đổi tên để điện thoại không dùng bản cũ đọc liền)
+            rel = f'{role}/{h}{"-p" if multi else ""}.mp3'; path = os.path.join(OUT, rel)
             old = index.get(role, {}).get(text)
-            if old and os.path.exists(os.path.join(OUT, old)): continue   # đã có (kể cả bản -v2 đặt tên tay)
+            if old and os.path.exists(os.path.join(OUT, old)) and (not multi or old.endswith('-p.mp3')):
+                continue   # đã có (kể cả bản -v2 đặt tên tay)
             if not os.path.exists(path):
                 os.makedirs(os.path.dirname(path), exist_ok=True)
                 save_mp3(*render(role, text), path)

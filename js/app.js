@@ -6,7 +6,7 @@ import { h, mount, starsEl, toast, shuffle } from './ui.js';
 import { renderTeacher } from './teacher.js';
 import { EXAM_GRADES } from '../content/exams.js';
 import { initExam, renderExamList, renderExamSpeak, renderExamWrite } from './exam.js';
-import { getStory, STORY_ACTS, storyItemCount, loadStories, storiesReady, loadAllStories } from '../content/stories.js';
+import { getStory, STORY_ACTS, actsOf, storyItemCount, loadStories, storiesReady, loadAllStories } from '../content/stories.js';
 import { initStory, storySection, renderStory, renderRoleplay, renderFind, renderTell, renderWordCtx } from './story.js';
 import { initUse, useSection, renderBranch, renderGap, renderHelp } from './use.js';
 import { getProject } from '../content/projects.js';
@@ -147,10 +147,8 @@ function renderUnit(grade, n) {
   mount(topbar('#/'), h('main', {},
     h('div', { class: 'unit-head' }, h('div', { class: 'num' }, `Lớp ${grade} · Unit ${u.u}`), h('h1', {}, u.t)),
     stopHeader(grade, u),
-    st ? storySection(grade, u, st, actScore) : null,
-    st ? useSection(grade, u, st, actScore) : null,
-    pj && st ? projectCard(grade, u, pj, projectDone(grade, u)) : null,
-    st ? h('div', { class: 'path-head small' }, h('div', { class: 'path-pic' }, '🔁'), h('div', {}, h('b', {}, 'Luyện thêm'), h('div', { class: 'hint' }, 'Ôn từ và mẫu câu của unit'))) : null,
+    // Khởi động đứng đầu: học từ và mẫu câu trước, rồi mới vào truyện (người dùng chọn 15/12).
+    st ? h('div', { class: 'path-head warmup' }, h('div', { class: 'path-pic' }, '🔤'), h('div', {}, h('b', {}, 'Khởi động: Học từ và mẫu câu'), h('div', { class: 'hint' }, 'Làm trước để hiểu truyện dễ hơn'))) : null,
     h('div', { class: 'acts' + (st ? ' compact' : '') }, ...ACTS.map((a, i) => {
       const sc = actScore(grade, u, a.key);
       return h('a', { class: 'act', href: `#/act/${grade}/${n}/${a.key}` },
@@ -158,7 +156,9 @@ function renderUnit(grade, n) {
         h('div', {}, h('div', { class: 'name' }, a.name), h('div', { class: 'en' }, a.en)),
         sc != null ? starsEl(stars(sc)) : h('span', { class: 'new' }, 'Bắt đầu'));
     })),
-    pj && !st ? projectCard(grade, u, pj, projectDone(grade, u)) : null));
+    st ? storySection(grade, u, st, actScore) : null,
+    st ? useSection(grade, u, st, actScore) : null,
+    pj ? projectCard(grade, u, pj, projectDone(grade, u)) : null));
 }
 const projectDone = (grade, u) => { const p = progress[`${grade}-${u.u}`] || {}; return { speak: !!p.project, write: !!p.project_write }; };
 
@@ -325,7 +325,9 @@ function renderChoose(grade, u) {
 function renderDone(grade, u, act) {
   const sc = actScore(grade, u, act) ?? 0;
   const idx = ACTS.findIndex(a => a.key === act);
-  const nextAct = ACTS[idx + 1];
+  // Xong phần khởi động thì đi tiếp sang truyện (nếu unit có truyện)
+  const st = getStory(grade, u.u);
+  const nextAct = ACTS[idx + 1] || (st ? actsOf(st)[0] : null);
   mount(topbar(`#/unit/${grade}/${u.u}`), h('main', { class: 'center-page' },
     h('div', { class: 'big-emoji' }, '🏆'), h('h2', {}, 'Em đã hoàn thành!'), starsEl(stars(sc)),
     h('div', { class: 'nav' },

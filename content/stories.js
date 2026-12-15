@@ -1,6 +1,6 @@
 // HỌC THEO NGỮ CẢNH (bản mẫu 12/2026): mỗi unit có một câu chuyện và các hoạt động dùng ngôn ngữ thật.
 // Thứ tự học: 1) xem truyện, hiểu qua hình  2) nói chuyện với nhân vật  3) nhiệm vụ nghe  4) nhiệm vụ nói
-// 5) từ mới, luôn nằm trong câu của truyện. Phần luyện tập cũ của unit vẫn giữ ở mục "Luyện thêm".
+// 5) từ mới, luôn nằm trong câu của truyện. Phần luyện tập cũ của unit nay là mục "Khởi động: Học từ và mẫu câu", đứng đầu trang unit.
 //
 // Mỗi câu chuyện, theo khóa "lớp-unit":
 //   cast:   nhân vật { tên: { pic: hình, voice: giọng đọc tạo sẵn (tools/voices/voices.json), pitch: độ cao giọng máy đọc dự phòng (trẻ em cao hơn) } }

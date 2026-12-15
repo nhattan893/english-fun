@@ -14,6 +14,7 @@ import { isExamUnit, examLabel, examOfUnit } from '../content/exams.js';
 import { tabProjects, projectSheet } from './teacher-projects.js';
 import { storagePanel } from './teacher-storage.js';
 import { tabFeedback, loadFeedback, unheardCount } from './teacher-feedback.js';
+import { loadStudyTime, classLimitPanel, studentLimitCell, classTimePanel, studentTimePanel, timeSheet } from './teacher-time.js';
 
 const T = {
   tab: 'overview', classId: null, classes: [], students: [], hidden: [], attempts: null, notes: [], notesOk: true, cls: null,
@@ -50,6 +51,7 @@ async function loadData() {
   try { T.notes = ids.length ? await backend.listNotes(ids) : []; T.notesOk = true; }
   catch (e) { T.notes = []; T.notesOk = e.message !== 'need_sql'; if (T.notesOk) console.warn(e); }
   await loadFeedback(T);
+  await loadStudyTime(T);
   T.cls = analyzeClass(T.students, T.attempts);
   if (!T.sid || !T.students.some(s => s.id === T.sid)) T.sid = T.students[0] ? T.students[0].id : null;
 }
@@ -149,6 +151,7 @@ function tabOverview() {
     kpis, alert,
     panel('Nhóm học sinh và gợi ý can thiệp', 'Máy tự xếp nhóm theo mức độ tham gia và mức nắm vững. Bấm tên một em để xem hồ sơ và gợi ý cụ thể.', groups),
     panel('Tiến độ và mức độ tham gia', 'Bấm tiêu đề cột để sắp xếp. Bấm tên em để xem hồ sơ.', progressTable()),
+    classTimePanel({ T, panel, sname, openStudent }),
     examPanel(),
     heatmapPanel(),
     h('div', { class: 'two' },
@@ -322,7 +325,7 @@ function tabStudent() {
     ...SKILLS.map(k => h('tr', {}, h('td', {}, k.name, h('div', { class: 'hint' }, k.hint)), h('td', {}, meter(r.skills[k.key])), h('td', { class: 'num' }, pct(C.skills[k.key])), h('td', {}, r.skills[k.key] == null ? '—' : levelChip(levelOf(r.skills[k.key]))))));
 
   body(pick, head, kpis, sugg, charts, panel('Bảng điểm kỹ năng', null, h('div', { class: 'scroll' }, skillTbl)),
-    unitStrips(x), examStudentPanel(x), pairsPanel(x), recentPanel(x), notesPanel(s));
+    studentTimePanel({ T, panel }, s), unitStrips(x), examStudentPanel(x), pairsPanel(x), recentPanel(x), notesPanel(s));
 }
 
 function unitStrips(x) {
@@ -459,13 +462,15 @@ function tabStudents() {
     unassigned.length ? h('div', { class: 'warnbox' }, `⚠️ ${unassigned.length} em chưa được chọn khối (đang thấy tất cả các lớp): `, unassigned.map(s => s.name).join(', '), '.') : null,
     real.length ? h('div', { class: 'trow' }, h('span', {}, 'Chuyển cả lớp sang: '),
       ...GRADES.map(g => h('button', { class: 'small', onclick: () => { if (confirm(`Cho cả ${real.length} học sinh của lớp này học chương trình Lớp ${g.grade}?`)) changeGrade(real.map(s => s.id), g.grade); } }, 'Lớp ' + g.grade))) : null,
-    h('div', { class: 'scroll' }, h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Học sinh'), h('th', {}, 'Mã đăng nhập'), h('th', {}, 'Học chương trình'), h('th', {}, '')),
+    h('div', { class: 'scroll' }, h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Học sinh'), h('th', {}, 'Mã đăng nhập'), h('th', {}, 'Học chương trình'), h('th', { title: 'Mỗi lần / mỗi ngày (phút). Để trống = theo lớp, 0 = không giới hạn' }, 'Giới hạn riêng'), h('th', {}, '')),
       ...T.students.map((s, i) => h('tr', {}, h('td', {}, i + 1), h('td', {}, s.name), h('td', { class: 'mono' }, s.code),
         h('td', {}, s.id === 'demo-student' ? '' : h('select', { class: 'gsel' + (s.grade ? '' : ' unset'), onchange: e => changeGrade([s.id], e.target.value ? +e.target.value : null) }, ...gradeOpts(s.grade))),
+        h('td', {}, studentLimitCell(T, s)),
         h('td', {}, s.id === 'demo-student' ? '' : h('button', { class: 'small', onclick: async () => { if (confirm('Ẩn học sinh ' + s.name + '? (dữ liệu vẫn giữ)')) { await backend.removeStudent(s.id); renderTeacher(); } } }, 'Ẩn')))))),
     (T.hidden || []).length ? h('details', { class: 'hidden-st' }, h('summary', {}, `Học sinh đã ẩn (${T.hidden.length})`),
       h('table', { class: 'tbl' }, ...T.hidden.map(s => h('tr', {}, h('td', {}, s.name), h('td', { class: 'mono' }, s.code),
         h('td', {}, h('button', { class: 'small', onclick: async () => { try { await backend.restoreStudent(s.id); toast('Đã hiện lại ' + s.name); renderTeacher(); } catch (e) { toast(e.message, 5000); } } }, 'Hiện lại')))))) : null,
+    classLimitPanel({ T, panel, redraw: draw }),
     h('h3', {}, 'Thêm học sinh'), ta,
     h('div', { class: 'trow' },
       h('label', {}, 'Học chương trình: ', newGrade),
@@ -531,6 +536,8 @@ function buildSheets() {
     'Mức gợi ý': a.support_level ?? '', 'Độ dài ghi âm (giây)': a.duration_ms ? +(a.duration_ms / 1000).toFixed(1) : '', 'Thiết bị': a.device || '', 'File ghi âm': a.audio_path || '' }))]);
   const proj = projectSheet(T.attempts || [], sname, code);
   if (proj.length) sheets.push(['Dự án cuối unit', proj]);
+  const tsheet = timeSheet(T, sname);
+  if (tsheet.length) sheets.push(['Thời gian học mỗi ngày', tsheet]);
   sheets.push(['Ghi chú giáo viên', T.notes.map(n => ({ 'Thời điểm': D(n.created_at), 'Họ tên': sname(n.student_id), 'Ghi chú': n.note }))]);
   return sheets;
 }

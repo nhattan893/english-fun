@@ -18,6 +18,8 @@ const newCode = () => Array.from({ length: 6 }, () => CODE_ALPHA[Math.floor(Math
 // kho ghi âm chỉ nhận kiểu gốc (audio/webm, audio/mp4...): bỏ phần ';codecs=...'
 const baseMime = t => ((t || '').split(';')[0].trim() || 'audio/webm').replace('audio/x-m4a', 'audio/mp4');
 const extOf = mime => (/mp4|m4a|aac/.test(mime) ? 'm4a' : /ogg/.test(mime) ? 'ogg' : 'webm');
+// ngày theo giờ Việt Nam (UTC+7), dạng 2026-12-15
+const vnDay = t => new Date(t + 7 * 3600e3).toISOString().slice(0, 10);
 const device = () => (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'mobile' : 'desktop') + ' ' +
   ((navigator.userAgent.match(/(Edg|Chrome|Firefox|Safari|CriOS|FxiOS)\/[\d.]+/) || [''])[0]);
 
@@ -169,6 +171,32 @@ class DemoBackend {
   async sendReply(student, replyTo, blob, durationMs) {
     return this._putFeedback({ student_id: student.id, kind: 'reply', sender: 'teacher', reply_to: replyTo, duration_ms: durationMs, consent: true }, blob, student.grade);
   }
+  // --- giới hạn thời gian học (giống hàm study_beat trên máy chủ) ---
+  async studyBeat(sec) {
+    const st = this.currentStudent(); if (!st) return null;
+    const dbs = ls.get('db_students', []).find(s => s.id === st.id) || {};
+    const cls = ls.get('db_classes', []).find(c => c.id === dbs.class_id) || {};
+    const pick = (...v) => v.find(x => x != null);
+    const lim_s = pick(dbs.limit_session_min, cls.limit_session_min, 30), lim_d = pick(dbs.limit_day_min, cls.limit_day_min, 60), rest = pick(cls.rest_min, 30);
+    const all = ls.get('db_study', []), now = Date.now(), today = vnDay(now);
+    let add = Math.max(0, Math.min(sec || 0, 90));
+    const mine = all.filter(r => r.student_id === st.id).sort((a, b) => b.last_beat.localeCompare(a.last_beat));
+    let cur = mine[0], sess = 0;
+    if (cur && cur.day === today && now - Date.parse(cur.last_beat) - add * 1000 < Math.max(rest, 1) * 60000) {
+      if (add > 0) { add = Math.min(add, Math.ceil((now - Date.parse(cur.last_beat)) / 1000) + 5); cur.seconds += add; cur.last_beat = new Date(now).toISOString(); }
+      sess = cur.seconds;
+    } else if (add > 0) {
+      cur = { id: uid(), student_id: st.id, day: today, started_at: new Date(now).toISOString(), last_beat: new Date(now).toISOString(), seconds: add };
+      all.push(cur); sess = add;
+    }
+    ls.set('db_study', all);
+    const day_sec = all.filter(r => r.student_id === st.id && r.day === today).reduce((t, r) => t + r.seconds, 0);
+    const rest_until = lim_s > 0 && sess >= lim_s * 60 ? new Date(Date.parse(cur.last_beat) + rest * 60000).toISOString() : null;
+    return { session_sec: sess, day_sec, session_min: lim_s, day_min: lim_d, rest_min: rest, rest_until, now: new Date(now).toISOString() };
+  }
+  async listStudyTime(studentIds) { return ls.get('db_study', []).filter(r => studentIds.includes(r.student_id)); }
+  async setClassLimits(classId, patch) { const all = ls.get('db_classes', []); for (const c of all) if (c.id === classId) Object.assign(c, patch); ls.set('db_classes', all); }
+  async setStudentLimits(ids, patch) { const all = ls.get('db_students', []); for (const s of all) if (ids.includes(s.id)) Object.assign(s, patch); ls.set('db_students', all); }
 }
 
 // =================================================================
@@ -413,9 +441,26 @@ class CloudBackend {
     const { data, error } = await this.sb.from('feedback').insert({ student_id: student.id, kind: 'reply', sender: 'teacher', reply_to: replyTo, audio_path: path, duration_ms: durationMs, consent: true, device: device() }).select().single();
     if (error) throw sqlErr(error); return data;
   }
+  // --- giới hạn thời gian học (bảng study_sessions, hàm study_beat: supabase/update-2026-12-gioi-han-gio.sql) ---
+  async studyBeat(sec) {
+    const { data, error } = await this.sb.rpc('study_beat', { p_seconds: Math.round(sec || 0) });
+    if (error) throw limitErr(error); return data;
+  }
+  async listStudyTime(studentIds) {
+    const since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10), out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await this.sb.from('study_sessions').select('student_id,day,seconds,started_at,last_beat').in('student_id', studentIds)
+        .gte('day', since).order('started_at').range(from, from + 999);
+      if (error) throw limitErr(error); out.push(...data); if (data.length < 1000) break;
+    }
+    return out;
+  }
+  async setClassLimits(classId, patch) { const { error } = await this.sb.from('classes').update(patch).eq('id', classId); if (error) throw limitErr(error); }
+  async setStudentLimits(ids, patch) { const { error } = await this.sb.from('students').update(patch).in('id', ids); if (error) throw limitErr(error); }
 }
 
 // bảng mới chưa được tạo trên máy chủ => báo cần chạy SQL
+const limitErr = e => (/study_|limit_|rest_min|schema cache|relation|function/i.test(e.message || '') ? new Error('need_sql_time') : e);
 const sqlErr = e => (/parent_requests|feedback|relation|schema cache/i.test(e.message || '') ? new Error('need_sql') : e);
 
 // Gửi thêm một bản ghi âm bài nói sang Google Drive của giáo viên (thư mục Bài nói > Lớp > tên HS > Unit).

@@ -10,6 +10,8 @@ Cả 5 lớp bám tên unit, từ vựng, mẫu câu của sách (Lesson 1, 2 t�
 - `supabase/update-2026-12-lop-1-5.sql`: cho phép chọn khối Lớp 1 đến Lớp 5 (chạy một lần, sau `update-2026-12-khoi-lop.sql`)
 - `supabase/update-2026-12-phan-hoi.sql`: nút 💬 gửi lời nhắn giọng nói, ba mẹ xác nhận theo yêu cầu của GV, GV trả lời bằng giọng nói (chạy một lần)
 - `js/feedback.js`, `js/teacher-feedback.js`: giao diện phần trên (học sinh / thẻ "📣 Phụ huynh" của GV)
+- `supabase/update-2026-12-gioi-han-gio.sql`: giới hạn thời gian học (mặc định 30 phút mỗi lần, 60 phút mỗi ngày, nghỉ 30 phút), bảng `study_sessions` đếm phút học thật (chạy một lần)
+- `js/time-limit.js`, `js/teacher-time.js`: phần trên ở trang học sinh (nhắc còn 5 phút, màn hình nghỉ) và ở Bảng GV (đặt giới hạn, xem phút học mỗi ngày)
 - `supabase/update-2026-12-sua-loi.sql`: giới hạn nhập sai mã học sinh (chạy một lần)
 - `supabase/schema.sql`: tạo bảng, quyền truy cập và kho ghi âm (chạy trong Supabase > SQL Editor)
 - `js/scorer.js`: chấm theo nội dung và đủ ý (không chấm phát âm)

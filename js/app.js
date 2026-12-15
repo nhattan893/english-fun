@@ -16,6 +16,7 @@ import { getWorld } from '../content/worlds.js';
 import { celebrate } from './celebrate.js';
 import { syncFeedbackFab, bannerSlot } from './feedback.js';
 import { renderDriveCheck } from './drive-check.js';
+import { startTimeLimit, stopTimeLimit, blocked as timeBlocked, renderRest } from './time-limit.js';
 import { initWorld, worldHome, renderAvatarMaker, avatarMini, stopHeader } from './world.js';
 
 const ACTS = [
@@ -77,7 +78,7 @@ function topbar(back) {
     back ? h('a', { class: 'back', href: back }, '←') : h('span', { class: 'logo' }, '🦉'),
     h('div', { class: 'title' }, 'English Fun'),
     st ? h('a', { class: 'me-link', href: '#/avatar', title: 'Nhân vật của em' }, avatarMini()) : null,
-    st ? h('button', { class: 'who', onclick: async () => { if (confirm('Đăng xuất?')) { await backend.logout(); location.hash = '#/'; route(); } } }, st.name) : null);
+    st ? h('button', { class: 'who', onclick: async () => { if (confirm('Đăng xuất?')) { stopTimeLimit(); await backend.logout(); location.hash = '#/'; route(); } } }, st.name) : null);
 }
 // Mở web từ Zalo/Facebook: micro thường bị chặn. Nhắc mở bằng Safari/Chrome.
 function inAppBanner() {
@@ -97,7 +98,7 @@ function renderLogin() {
     msg.textContent = '';
     if (!input.value.trim()) { msg.textContent = 'Em hãy nhập mã do thầy cô gửi nhé.'; return; }
     btn.disabled = true; btn.textContent = 'Đang vào...';
-    try { await backend.studentLogin(input.value); await loadProgress(); flushOffline(backend).catch(console.warn); location.hash = '#/'; route(); }
+    try { await backend.studentLogin(input.value); await loadProgress(); flushOffline(backend).catch(console.warn); await startTimeLimit(route); location.hash = '#/'; route(); }
     catch (e) { msg.textContent = e.message === 'invalid_code' ? 'Mã chưa đúng. Em kiểm tra lại nhé!' : e.message === 'too_many_tries' ? 'Em nhập sai nhiều lần quá. Em đợi 1 tiếng rồi thử lại, hoặc nhờ thầy cô kiểm tra mã nhé.' : 'Có lỗi: ' + e.message; }
     finally { btn.disabled = false; btn.textContent = 'Vào học ➜'; }
   };
@@ -355,6 +356,8 @@ function route() {
   if (parts[0] === 'teacher') return renderTeacher();
   if (parts[0] === 'kiem-tra-drive') return renderDriveCheck(topbar);
   if (!backend.currentStudent()) return renderLogin();
+  const rest = timeBlocked();                                   // hết giờ học: màn hình nghỉ
+  if (rest) { stopSpeaking(); return renderRest(rest, topbar, route); }
   if (parts[0] === 'avatar') return renderAvatarMaker();
   if ((parts[0] === 'exams' || parts[0] === 'exam') && !(canOpen(+parts[1]) && EXAM_GRADES.includes(+parts[1]))) {
     history.replaceState(null, '', '#/'); return renderHome();
@@ -399,7 +402,7 @@ window.addEventListener('online', () => { if (backend.currentStudent()) flushOff
   try { await backend.init(); } catch (e) { console.error(e); }
   if (backend.currentStudent()) {
     try { await backend.refreshStudent(); } catch (e) { console.warn(e); }   // lấy khối lớp mới nhất
-    if (backend.currentStudent()) { await loadProgress(); flushOffline(backend).catch(console.warn); }
+    if (backend.currentStudent()) { await loadProgress(); flushOffline(backend).catch(console.warn); await startTimeLimit(route); }
   }
   if (!canSpeak) toast('Máy này chưa đọc được tiếng Anh. Em thử bằng Chrome nhé.', 4000);
   route();

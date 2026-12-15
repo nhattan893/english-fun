@@ -182,7 +182,7 @@ export const STORIES = {
       { who: 'Nam', say: 'What nationality is Jack?', vi: 'Jack là người Úc.', board: [[P('jack'), 'Jack'], ['🇦🇺', 'Australian']], point: 1, frame: "He's ___.", model: "He's Australian.", ideas: [['australia']], reply: 'Yes!' },
       { who: 'Nam', say: 'What nationality is Akiko?', vi: 'Akiko là người Nhật.', board: [[P('akiko'), 'Akiko'], ['🇯🇵', 'Japanese']], point: 1, frame: "She's ___.", model: "She's Japanese.", ideas: [['japan']], reply: "That's right!" },
       { who: 'Nam', say: "What's Bill like?", vi: 'Bill hay giúp đỡ.', board: [[P('bill'), 'Bill'], ['🤝', 'helpful']], point: 1, frame: "He's ___.", model: "He's helpful.", ideas: [['helpful']], reply: 'Yes, he is!' },
-      { who: 'Nam', say: 'What nationality are you?', vi: 'Em là người Việt Nam.', frame: "I'm ___.", model: "I'm Vietnamese.", ideas: [['vietnam']], reply: 'Me too!' },
+      { who: 'Nam', say: 'What nationality are you?', vi: 'Em là người Việt Nam.', frame: "I'm ___.", model: "I'm Vietnamese.", ideas: [['vietnamese', 'vietnam']], reply: 'Me too!' },
       { who: 'Nam', say: "What's your best friend like?", vi: 'Bạn thân của em là người thế nào?', frame: "He's ___. / She's ___.", model: "She's friendly and clever.", ideas: [['friendly', 'helpful', 'clever', 'active', 'kind', 'funny', 'nice', 'smart', 'good', 'gentle']], reply: 'Great friend!' },
     ],
     find: {

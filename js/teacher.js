@@ -12,6 +12,7 @@ import {
 } from './analytics.js';
 import { isExamUnit, examLabel, examOfUnit } from '../content/exams.js';
 import { tabProjects, projectSheet } from './teacher-projects.js';
+import { answerKey } from './answer-key.js';
 import { storagePanel } from './teacher-storage.js';
 import { tabFeedback, loadFeedback, unheardCount } from './teacher-feedback.js';
 
@@ -418,11 +419,13 @@ function card(a) {
   const d = new Date(a.created_at);
   const sc = scoreOf(a);
   const written = a.activity === 'exam_write', isEx = isExamUnit(a.unit);
+  const key = written ? null : answerKey(a);
   return h('div', { class: 'rec' },
     h('div', { class: 'rec-head' }, h('a', { class: 'lnk', onclick: () => openStudent(a.student_id) }, h('b', {}, sname(a.student_id))), ` · Lớp ${a.grade} ${isEx ? examLabel(a.unit) : 'U' + a.unit} · ${ACT_NAMES[a.activity] || a.activity}`,
       needsTeacher(a) ? h('span', { class: 'badge-review', title: a.teacher_note }, '🎧 GV nghe lại') : null,
       h('span', { class: 'time' }, d.toLocaleString('vi-VN'))),
-    h('div', {}, 'Đề: ', h('i', {}, a.prompt || ''), (a.activity === 'answer' || isEx) && a.expected ? h('span', { class: 'hint' }, (written ? ' · Đáp án: ' : ' · Mẫu: ') + a.expected) : null),
+    h('div', {}, 'Đề: ', h('i', {}, a.prompt || ''), (written || (!key && (a.activity === 'answer' || isEx))) && a.expected ? h('span', { class: 'hint' }, (written ? ' · Đáp án: ' : ' · Mẫu: ') + a.expected) : null),
+    key ? keyBox(key, noAudio(a)) : null,
     written ? h('div', {}, 'Em viết: ', h('b', {}, a.transcript || '(bỏ trống)')) :
     !noAudio(a) ? h('div', {}, 'Máy nghe: ', h('b', {}, a.transcript || '(không nghe được)'), a.engine && a.engine !== 'none' ? h('span', { class: 'hint' }, ' [' + a.engine + ']') : null) : h('div', {}, 'Đã chọn: ', h('b', {}, a.transcript)),
     h('div', {}, 'Máy chấm: ', h('b', {}, pct(a.auto_score)), a.activity === 'answer' ? ` · Gợi ý dùng: mức ${a.support_level || 0}` : '',
@@ -430,6 +433,24 @@ function card(a) {
     !noAudio(a) && !written ? audioBtn(a, '▶ Nghe bài nói') : null,
     !noAudio(a) ? h('div', { class: 'trow' }, 'Giáo viên chấm: ', scoreBtns) : null);
 }
+
+// Ô "Đáp án để so": em đang làm gì, ai hỏi, tranh em thấy, các câu được chấp nhận và các ý máy tìm.
+// Suy từ nội dung unit theo mã câu (js/answer-key.js), nên bài nộp từ trước cũng có.
+const STARS = n => '⭐'.repeat(n);
+function keyBox(k, click) {
+  const pics = [k.who && k.who.pic, ...(k.pics || [])].filter(Boolean);
+  return h('div', { class: 'akey' },
+    h('div', { class: 'akey-ctx' },
+      pics.length ? h('span', { class: 'akey-pics' }, ...pics.map(p => h('span', { class: 'akey-pic' }, p))) : null,
+      h('span', {}, k.who && k.who.name && !(k.ctx || '').startsWith(k.who.name) ? h('b', {}, k.who.name + ': ') : null, k.ctx || '')),
+    k.models && k.models.length ? h('div', { class: 'akey-row' }, h('span', { class: 'akey-lb' }, click ? 'Đáp án đúng:' : 'Câu đúng:'),
+      h('span', { class: 'akey-list' }, ...k.models.map(m => h('span', { class: 'akey-ans' },
+        click ? null : h('span', { class: 'akey-st', title: m.stars + ' sao' }, STARS(m.stars)), ' ', h('b', {}, m.text), m.note ? h('small', {}, ' (' + m.note + ')') : null)))) : null,
+    !click && k.ideas && k.ideas.length ? h('div', { class: 'akey-row' }, h('span', { class: 'akey-lb' }, 'Máy tìm ý:'),
+      h('span', { class: 'akey-list' }, ...k.ideas.map((alts, i) => h('span', { class: 'akey-idea', title: 'Ý ' + (i + 1) + ': nói một trong các cách này' }, alts.join(' / '))))) : null,
+    !click && k.tip ? h('div', { class: 'akey-tip' }, '💡 ' + k.tip) : null);
+}
+const keyText = a => { const k = a.activity === 'exam_write' ? null : answerKey(a); return k && k.models ? k.models.map(m => m.text + ' (' + m.stars + '★)').join(' | ') : ''; };
 
 // =================================================================
 // LỚP & MÃ HỌC SINH
@@ -526,7 +547,7 @@ function buildSheets() {
     'Chênh lệch': P(p.delta), 'Máy nghe lần đầu': p.firstTry.transcript || '', 'Máy nghe sau cùng': p.lastTry.transcript || '', 'Thời điểm đầu': D(p.firstTry.created_at), 'Thời điểm sau cùng': D(p.lastTry.created_at) })))]);
   const code = id => (T.students.find(s => s.id === id) || {}).code || '';
   sheets.push(['Lượt làm bài (thô)', (T.attempts || []).slice().reverse().map(a => ({ 'Thời điểm': D(a.created_at), 'Ngày': dayKey(a.created_at), 'Họ tên': sname(a.student_id), 'Mã': code(a.student_id),
-    'Lớp': a.grade, 'Unit': isExamUnit(a.unit) ? examLabel(a.unit) : a.unit, 'Hoạt động': ACT_NAMES[a.activity] || a.activity, 'Mục số': a.item_index, 'Đề': a.prompt || '', 'Đáp án / câu mẫu': a.expected || '',
+    'Lớp': a.grade, 'Unit': isExamUnit(a.unit) ? examLabel(a.unit) : a.unit, 'Hoạt động': ACT_NAMES[a.activity] || a.activity, 'Mục số': a.item_index, 'Đề': a.prompt || '', 'Đáp án / câu mẫu': a.expected || '', 'Câu được chấp nhận': keyText(a),
     'Máy nghe được': a.transcript || '', 'Bộ nhận dạng': a.engine || '', 'Máy chấm (%)': P(a.auto_score), 'GV chấm (%)': P(a.teacher_score), 'Điểm dùng (%)': P(scoreOf(a)), 'Cần GV nghe lại': needsTeacher(a) ? 'Có' : '',
     'Mức gợi ý': a.support_level ?? '', 'Độ dài ghi âm (giây)': a.duration_ms ? +(a.duration_ms / 1000).toFixed(1) : '', 'Thiết bị': a.device || '', 'File ghi âm': a.audio_path || '' }))]);
   const proj = projectSheet(T.attempts || [], sname, code);

@@ -695,3 +695,5 @@ body.sheet-open{overflow:hidden}
 .use-crowd .k .age{position:absolute;top:2px;right:-6px;background:var(--p);color:#fff;font-weight:800;font-size:12px;border-radius:10px;padding:0 5px}
 @media (max-width:420px){.use-fig img.story-art{width:76px;height:95px}.use-fig.slot{width:56px;height:90px}}
 @media (max-width:420px){.use-crowd .m img.story-art{width:50px;height:62px}.use-crowd .k img.story-art{width:40px;height:50px;margin-left:-18px}}
+.path-head.warmup .path-pic{background:#fff4dc}
+.path-head.warmup + .acts{margin-bottom:22px}

@@ -710,3 +710,12 @@ body.sheet-open{overflow:hidden}
 @media (max-width:420px){.use-crowd .m img.story-art{width:50px;height:62px}.use-crowd .k img.story-art{width:40px;height:50px;margin-left:-18px}}
 .path-head.warmup .path-pic{background:#fff4dc}
 .path-head.warmup + .acts{margin-bottom:22px}
+
+/* Giới hạn thời gian học */
+.time-up{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;background:#fff4d6;color:#7a5a00;border:2px solid #ffd36b;border-radius:14px;padding:10px 16px;font-weight:700;box-shadow:0 4px 14px #0002;max-width:min(92vw,520px);text-align:center}
+.rest-page p{max-width:460px;margin:8px auto;color:var(--mut)}
+.rest-page .rest-when{font-size:22px;font-weight:800;color:var(--p);margin:16px auto}
+.limit-box{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.limit-box input,.lim-in{width:64px;text-align:center}
+.lim-in.set{border-color:var(--p);font-weight:700}
+.nowrap{white-space:nowrap} .tbl td.num.warn{background:#fff1d6;color:#8a5a00;font-weight:700}

@@ -122,6 +122,19 @@ textarea{width:100%}
 .rec{background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;font-size:15px;display:grid;gap:3px}
 .rec-head{display:flex;gap:4px;flex-wrap:wrap}
 .rec .time{margin-left:auto;color:var(--mut);font-size:13px}
+.akey{background:#f1fbf5;border:1px solid #cdeedb;border-radius:12px;padding:7px 10px;margin:3px 0;display:grid;gap:4px;font-size:14.5px}
+.akey-ctx{display:flex;gap:8px;align-items:center;color:#2b4a3a}
+.akey-pics{display:flex;gap:4px;flex:none}
+.akey-pic{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;background:#fff;border-radius:10px;font-size:30px;overflow:hidden}
+.akey-pic img{max-width:100%;max-height:100%;width:auto;height:auto}
+.akey-pic:has(img[src*="/p"]){width:86px}
+.akey-row{display:flex;gap:6px;align-items:baseline}
+.akey-lb{flex:none;color:var(--mut);font-size:13px;min-width:74px}
+.akey-list{display:flex;flex-wrap:wrap;gap:4px 12px}
+.akey-st{font-size:11px;letter-spacing:-2px}
+.akey-ans small{color:var(--mut)}
+.akey-idea{background:#fff;border:1px dashed #9fd5b6;border-radius:8px;padding:0 7px}
+.akey-tip{font-size:13px;color:#5b6b60}
 .score-btns{display:inline-flex;gap:6px}
 audio{width:100%;max-width:360px;height:36px}
 @media (max-width:420px){.card .pic{font-size:64px}.mic{width:130px;height:130px}.choice{font-size:52px}}

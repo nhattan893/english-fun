@@ -197,7 +197,9 @@ export function isParrot(transcript, question) {
 }
 export function scoreAnswer(transcripts, item) {
   const list = (Array.isArray(transcripts) ? transcripts : [transcripts]).filter(Boolean);
-  const ok = list.filter(tr => !NO_IDEA.test(normalize(tr)) && !isParrot(tr, item.q));
+  // câu mẫu trùng câu nhân vật nói ("Touch your head!" -> "Touch your head."): nói lại là đúng, không tính là đọc lại câu hỏi
+  const echoOk = !!item.model && isParrot(item.model, item.q);
+  const ok = list.filter(tr => !NO_IDEA.test(normalize(tr)) && (echoOk || !isParrot(tr, item.q)));
   if (!ok.length) return { score: 0, found: [], missing: item.ideas.map((_, i) => i), transcript: list[0] || '', rejected: list.length ? 'parrot' : null };
   const pol = ynPolarity(item);
   if (!pol) return scoreIdeas(ok, item.ideas);
@@ -299,6 +301,10 @@ function scoreYesNo(tr, item, pol) {
 // Chấm câu nhắc lại: tỉ lệ từ nội dung của câu mẫu xuất hiện trong lời nói
 const STOP = new Set(['a','an','the','is','am','are','i','you','he','she','it','we','they','to','of','and','my','your','his','her','do','does','at','in','on','this','that','please','be','with','some','there','not','for','what','s']);
 export function scoreRepeat(transcripts, sentence) {
+  return scoreIdeas(transcripts, repeatIdeas(sentence));
+}
+// Các từ chính máy tìm khi chấm câu nhắc lại (bỏ từ nhỏ như a, the, is...)
+export function repeatIdeas(sentence) {
   const all = normalize(sentence).split(' ').filter(Boolean);
   // gộp các âm tiết tên tiếng Việt liền nhau thành một ý (Tran Phu -> "tran phu")
   const groups = [];
@@ -310,8 +316,7 @@ export function scoreRepeat(transcripts, sentence) {
   const phrases = groups.map(g => (g.vn && isVnName(g.w.join(' ')) ? g.w.join(' ') : null) || g.w).flat();
   const target = phrases.filter(w => w && (w.includes(' ') || !STOP.has(w))).map(w => (w.includes(' ') ? w : stem(w)));
   const words = target.length ? target : all.map(stem);
-  const ideas = [...new Set(words)].map(w => [w]);
-  return scoreIdeas(transcripts, ideas);
+  return [...new Set(words)].map(w => [w]);
 }
 
 // Chấm một từ: có nói ra từ đó không

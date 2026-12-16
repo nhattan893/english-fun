@@ -92,7 +92,7 @@ function speakBox(o) {
       h('button', { class: 'hint', onclick: () => showHint(1) }, 'Gợi ý 1'),
       h('button', { class: 'hint', onclick: () => showHint(2) }, 'Gợi ý 2'),
       h('button', { class: 'hint', onclick: () => showHint(3) }, 'Gợi ý 3')),
-    hintBox, X.micButton(onDone), out);
+    hintBox, X.micButton(onDone, { model: () => o.hints().model, onModel: () => { support = 3; } }), out);
 }
 
 // Chuỗi lời nói của nhân vật: hiện bóng rồi đọc, lần lượt

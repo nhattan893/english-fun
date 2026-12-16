@@ -387,3 +387,24 @@ begin
 end $$;
 revoke execute on function public.study_beat(int) from public, anon;
 grant execute on function public.study_beat(int) to authenticated;
+
+-- (gộp từ update-2026-12-chon-ban-nop.sql)
+alter table public.attempts add column if not exists chosen boolean;
+
+create or replace function public.choose_attempt(p_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare a public.attempts;
+begin
+  select * into a from public.attempts where id = p_id;
+  if a.id is null then return; end if;                       -- lượt nói chưa gửi lên (đang chờ mạng): bỏ qua
+  if a.student_id is distinct from public.my_student_id() then raise exception 'not_allowed'; end if;
+  update public.attempts set chosen = (id = p_id)
+   where student_id = a.student_id and grade = a.grade and unit = a.unit
+     and activity = a.activity and item_index = a.item_index
+     and (chosen is distinct from (id = p_id));
+end $$;
+
+revoke all on function public.choose_attempt(uuid) from public;
+grant execute on function public.choose_attempt(uuid) to authenticated;
+
+notify pgrst, 'reload schema';

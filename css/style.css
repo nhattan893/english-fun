@@ -719,3 +719,23 @@ body.sheet-open{overflow:hidden}
 .limit-box input,.lim-in{width:64px;text-align:center}
 .lim-in.set{border-color:var(--p);font-weight:700}
 .nowrap{white-space:nowrap} .tbl td.num.warn{background:#fff1d6;color:#8a5a00;font-weight:700}
+
+/* ---------- Nghe lại giọng của em, nói lại, chọn bản nộp ---------- */
+.replay:empty{display:none}
+.replay{max-width:520px;margin:4px auto 8px;text-align:center}
+.replay-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.replay-row .sound{font-size:17px;padding:11px 16px}
+.replay-row .sound.me{background:#ffe3ec;color:#a3164a}
+.replay .playing{outline:3px solid var(--star);animation:pulse 1s infinite}
+.replay .tip{margin:8px 0 4px;color:var(--mut);font-size:15px}
+.takes{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.take{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #e3e9f7;border-radius:14px;padding:5px 8px}
+.take.on{border-color:var(--ok);background:#ecfbf3}
+.take .mini{margin-left:0;font-size:18px;padding:4px 10px}
+.take .n{font-weight:700;min-width:48px;text-align:left}
+.take .stars{font-size:18px}
+.take .chosen,.take .pick{margin-left:auto}
+.take .chosen{color:#137a4b;font-weight:800;font-size:15px}
+.take .pick{background:#e6ecff;font-weight:700}
+.badge-sub{display:inline-block;background:#dff6ea;color:#137a4b;border-radius:999px;padding:1px 8px;font-size:13px;font-weight:700;margin-left:6px}
+.badge-try{display:inline-block;background:#eef1f6;color:var(--mut);border-radius:999px;padding:1px 8px;font-size:12px;margin-left:6px}

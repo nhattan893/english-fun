@@ -84,7 +84,14 @@ class DemoBackend {
       await idbPut(row.audio_path, audio.blob);
     }
     const all = ls.get('db_attempts', []); all.push(row); ls.set('db_attempts', all);
+    savedHook(audio, row);
     return row;
+  }
+  // Bé chọn bản ghi âm ưng nhất của một câu để nộp cho thầy cô (các lần nói khác vẫn giữ cho nghiên cứu)
+  async chooseAttempt(id) {
+    const all = ls.get('db_attempts', []); const r = all.find(x => x.id === id); if (!r) return;
+    for (const x of all) if (x.student_id === r.student_id && x.grade === r.grade && x.unit === r.unit && x.activity === r.activity && x.item_index === r.item_index) x.chosen = x.id === id;
+    ls.set('db_attempts', all);
   }
   async myAttempts() { const st = this.currentStudent(); return ls.get('db_attempts', []).filter(a => a.student_id === st.id); }
 
@@ -232,7 +239,8 @@ class CloudBackend {
   }
   async saveAttempt(a, audio) {
     const st = this.currentStudent();
-    const row = { student_id: st.id, device: device(), ...a };
+    // mã lượt nói tạo ngay trên máy: bé chọn được bản nộp kể cả khi lượt nói còn chờ mạng để gửi
+    const row = { id: uid(), student_id: st.id, device: device(), ...a };
     if (audio && audio.blob && audio.blob.size) {
       const path = `${st.id}/${a.grade}-${a.unit}/${uid()}.${extOf(audio.blob.type)}`;
       const up = await this.sb.storage.from(CONFIG.AUDIO_BUCKET).upload(path, audio.blob, { contentType: baseMime(audio.blob.type) });
@@ -243,10 +251,15 @@ class CloudBackend {
         try { await idbPut(path, audio.blob); row.audio_pending = path; } catch (e) { console.warn(e); }
       }
     }
-    if (row.audio_pending) { queueOffline(row); return row; }
+    if (row.audio_pending) { queueOffline(row); savedHook(audio, row); return row; }
     const { data, error } = await this.sb.from('attempts').insert(row).select().single();
-    if (error) { queueOffline(row); console.warn(error); return row; }
+    if (error) { queueOffline(row); console.warn(error); savedHook(audio, row); return row; }
+    savedHook(audio, data);
     return data;
+  }
+  async chooseAttempt(id) {
+    const { error } = await this.sb.rpc('choose_attempt', { p_id: id });
+    if (error) throw (/choose_attempt|function|schema cache/i.test(error.message) ? new Error('need_sql') : error);
   }
   async myAttempts() {
     const st = this.currentStudent();
@@ -481,6 +494,8 @@ function logDrive(error) {
   try { localStorage.setItem('drive_last', JSON.stringify({ at: Date.now(), error })); } catch { /* bỏ qua */ }
 }
 
+// Báo cho nút micro biết lượt nói đã lưu (mã lượt, điểm máy chấm) để hiện trong danh sách "nghe lại, chọn bản nộp"
+function savedHook(audio, row) { try { audio && audio.onSaved && audio.onSaved(row); } catch (e) { console.warn(e); } }
 // Lưu tạm khi mất mạng, gửi lại sau (không gồm ghi âm)
 function queueOffline(row) { const q = ls.get('offline', []); q.push(row); ls.set('offline', q); }
 export async function flushOffline(be) {
@@ -510,7 +525,7 @@ export async function flushOffline(be) {
   const keep = others.concat(pendingAudio);
   for (const row of ready) {
     const r = await be.sb.from('attempts').insert(row);
-    if (r.error && !/row-level security|violates|42501/i.test(r.error.message + r.error.code)) keep.push(row);
+    if (r.error && !/row-level security|violates|42501|duplicate key|23505/i.test(r.error.message + r.error.code)) keep.push(row);
   }
   ls.set('offline', keep);
 }

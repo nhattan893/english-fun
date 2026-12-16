@@ -7,7 +7,7 @@ import { h, mount, toast, esc } from './ui.js';
 import { radar, lineChart, barChart, COLORS, enableTips } from './charts.js';
 import { makeXlsx } from './xlsx.js';
 import {
-  analyzeClass, suggestions, SKILLS, LEVELS, GROUPS, ACT_NAMES, CLICK_ACTS, noAudio, needsTeacher, PASS, levelOf, scoreOf, itemText,
+  analyzeClass, suggestions, SKILLS, LEVELS, GROUPS, ACT_NAMES, CLICK_ACTS, noAudio, needsTeacher, submitted, PASS, levelOf, scoreOf, itemText,
   pct, fmtDays, fmtMin, dayKey, EXAMS, EXAM_GRADES,
 } from './analytics.js';
 import { isExamUnit, examLabel, examOfUnit } from '../content/exams.js';
@@ -20,7 +20,7 @@ import { loadStudyTime, classLimitPanel, studentLimitCell, classTimePanel, stude
 const T = {
   tab: 'overview', classId: null, classes: [], students: [], hidden: [], attempts: null, notes: [], notesOk: true, cls: null,
   sid: null, grade: 3, sort: { key: 'name', dir: 1 },
-  f: { student: '', grade: '', unit: '', act: '', pending: false, review: false },
+  f: { student: '', grade: '', unit: '', act: '', pending: false, review: false, sub: false },
 };
 
 function bar() {
@@ -98,7 +98,7 @@ function draw() {
 }
 function go(tab, patch) { if (patch) Object.assign(T, patch); T.tab = tab; draw(); }
 const openStudent = id => go('student', { sid: id });
-const openRecords = f => { T.f = { student: '', grade: '', unit: '', act: '', pending: false, review: false, ...f }; go('records'); };
+const openRecords = f => { T.f = { student: '', grade: '', unit: '', act: '', pending: false, review: false, sub: false, ...f }; go('records'); };
 const body = (...n) => document.getElementById('tbody').replaceChildren(...n.filter(x => x != null));
 const sname = id => (T.students.find(s => s.id === id) || {}).name || '?';
 const rowOf = id => T.cls.rows.find(x => x.student.id === id);
@@ -397,10 +397,13 @@ function tabRecords() {
   const sel = (key, opts) => h('select', { onchange: e => { f[key] = e.target.value; list(); } }, ...opts.map(([v, l]) => h('option', { value: v, selected: String(f[key]) === String(v) }, l)));
   const pend = h('input', { type: 'checkbox', checked: f.pending, onchange: e => { f.pending = e.target.checked; list(); } });
   const rev = h('input', { type: 'checkbox', checked: f.review, onchange: e => { f.review = e.target.checked; list(); } });
+  const subBox = h('input', { type: 'checkbox', checked: f.sub, onchange: e => { f.sub = e.target.checked; list(); } });
   const out = h('div', {});
   const list = () => {
+    T.sub = submitted(all);
     const rows = all.filter(a => a.activity !== 'project' && a.activity !== 'project_write' && (!f.student || a.student_id === f.student) && (!f.grade || a.grade === +f.grade) && (!f.unit || a.unit === +f.unit)
-      && (!f.act || a.activity === f.act) && (!f.pending || (a.teacher_score == null && !noAudio(a) && a.activity !== 'exam_write')) && (!f.review || needsTeacher(a)));
+      && (!f.act || a.activity === f.act) && (!f.pending || (a.teacher_score == null && !noAudio(a) && a.activity !== 'exam_write')) && (!f.review || needsTeacher(a))
+      && (!f.sub || noAudio(a) || !a.audio_path || T.sub.ids.has(a.id)));
     out.replaceChildren(h('p', { class: 'hint' }, `${rows.length} lượt${rows.length > 200 ? ' (hiện 200 lượt mới nhất)' : ''}`), ...rows.slice(0, 200).map(card));
   };
   body(h('div', { class: 'filters' },
@@ -409,7 +412,8 @@ function tabRecords() {
     sel('unit', [['', 'Mọi unit'], ...Array.from({ length: f.grade ? unitCount(+f.grade) : Math.max(...GRADES.map(g => g.units.length)) }, (_, i) => [String(i + 1), 'Unit ' + (i + 1)]),
       ...(!f.grade || EXAM_GRADES.includes(+f.grade) ? EXAMS.map(e => [String(100 + e.id), 'Đề ôn ' + e.name]) : [])]),
     sel('act', [['', 'Mọi hoạt động'], ...Object.entries(ACT_NAMES).filter(([k]) => !k.startsWith('project'))]),
-    h('label', {}, pend, ' Chỉ bài chưa chấm'), h('label', {}, rev, ' Chỉ bài cần GV nghe lại 🎧')), out);
+    h('label', {}, pend, ' Chỉ bài chưa chấm'), h('label', {}, rev, ' Chỉ bài cần GV nghe lại 🎧'),
+    h('label', { title: 'Em nói một câu nhiều lần thì chỉ hiện bản em chọn nộp (em chưa chọn thì bản mới nhất). Các lần nói khác vẫn được lưu.' }, subBox, ' Chỉ bản em chọn nộp ✅')), out);
   list();
 }
 
@@ -426,6 +430,8 @@ function card(a) {
   return h('div', { class: 'rec' },
     h('div', { class: 'rec-head' }, h('a', { class: 'lnk', onclick: () => openStudent(a.student_id) }, h('b', {}, sname(a.student_id))), ` · Lớp ${a.grade} ${isEx ? examLabel(a.unit) : 'U' + a.unit} · ${ACT_NAMES[a.activity] || a.activity}`,
       needsTeacher(a) ? h('span', { class: 'badge-review', title: a.teacher_note }, '🎧 GV nghe lại') : null,
+      T.sub && T.sub.multi.has(a.id) ? (T.sub.ids.has(a.id) ? h('span', { class: 'badge-sub', title: 'Em nói câu này nhiều lần và chọn bản này để nộp (em chưa chọn thì là bản mới nhất)' }, '✅ Bản em nộp')
+        : h('span', { class: 'badge-try', title: 'Một lần em nói thử. Em đã chọn bản khác để nộp.' }, 'lần nói thử')) : null,
       h('span', { class: 'time' }, d.toLocaleString('vi-VN'))),
     h('div', {}, 'Đề: ', h('i', {}, a.prompt || ''), (written || (!key && (a.activity === 'answer' || isEx))) && a.expected ? h('span', { class: 'hint' }, (written ? ' · Đáp án: ' : ' · Mẫu: ') + a.expected) : null),
     key ? keyBox(key, noAudio(a)) : null,
@@ -551,9 +557,10 @@ function buildSheets() {
     'Câu / từ': itemText(p.grade, p.unit, p.act, p.i, p.prompt), 'Số lần thử': p.n, 'Điểm lần đầu (%)': P(scoreOf(p.firstTry)), 'Điểm sau cùng (%)': P(scoreOf(p.lastTry)),
     'Chênh lệch': P(p.delta), 'Máy nghe lần đầu': p.firstTry.transcript || '', 'Máy nghe sau cùng': p.lastTry.transcript || '', 'Thời điểm đầu': D(p.firstTry.created_at), 'Thời điểm sau cùng': D(p.lastTry.created_at) })))]);
   const code = id => (T.students.find(s => s.id === id) || {}).code || '';
+  const subIds = submitted(T.attempts || []).ids;
   sheets.push(['Lượt làm bài (thô)', (T.attempts || []).slice().reverse().map(a => ({ 'Thời điểm': D(a.created_at), 'Ngày': dayKey(a.created_at), 'Họ tên': sname(a.student_id), 'Mã': code(a.student_id),
     'Lớp': a.grade, 'Unit': isExamUnit(a.unit) ? examLabel(a.unit) : a.unit, 'Hoạt động': ACT_NAMES[a.activity] || a.activity, 'Mục số': a.item_index, 'Đề': a.prompt || '', 'Đáp án / câu mẫu': a.expected || '', 'Câu được chấp nhận': keyText(a),
-    'Máy nghe được': a.transcript || '', 'Bộ nhận dạng': a.engine || '', 'Máy chấm (%)': P(a.auto_score), 'GV chấm (%)': P(a.teacher_score), 'Điểm dùng (%)': P(scoreOf(a)), 'Cần GV nghe lại': needsTeacher(a) ? 'Có' : '',
+    'Máy nghe được': a.transcript || '', 'Bộ nhận dạng': a.engine || '', 'Máy chấm (%)': P(a.auto_score), 'GV chấm (%)': P(a.teacher_score), 'Điểm dùng (%)': P(scoreOf(a)), 'Cần GV nghe lại': needsTeacher(a) ? 'Có' : '', 'Bản em nộp': subIds.has(a.id) ? 'Có' : '',
     'Mức gợi ý': a.support_level ?? '', 'Độ dài ghi âm (giây)': a.duration_ms ? +(a.duration_ms / 1000).toFixed(1) : '', 'Thiết bị': a.device || '', 'File ghi âm': a.audio_path || '' }))]);
   const proj = projectSheet(T.attempts || [], sname, code);
   if (proj.length) sheets.push(['Dự án cuối unit', proj]);

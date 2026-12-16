@@ -17,6 +17,23 @@ export const ACT_NAMES = { words: 'Từ mới', choose: 'Nghe chọn hình', rep
 // Hoạt động chạm chọn (không có ghi âm); dòng tổng kết nhiệm vụ (engine 'task') cũng không có ghi âm
 export const CLICK_ACTS = ['choose', 'story', 'task_find'];
 export const noAudio = a => CLICK_ACTS.includes(a.activity) || a.engine === 'task';
+// Bản em nộp cho mỗi câu (cùng em, lớp, unit, hoạt động, số câu): bản em chọn (attempts.chosen), chưa chọn thì bản mới nhất.
+// Trả về { ids: Set mã bản nộp, multi: Set mã các lượt thuộc câu em đã nói từ 2 lần trở lên }. Mọi lần nói vẫn giữ để nghiên cứu.
+export function submitted(attempts) {
+  const groups = new Map();
+  for (const a of attempts || []) {
+    if (noAudio(a) || /^(project|exam_write)/.test(a.activity) || !a.audio_path) continue;
+    const k = [a.student_id, a.grade, a.unit, a.activity, a.item_index].join('|');
+    (groups.get(k) || groups.set(k, []).get(k)).push(a);
+  }
+  const ids = new Set(), multi = new Set();
+  for (const g of groups.values()) {
+    const pick = g.find(a => a.chosen === true) || g.reduce((x, y) => (String(y.created_at) > String(x.created_at) ? y : x));
+    ids.add(pick.id);
+    if (g.length > 1) g.forEach(a => multi.add(a.id));
+  }
+  return { ids, multi };
+}
 export const SKILLS = [
   { key: 'listen',  name: 'Nghe hiểu', acts: ['choose', 'story', 'task_find'],  hint: 'Nghe và chọn hình đúng, nghe hiểu truyện' },
   { key: 'vocab',   name: 'Từ vựng',   acts: ['words', 'wordctx'],   hint: 'Nói đúng từ mới (cả trong câu)' },

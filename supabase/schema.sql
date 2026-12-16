@@ -404,7 +404,7 @@ begin
      and (chosen is distinct from (id = p_id));
 end $$;
 
-revoke all on function public.choose_attempt(uuid) from public;
+revoke all on function public.choose_attempt(uuid) from public, anon;
 grant execute on function public.choose_attempt(uuid) to authenticated;
 
 notify pgrst, 'reload schema';

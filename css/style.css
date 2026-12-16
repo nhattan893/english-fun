@@ -95,7 +95,7 @@ button.primary{background:var(--p);color:#fff}
 .err{color:var(--bad);font-weight:700;min-height:22px}
 .login .hint,p.hint,span.hint{color:var(--mut);font-size:14px;background:none;font-weight:400}
 .teacher-link{display:inline-block;margin-top:40px;color:var(--mut);text-decoration:underline;font-size:15px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;background:#22304a;color:#fff;padding:12px 18px;border-radius:14px;max-width:90vw;z-index:20;transition:.3s;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;background:#22304a;color:#fff;padding:12px 18px;border-radius:14px;max-width:90vw;z-index:20;transition:.3s;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 /* giáo viên */
 .form-page{max-width:420px;display:flex;flex-direction:column;gap:10px}
@@ -712,7 +712,7 @@ body.sheet-open{overflow:hidden}
 .path-head.warmup + .acts{margin-bottom:22px}
 
 /* Giới hạn thời gian học */
-.time-up{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;background:#fff4d6;color:#7a5a00;border:2px solid #ffd36b;border-radius:14px;padding:10px 16px;font-weight:700;box-shadow:0 4px 14px #0002;max-width:min(92vw,520px);text-align:center}
+.time-up{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;background:#fff4d6;color:#7a5a00;border:2px solid #ffd36b;border-radius:14px;padding:10px 16px;font-weight:700;box-shadow:0 4px 14px #0002;max-width:min(92vw,520px);text-align:center}
 .rest-page p{max-width:460px;margin:8px auto;color:var(--mut)}
 .rest-page .rest-when{font-size:22px;font-weight:800;color:var(--p);margin:16px auto}
 .limit-box{display:flex;flex-wrap:wrap;gap:12px;align-items:center}

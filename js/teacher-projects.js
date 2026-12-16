@@ -67,7 +67,7 @@ function projCard(ctx, a) {
       try { const u = await mediaUrl(al.video); const v = h('video', { controls: true, playsinline: true, src: u, class: 'pvideo' }); media.replaceChildren(v); v.play().catch(() => {}); }
       catch (err) { b.disabled = false; b.textContent = '▶ Xem video'; toast('Không mở được video: ' + err.message, 6000); }
     } }, `▶ Xem video${al.video.size ? ' (' + fmtMB(al.video.size) + ')' : ''}`),
-    al.video.where === 'drive' ? h('a', { class: 'small', href: driveView(al.video.id), target: '_blank', rel: 'noopener' }, 'Mở trong Google Drive') : null);
+    ...(al.video.where === 'drive' ? [h('a', { class: 'small', href: driveView(al.video.id), target: '_blank', rel: 'noopener' }, 'Mở trong Google Drive')] : []));
   } else if (a.audio_path) media.append(audioBtn(a, '▶ Nghe bài nói'));
   else media.append(h('span', { class: 'hint' }, 'Em chưa gửi bài nói.'));
 

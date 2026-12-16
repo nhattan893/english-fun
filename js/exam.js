@@ -144,7 +144,7 @@ export function renderExamWrite(grade, id) {
       const paint = () => {
         const used = ans[i];
         line.replaceChildren(...(used.length ? used.map((k, pos) => h('button', { class: 'tok on', onclick: () => { used.splice(pos, 1); paint(); } }, it.tokens[k])) : [h('span', { class: 'hint' }, 'Chạm vào các từ bên dưới theo đúng thứ tự')]),
-          it.end ? h('span', { class: 'tok-end' }, it.end) : null);
+          ...(it.end ? [h('span', { class: 'tok-end' }, it.end)] : []));
         bank.replaceChildren(...it.tokens.map((t, k) => h('button', { class: 'tok', disabled: used.includes(k), onclick: () => { used.push(k); paint(); } }, t)));
       };
       paint();

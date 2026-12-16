@@ -56,7 +56,7 @@ function speakBox(o) {
   const showHint = lv => {
     support = Math.max(support, lv);
     const t = o.hints();
-    hintBox.replaceChildren(h('p', {}, '💡 ' + t.vi), lv >= 2 ? h('p', { class: 'frame' }, '✏️ ' + t.frame) : null, lv >= 3 ? h('p', { class: 'model' }, '🔊 ' + t.model) : null);
+    hintBox.replaceChildren(...[h('p', {}, '💡 ' + t.vi), lv >= 2 ? h('p', { class: 'frame' }, '✏️ ' + t.frame) : null, lv >= 3 ? h('p', { class: 'model' }, '🔊 ' + t.model) : null].filter(Boolean));
     if (lv >= 3) say(t.model);
   };
   const onDone = async r => {

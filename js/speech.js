@@ -55,7 +55,8 @@ export function stopSpeaking() {
   if (canSpeak) speechSynthesis.cancel();
 }
 
-function playFile(file, slow) {
+function playFile(file, slow) { return playSrc(VOICE_DIR + file, slow ? 0.75 : 1); }
+function playSrc(src, rate) {
   return new Promise(resolve => {
     stopSpeaking();
     let done = false;
@@ -63,9 +64,9 @@ function playFile(file, slow) {
     playing = () => { player.pause(); end(); };
     player.onended = end;
     player.onerror = () => { if (!done) { done = true; playing = null; resolve(false); } };
-    player.src = VOICE_DIR + file;
+    player.src = src;
     player.preservesPitch = player.webkitPreservesPitch = true;
-    player.playbackRate = slow ? 0.75 : 1;
+    player.playbackRate = rate;
     player.play().catch(() => { if (!done) { done = true; playing = null; resolve(false); } });
     setTimeout(end, 20000);
   });
@@ -260,6 +261,28 @@ export async function startTake({ maxMs = 12000, onAutoStop, lang = 'en-US' } = 
   });
   timer = setTimeout(() => { onAutoStop && onAutoStop(); }, maxMs);
   return { stop };
+}
+
+// ---------- Nghe lại giọng của em ----------
+// Tắt micro khi không ghi âm. Trên iPhone, lúc micro còn mở thì tiếng phát ra bị nhỏ đi rất nhiều
+// (lỗi của Safari), nên trước khi bé nghe lại giọng mình hoặc nghe mẫu thì đóng micro; lần nói sau mở lại.
+export function releaseMic() {
+  if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch {} stream = null; }
+}
+let ownUrl = null;
+// Phát lại bản ghi âm của em (dùng chung thẻ <audio> đã "mở khóa" để iPhone cho phát)
+export function playBlob(blob) {
+  if (!player || !blob || !blob.size) return Promise.resolve(false);
+  stopSpeaking();
+  if (IOS_UA) releaseMic();
+  if (ownUrl) URL.revokeObjectURL(ownUrl);
+  ownUrl = URL.createObjectURL(blob);
+  return playSrc(ownUrl, 1);
+}
+// Nghe mẫu từ khu nghe lại: trên iPhone cũng đóng micro trước để tiếng mẫu đủ to
+export function sayModel(text, opts) {
+  if (IOS_UA) releaseMic();
+  return say(text, false, opts || {});
 }
 
 // ---------- Whisper chạy trong trình duyệt (dự phòng) ----------

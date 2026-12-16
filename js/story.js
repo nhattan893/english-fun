@@ -330,7 +330,7 @@ export function renderRoleplay(grade, u, st) {
           h('button', { class: 'hint', onclick: () => { support = Math.max(support, 1); hintBox.replaceChildren(h('p', {}, '💡 ' + t.vi)); } }, 'Gợi ý 1'),
           h('button', { class: 'hint', onclick: () => { support = Math.max(support, 2); hintBox.replaceChildren(h('p', {}, '💡 ' + t.vi), h('p', { class: 'frame' }, '✏️ ' + t.frame)); } }, 'Gợi ý 2'),
           h('button', { class: 'hint', onclick: () => { support = 3; hintBox.replaceChildren(h('p', {}, '💡 ' + t.vi), h('p', { class: 'frame' }, '✏️ ' + t.frame), h('p', { class: 'model' }, '🔊 ' + t.model)); say(t.model); } }, 'Gợi ý 3')),
-        hintBox, X.micButton(onDone), out)));
+        hintBox, X.micButton(onDone, { model: () => t.model, onModel: () => { support = 3; } }), out)));
     draw();
     if (st.kid) support = 3;
     setTimeout(() => { const c = document.querySelector('.chat'); c && c.scrollIntoView({ block: 'end' }); (st.kid ? askKid : lucyLine)(); }, 300);
@@ -455,7 +455,7 @@ export function renderTell(grade, u, st) {
         st.kid ? kidSay(t.model, () => say(t.model)) : h('div', { class: 'row hint-row' },
           h('button', { class: 'hint', onclick: () => { support = Math.max(support, 1); hintBox.replaceChildren(h('p', {}, '💡 ' + t.vi), h('p', { class: 'frame' }, '✏️ ' + t.frame)); } }, 'Gợi ý'),
           h('button', { class: 'hint', onclick: () => { support = 3; hintBox.replaceChildren(h('p', { class: 'model' }, '🔊 ' + t.model)); say(t.model); } }, 'Câu mẫu')),
-        hintBox, X.micButton(onDone), out));
+        hintBox, X.micButton(onDone, { model: () => t.model, onModel: () => { support = 3; } }), out));
       setTimeout(st.kid ? askKid : ask, 300);
     };
     const finish = () => {
@@ -504,7 +504,7 @@ export function renderWordCtx(grade, u, st) {
           h('button', { class: 'sound slow', onclick: () => say(it.s, true) }, '🐢 Chậm'),
           h('button', { class: 'sound', onclick: () => say(it.w) }, '🔊 Từ')),
         h('p', { class: 'tip' }, 'Nghe rồi bấm micro, nói lại cả câu.')),
-      X.micButton(onDone), out,
+      X.micButton(onDone, { model: () => ({ text: it.s, ...vo(st, who) }) }), out,
       h('div', { class: 'nav' }, i > 0 ? h('button', { class: 'big', onclick: () => { i--; show(); } }, '←') : null, next)));
     setTimeout(() => say(it.s, false, vo(st, who)), 300);
   };

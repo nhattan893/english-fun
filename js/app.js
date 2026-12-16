@@ -1,6 +1,6 @@
 import { GRADES, getUnit } from '../content/units.js';
 import { backend, summarize, flushOffline } from './backend.js';
-import { say, beep, stopSpeaking, loadVoicePack, startTake, canRecord, canSpeak, inAppBrowser, isIOSDevice } from './speech.js';
+import { say, beep, stopSpeaking, loadVoicePack, startTake, canRecord, canSpeak, inAppBrowser, isIOSDevice, playBlob, sayModel } from './speech.js';
 import { scoreAnswer, scoreRepeat, scoreWord, stars, reviewNote, needsReview } from './scorer.js';
 import { h, mount, starsEl, toast, shuffle } from './ui.js';
 import { renderTeacher } from './teacher.js';
@@ -164,17 +164,61 @@ function renderUnit(grade, n) {
 const projectDone = (grade, u) => { const p = progress[`${grade}-${u.u}`] || {}; return { speak: !!p.project, write: !!p.project_write }; };
 
 // ---------- Nút micro dùng chung ----------
-function micButton(onDone) {
+// Sau mỗi lần nói, dưới micro hiện "Nghe lại giọng con" và "Nghe mẫu" để bé tự so và nói lại.
+// Bé nói lại bao nhiêu lần cũng được, rồi chọn bản ưng nhất để nộp cho thầy cô (mặc định là bản mới nhất).
+// Mọi lần nói vẫn được lưu (cho nghiên cứu); bản nộp chỉ được đánh dấu (attempts.chosen).
+// opts.model: () => câu mẫu (chuỗi, hoặc { text, voice, pitch }); không có thì ẩn nút "Nghe mẫu" (ví dụ khi thi).
+// opts.onModel: gọi khi bé bấm "Nghe mẫu" (ví dụ ghi nhận bé đã nghe câu trả lời mẫu).
+let chooseOk = true;      // máy chủ chưa chạy SQL "chọn bản nộp" thì thôi không gửi nữa
+function micButton(onDone, opts = {}) {
   let take = null;
+  const takes = [];       // các lần nói có tiếng của câu này: { n, blob, id, sc, chosen }
   const label = h('span', {}, 'Bấm để nói');
   const btn = h('button', { class: 'mic' }, h('span', { class: 'ico' }, '🎤'), label);
+  const panel = h('div', { class: 'replay' });
+  const choose = (t, send = true) => {
+    takes.forEach(x => { x.chosen = x === t; });
+    draw();
+    if (send && t.id && chooseOk) backend.chooseAttempt(t.id).catch(e => { if (e.message === 'need_sql') chooseOk = false; console.warn(e); });
+  };
+  const playMe = (t, el) => {
+    el.classList.add('playing');
+    playBlob(t.blob).then(ok => { el.classList.remove('playing'); if (ok === false) toast('Chưa phát lại được. Em thử bấm lần nữa nhé.'); });
+  };
+  const draw = () => {
+    const last = takes[takes.length - 1];
+    if (!last) { panel.replaceChildren(); return; }
+    const m = opts.model && opts.model();
+    const mt = m && (typeof m === 'string' ? { text: m } : m);
+    const shown = takes.slice(-6);
+    panel.replaceChildren(
+      h('div', { class: 'replay-row' },
+        h('button', { class: 'sound me', onclick: e => playMe(last, e.currentTarget) }, '▶️ Nghe lại giọng con'),
+        mt && mt.text ? h('button', { class: 'sound', onclick: () => { opts.onModel && opts.onModel(); sayModel(mt.text, mt); } }, '🔊 Nghe mẫu') : null),
+      takes.length < 2 ? h('p', { class: 'tip' }, 'Con nghe lại giọng mình. Chưa ưng thì bấm micro nói lại nhé!')
+        : h('div', { class: 'takes' }, h('p', { class: 'tip' }, 'Con chọn bản ưng nhất để nộp cho thầy cô:'),
+          ...shown.map(t => h('div', { class: 'take' + (t.chosen ? ' on' : '') },
+            h('button', { class: 'mini', 'aria-label': 'Nghe lần ' + t.n, onclick: e => playMe(t, e.currentTarget) }, '▶️'),
+            h('span', { class: 'n' }, 'Lần ' + t.n),
+            t.sc != null ? starsEl(stars(t.sc)) : h('span', { class: 'hint' }, '📨'),
+            t.chosen ? h('span', { class: 'chosen' }, '✅ Bài nộp') : h('button', { class: 'small pick', onclick: () => choose(t) }, 'Nộp bản này')))));
+  };
   const stop = async () => {
     if (!take) return;
     const t = take; take = null;
     btn.classList.remove('rec'); btn.classList.add('wait'); btn.disabled = true; label.textContent = 'Đang nghe...';
     const r = await t.stop();
-    btn.classList.remove('wait'); btn.disabled = false; label.textContent = 'Bấm để nói';
-    if (r) onDone(r);
+    btn.classList.remove('wait'); btn.disabled = false; label.textContent = takes.length ? 'Nói lại' : 'Bấm để nói';
+    if (!r) return;
+    if (r.blob && r.blob.size && !(r.silent === true && !r.transcripts.length)) {
+      const tk = { n: takes.length + 1, blob: r.blob, id: null, sc: null, chosen: false };
+      takes.push(tk);
+      label.textContent = 'Nói lại';
+      choose(tk, false);
+      // backend báo khi đã lưu: có mã lượt nói và điểm máy chấm; bản mới nhất là bản nộp nếu bé chưa chọn bản khác
+      r.onSaved = row => { tk.id = row && row.id; tk.sc = row ? row.auto_score ?? null : null; if (tk.chosen) choose(tk); else draw(); };
+    }
+    onDone(r);
   };
   btn.addEventListener('click', async () => {
     if (take) return stop();
@@ -188,7 +232,9 @@ function micButton(onDone) {
       toast(/denied|NotAllowed|Permission/i.test(e.name + e.message) ? (isIOSDevice ? 'Web chưa được dùng micro. Trên iPhone: vào Cài đặt > Safari > Micrô, chọn "Cho phép" (hoặc bấm "aA" trên thanh địa chỉ > Cài đặt trang web > Micrô), rồi tải lại trang.' : 'Em cần cho phép dùng micro (bấm "Cho phép") nhé.') : 'Không mở được micro: ' + e.message, 7000);
     }
   });
-  return btn;
+  const frag = document.createDocumentFragment();
+  frag.append(btn, panel);
+  return frag;
 }
 
 // Sau 2 lần máy chưa nhận ra: không để em bị kẹt. Bài nói đã lưu, thầy cô sẽ nghe lại và chấm.
@@ -277,7 +323,7 @@ function renderSpeakAct(grade, u, act) {
     mount(topbar(`#/unit/${grade}/${u.u}`),
       h('main', {}, h('div', { class: 'act-head' }, ACTS.find(a => a.key === act).icon + ' ' + ACTS.find(a => a.key === act).name, h('span', { class: 'count' }, `${i + 1}/${items.length}`)),
         h('div', { class: 'bar' }, h('div', { style: `width:${(i / items.length) * 100}%` })),
-        card, micButton(onDone), out, h('div', { class: 'nav' }, prev, next)));
+        card, micButton(onDone, { model: () => (act === 'words' ? it[0] : act === 'repeat' ? it : it.model), onModel: () => { if (act === 'answer') support = 3; } }), out, h('div', { class: 'nav' }, prev, next)));
     setTimeout(() => say(speakText), 300);
   };
   const finish = () => renderDone(grade, u, act);

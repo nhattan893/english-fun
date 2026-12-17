@@ -127,12 +127,12 @@ export async function renderTrophy() {
   const plaque = (cls, ico, label, value, sub) => h('div', { class: 'tr-plaque ' + cls },
     h('div', { class: 'pl-ico' }, ico), h('div', { class: 'pl-v' }, plural(value)), h('div', { class: 'pl-l' }, label), sub ? h('div', { class: 'pl-s' }, sub) : null);
   const plaques = h('section', { class: 'tr-plaques' },
-    plaque('pl-earn', '⭐', 'Sao em đã đạt', book.total, 'từ mọi bài em làm'),
+    plaque('pl-earn', '⭐', 'Sao em đã đạt', book.total, 'mỗi unit tối đa 3 sao'),
     plaque('pl-used', '🎁', 'Sao đã đổi quà', used, red.length ? `${red.length} lần đổi quà` : 'chưa đổi lần nào'),
     plaque('pl-left', '💰', 'Sao còn lại để đổi', left, left ? 'Mang đến lớp đổi quà nhé!' : 'Học thêm để có sao nhé!'));
 
   const pending = book.pending ? h('div', { class: 'tr-pending' }, h('span', { class: 'tp-ico' }, '⏳'),
-    h('div', {}, h('b', {}, `${book.pending} bài đang chờ thầy cô chấm`), h('div', {}, 'Máy đã cho sao trước. Thầy cô chấm xong, số sao sẽ được cập nhật.'))) : null;
+    h('div', {}, h('b', {}, `${book.pending} bài đang chờ thầy cô chấm`), h('div', {}, 'Máy đã cho sao trước. Thầy cô nghe lại xong, sao của unit sẽ được cập nhật.'))) : null;
 
   // mốc tiếp theo
   const nextBox = next ? h('div', { class: 'tr-next' },
@@ -158,22 +158,23 @@ export async function renderTrophy() {
       h('button', { class: 'ss-x', onclick: () => sheet.classList.remove('on'), 'aria-label': 'Đóng' }, '✕'),
       h('div', { class: 'ts-medal', 'data-noart': '', html: medalSVG(u.medal, u.unit) }),
       h('div', { class: 'ts-head' }, h('div', { class: 'ts-num' }, `Lớp ${u.grade} · Unit ${u.unit}`), h('div', { class: 'ts-title' }, u.title), h('div', { class: 'ts-tier' }, t.name)),
-      h('div', { class: 'ts-total' }, `⭐ ${u.stars} sao`),
+      h('div', { class: 'ts-total' }, `⭐ Unit này: ${u.stars}/3 sao`),
+      h('p', { class: 'ts-note' }, 'Các phần em đã làm (sao từng phần giúp em xem mình giỏi phần nào, không cộng thêm):'),
       h('ul', { class: 'ts-list' }, ...u.sections.map(s => h('li', {}, h('span', { class: 'ts-ico' }, s.icon), h('span', { class: 'ts-n' }, s.name),
         s.pending ? h('span', { class: 'ts-wait' }, '⏳ chờ chấm') : h('span', { class: 'ts-st' }, ...[1, 2, 3].map(k => h('span', { class: k <= s.stars ? 'on' : 'off' }, '★')))))),
       h('a', { class: 'big primary', href: `#/unit/${u.grade}/${u.unit}` }, 'Học tiếp unit này ➜')));
     sheet.classList.add('on');
   };
   const wall = h('section', { class: 'tr-section' }, h('h2', { class: 'tr-h' }, h('span', {}, '🎖️ Bức tường huy chương')),
-    book.units.length ? h('p', { class: 'tr-hint' }, 'Mỗi unit em học là một huy chương: 🥉 đồng 1 sao, 🥈 bạc 2 sao, 🥇 vàng 3 sao. Bấm vào để xem chi tiết.') : null,
+    book.units.length ? h('p', { class: 'tr-hint' }, 'Mỗi unit em học là một huy chương: 🥉 đồng 1 sao, 🥈 bạc 2 sao, 🥇 vàng 3 sao. Số sao giống trên bản đồ, và đó là số sao em nhận được. Bấm vào để xem chi tiết.') : null,
     book.units.length ? h('div', { class: 'tr-wall' }, ...book.units.map(u => h('button', { class: 'tr-medal t' + u.medal, onclick: () => openUnit(u) },
       h('div', { class: 'md-pic', 'data-noart': '', html: medalSVG(u.medal, u.unit) }),
-      h('div', { class: 'md-t' }, u.title), h('div', { class: 'md-s' }, `⭐ ${u.stars}`))))
+      h('div', { class: 'md-t' }, u.title), h('div', { class: 'md-s' }, `⭐ ${u.stars}/3`))))
       : h('div', { class: 'tr-empty' }, h('div', { class: 'big-emoji' }, '🎯'), h('p', {}, 'Bức tường đang chờ huy chương đầu tiên của em. Vào học một unit nhé!'),
         h('a', { class: 'big primary', href: '#/' }, 'Vào học ➜')));
 
   // cúp ôn thi
-  const cups = book.exams.length ? h('section', { class: 'tr-section' }, h('h2', { class: 'tr-h' }, h('span', {}, '🏆 Cúp ôn thi')),
+  const cups = book.exams.length ? h('section', { class: 'tr-section' }, h('h2', { class: 'tr-h' }, h('span', {}, '🏆 Cúp ôn thi')), h('p', { class: 'tr-hint' }, 'Cúp ôn thi để em xem mình tiến bộ, không cộng vào số sao đổi quà.'),
     h('div', { class: 'tr-cups' }, ...book.exams.map(e => h('div', { class: 'tr-cup t' + e.stars },
       h('div', { class: 'cup-pic', 'data-noart': '', html: cupSVG(e.stars) }),
       h('div', { class: 'cup-t' }, `${e.label} · ${e.name}`), h('div', { class: 'cup-s' }, `Lớp ${e.grade} · ${String(e.ten).replace('.', ',')}/10 · ${'★'.repeat(e.stars) || '—'}`))))) : null;

@@ -1,9 +1,9 @@
 // SAO CỦA HỌC SINH: một chỗ tính chung cho trang "Thành tích của em" và bảng giáo viên (đổi sao).
-// Quy tắc (người dùng chốt 17/12/2026):
-//  - Mỗi phần (hoạt động) của unit được 0-3 sao như trên trang unit.
+// Quy tắc (người dùng chốt lại 17/12/2026, thread "Tính sao theo unit thay vì từng phần"):
+//  - CHỈ tính sao tổng kết của mỗi unit: đúng số sao hiện trên bản đồ (0-3 sao/unit, unitScore).
+//    Các phần nhỏ bên trong unit (từ mới, truyện, nhập vai, dự án...) KHÔNG cộng thêm sao; chỉ hiện để xem chi tiết.
 //  - Máy chấm cho sao trước. Câu nào thầy cô đã chấm thì lấy điểm thầy cô (summarize trong backend.js).
-//  - Dự án cuối unit: sao do thầy cô chấm (chưa chấm = đang chờ).
-//  - Ôn thi: mỗi phần thi (nói, viết) 0-3 sao theo điểm cao nhất trên thang 10.
+//  - Ôn thi: vẫn có cúp 0-3 sao theo điểm cao nhất trên thang 10, nhưng KHÔNG cộng vào tổng sao.
 //  - Sao còn lại để đổi quà = tổng sao đạt - tổng sao đã quy đổi (giáo viên nhập số sao đã đổi).
 import { GRADES, getUnit } from '../content/units.js';
 import { getStory, STORY_ACTS, actsOf, useActsOf, storyItemCount } from '../content/stories.js';
@@ -72,7 +72,7 @@ export function starBook(progress, attempts = []) {
       for (const [part, act, label] of [['speak', 'exam_speak', 'Thi nói'], ['write', 'exam_write', 'Thi viết']]) {
         const a = progress[key][act]; if (!a || !ex[part]) continue;
         const ten = toTen(ex[part].map((_, i) => a.items[i] ?? 0), ex[part].length);
-        const n = examStars(ten); total += n; if (n === 3) threeStar++;
+        const n = examStars(ten);
         exams.push({ grade, id: meta.id, name: meta.name, part, label, ten, stars: n });
       }
       continue;
@@ -92,25 +92,26 @@ export function starBook(progress, attempts = []) {
       sections.push({ key: act, icon: act === 'project' ? '🎨' : '✏️', name: label, stars: p.stars ?? 0, pending: p.stars == null && p.pending });
     }
     if (!sections.length) continue;
-    const got = sections.reduce((t, s) => t + s.stars, 0);
-    total += got; threeStar += sections.filter(s => s.stars === 3).length;
-    const possible = 3 * (all.length + (pj ? 1 + (pj.writing ? 1 : 0) : 0));
+    // sao của unit = sao tổng kết trên bản đồ (tối đa 3)
     const us = unitScore(progress, grade, u);
-    units.push({ grade, unit: un, title: u.t, pic: (u.w.find(w => w[2]) || ['', '', '📘'])[2], stars: got, possible, medal: us == null ? 0 : stars(us), sections });
+    const medal = us == null ? 0 : stars(us);
+    total += medal; if (medal === 3) threeStar++;
+    units.push({ grade, unit: un, title: u.t, pic: (u.w.find(w => w[2]) || ['', '', '📘'])[2], stars: medal, possible: 3, medal, sections });
   }
   units.sort((a, b) => a.grade - b.grade || a.unit - b.unit);
   exams.sort((a, b) => a.grade - b.grade || a.id - b.id || (a.part === 'speak' ? -1 : 1));
-  const pending = attempts.filter(a => isUnsure(a) || ((a.activity === 'project' || a.activity === 'project_write') && a.teacher_score == null)).length;
+  // bài máy không chắc, đang chờ thầy cô nghe lại (có thể làm đổi sao của unit)
+  const pending = attempts.filter(isUnsure).length;
   return { total, units, exams, threeStar, pending, medals: units.filter(u => u.medal >= 2).length };
 }
 
-// Mốc huy hiệu theo tổng số sao
+// Mốc huy hiệu theo tổng số sao (mỗi unit tối đa 3 sao; một lớp ~20 unit = 60 sao)
 export const MILESTONES = [
-  { n: 10,   name: 'Ngôi sao nhỏ',      icon: '⭐', color: '#FFC531' },
-  { n: 30,   name: 'Ngôi sao sáng',     icon: '🌟', color: '#FFB020' },
-  { n: 60,   name: 'Ngôi sao đồng',     icon: '🥉', color: '#D08A4E' },
-  { n: 100,  name: 'Ngôi sao bạc',      icon: '🥈', color: '#9AA7BD' },
-  { n: 200,  name: 'Ngôi sao vàng',     icon: '🥇', color: '#F5B400' },
-  { n: 350,  name: 'Kim cương',         icon: '💎', color: '#4FC3F7' },
-  { n: 500,  name: 'Vua tiếng Anh',     icon: '👑', color: '#B57CFF' },
+  { n: 3,    name: 'Ngôi sao nhỏ',      icon: '⭐', color: '#FFC531' },
+  { n: 9,    name: 'Ngôi sao sáng',     icon: '🌟', color: '#FFB020' },
+  { n: 15,   name: 'Ngôi sao đồng',     icon: '🥉', color: '#D08A4E' },
+  { n: 24,   name: 'Ngôi sao bạc',      icon: '🥈', color: '#9AA7BD' },
+  { n: 36,   name: 'Ngôi sao vàng',     icon: '🥇', color: '#F5B400' },
+  { n: 48,   name: 'Kim cương',         icon: '💎', color: '#4FC3F7' },
+  { n: 60,   name: 'Vua tiếng Anh',     icon: '👑', color: '#B57CFF' },
 ];

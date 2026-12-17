@@ -15,6 +15,7 @@ import { tabProjects, projectSheet } from './teacher-projects.js';
 import { answerKey } from './answer-key.js';
 import { storagePanel } from './teacher-storage.js';
 import { tabFeedback, loadFeedback, unheardCount } from './teacher-feedback.js';
+import { heroBand, signals, todoPanel, weekPanel } from './teacher-home.js';
 import { loadStudyTime, classLimitPanel, studentLimitCell, classTimePanel, studentTimePanel, timeSheet } from './teacher-time.js';
 
 const T = {
@@ -87,16 +88,23 @@ const TABS = [['overview', '📊 Tổng quan lớp'], ['student', '👤 Hồ sơ
 function draw() {
   const classSel = h('select', { onchange: e => { T.classId = e.target.value; T.attempts = null; T.sid = null; renderTeacher(); } },
     ...T.classes.map(c => h('option', { value: c.id, selected: c.id === T.classId }, c.name)));
-  mount(bar(), h('main', { class: 'tmain' },
+  mount(bar(), h('main', { class: 'tmain tab-' + T.tab },
     backend.mode === 'demo' ? h('div', { class: 'demo' }, 'Chế độ dùng thử') : null,
     h('div', { class: 'trow' }, T.classes.length ? h('label', {}, 'Lớp: ', classSel) : h('span', {}, 'Chưa có lớp nào.'),
       h('button', { onclick: async () => { const n = prompt('Tên lớp mới (ví dụ: Lớp thử nghiệm 2026):'); if (n && n.trim()) { const c = await backend.createClass(n.trim()); T.classId = c.id; renderTeacher(); } } }, '+ Tạo lớp'),
       h('button', { class: 'small', title: 'Tải lại số liệu mới nhất', onclick: () => renderTeacher() }, '↻ Cập nhật')),
-    h('nav', { class: 'ttabs' }, ...TABS.map(([k, l]) => h('button', { class: T.tab === k ? 'on' : '', onclick: () => go(k) }, l, k === 'feedback' && unheardCount(T) ? h('span', { class: 'tab-badge' }, unheardCount(T)) : null))),
+    h('nav', { class: 'ttabs' }, ...TABS.map(([k, l]) => { const nb = tabBadge(k); return h('button', { class: 'ft ft-' + k + (T.tab === k ? ' on' : ''), 'data-tab': k, onclick: () => go(k) }, l, nb ? h('span', { class: 'tab-badge' }, nb) : null); })),
     h('section', { id: 'tbody' })));
   ({ overview: tabOverview, student: tabStudent, students: tabStudents, records: tabRecords, projects: () => tabProjects({ T, body, panel, sname, openStudent, audioBtn }), feedback: () => tabFeedback({ T, body, panel, sname, audioBtn, redraw: draw }), export: tabExport })[T.tab]();
 }
-function go(tab, patch) { if (patch) Object.assign(T, patch); T.tab = tab; draw(); }
+// Số nhỏ trên thẻ: việc đang chờ thầy cô
+function tabBadge(k) {
+  if (k === 'feedback') return unheardCount(T);
+  if (k === 'records' && T.cls) return T.cls.pending;
+  if (k === 'projects' && T.cls) return T.cls.projectsPending;
+  return 0;
+}
+function go(tab, patch) { if (patch) Object.assign(T, patch); T.tab = tab; draw(); window.scrollTo(0, 0); }
 const openStudent = id => go('student', { sid: id });
 const openRecords = f => { T.f = { student: '', grade: '', unit: '', act: '', pending: false, review: false, sub: false, ...f }; go('records'); };
 const body = (...n) => document.getElementById('tbody').replaceChildren(...n.filter(x => x != null));
@@ -124,46 +132,55 @@ function tabOverview() {
   const C = T.cls;
   if (!T.students.length) return body(h('p', {}, 'Lớp chưa có học sinh. Vào thẻ "Lớp & mã HS" để thêm.'));
   const n = T.students.length;
-  const absent = C.rows.filter(x => x.r.daysSince == null || x.r.daysSince > 3).sort((a, b) => (b.r.daysSince ?? 999) - (a.r.daysSince ?? 999));
+  const ctx = { T, openRecords, openStudent, go };
 
-  const kpis = h('div', { class: 'kpis' },
-    tile('Học trong 7 ngày qua', `${C.active7}/${n}`, 'học sinh', C.active7 < n * 0.6 ? 'bad' : ''),
+  const kpis = h('div', { class: 'kpis kpis-sm' },
+    tile('Học trong 7 ngày qua', `${C.active7}/${n}`, 'học sinh', C.active7 < n * 0.6 ? 'bad' : 'good'),
     tile('Số buổi học / tuần', C.sessionsPerWeek == null ? '—' : C.sessionsPerWeek.toFixed(1), 'trung bình mỗi em'),
     tile('Thời gian học', fmtMin(C.minutes), 'trung bình mỗi em (ước tính)'),
-    tile('Mức nắm vững', pct(C.mastery), 'trung bình cả lớp', levelOf(C.mastery) === 'low' ? 'bad' : ''),
-    tile('Bài nói chờ chấm', String(C.pending), 'bấm để chấm', C.pending ? 'warn' : ''),
-    tile('🎧 Cần GV nghe lại', String(C.review || 0), 'em đã thử 2 lần, máy chưa nhận ra', C.review ? 'warn' : ''));
-  const [tPend, tRev] = [...kpis.children].slice(-2);
-  tPend.style.cursor = 'pointer'; tPend.onclick = () => openRecords({ pending: true });
-  tRev.style.cursor = 'pointer'; tRev.onclick = () => openRecords({ review: true });
-
-  const alert = absent.length ? h('div', { class: 'alertbox' }, h('b', {}, `⚠️ ${absent.length} em chưa học hơn 3 ngày: `),
-    ...absent.map((x, i) => [i ? ', ' : '', h('a', { class: 'lnk', onclick: () => openStudent(x.student.id) }, x.student.name), h('span', { class: 'hint' }, ` (${fmtDays(x.r.daysSince)})`)])) : h('div', { class: 'okbox' }, '✓ Tất cả học sinh đều học trong 3 ngày qua.');
+    tile('Mức nắm vững', pct(C.mastery), 'trung bình cả lớp', { good: 'good', mid: 'warn', low: 'bad' }[levelOf(C.mastery)] || ''));
 
   // Nhóm can thiệp
   const groups = h('div', { class: 'groups' }, ...Object.keys(GROUPS).map(g => {
     const mem = C.rows.filter(x => x.group === g);
-    return h('div', { class: 'gcol grp-bg-' + g }, h('div', { class: 'gtitle' }, GROUPS[g].icon + ' ' + GROUPS[g].name + ` (${mem.length})`), h('div', { class: 'hint' }, GROUPS[g].desc),
-      ...mem.map(x => h('button', { class: 'gchip', onclick: () => openStudent(x.student.id) }, h('b', {}, x.student.name), x.why.length ? h('span', {}, x.why.join(' · ')) : null)),
+    return h('div', { class: 'gcol grp-bg-' + g }, h('div', { class: 'gtitle' }, GROUPS[g].icon + ' ' + GROUPS[g].name, h('span', { class: 'gcount' }, mem.length)), h('div', { class: 'hint' }, GROUPS[g].desc),
+      h('div', { class: 'gchips' }, ...mem.map(x => h('button', { class: 'gchip', onclick: () => openStudent(x.student.id) }, h('b', {}, x.student.name), x.why.length ? h('span', {}, x.why.join(' · ')) : null))),
       mem.length ? null : h('div', { class: 'hint' }, '(không có)'));
   }));
 
   body(
-    kpis, alert,
+    heroBand(ctx),
+    signals(ctx),
+    h('div', { class: 'two two-top' }, todoPanel(ctx), weekPanel(ctx)),
+    sectionHead('👥', 'Học sinh', 'Ai cần giúp, ai đang vững'),
     panel('Nhóm học sinh và gợi ý can thiệp', 'Máy tự xếp nhóm theo mức độ tham gia và mức nắm vững. Bấm tên một em để xem hồ sơ và gợi ý cụ thể.', groups),
     panel('Tiến độ và mức độ tham gia', 'Bấm tiêu đề cột để sắp xếp. Bấm tên em để xem hồ sơ.', progressTable()),
-    classTimePanel({ T, panel, sname, openStudent }),
-    examPanel(),
+    sectionHead('📈', 'Kết quả học tập', 'Lớp mạnh ở đâu, yếu ở đâu'),
+    kpis,
     heatmapPanel(),
     h('div', { class: 'two' },
       panel('Kỹ năng của cả lớp', 'Điểm trung bình theo kỹ năng. Kỹ năng nào thấp nhất nên được ưu tiên trên lớp.',
         radar(SKILLS.map(s => ({ label: s.name })), [{ name: 'Trung bình lớp', color: COLORS.me, values: SKILLS.map(s => C.skills[s.key]) }])),
-      panel('Số học sinh học mỗi ngày', '14 ngày gần nhất.',
-        barChart(C.daily.map(d => ({ v: d.students, label: d.day.slice(8) + '/' + +d.day.slice(5, 7), tip: `${d.day.slice(8)}/${d.day.slice(5, 7)}: ${d.students} học sinh` })), { max: n }))),
+      panel('Tiến bộ của cả lớp theo tuần', 'Điểm nói trung bình mỗi tuần (từ mới, nhắc lại câu, trả lời câu hỏi).',
+        lineChart([{ name: 'Trung bình lớp', color: COLORS.me, points: C.weekly.map(w => ({ x: w.week, y: w.score, label: 'Tuần ' + fmtDate(w.week) })) }]))),
     panel('Câu và từ cả lớp hay sai nhất', 'Sắp xếp theo tỉ lệ đúng ngay lần đầu, thấp nhất ở trên. Đây là những chỗ nên dạy lại trên lớp.', hardTable()),
-    panel('Tiến bộ của cả lớp theo tuần', 'Điểm nói trung bình mỗi tuần (từ mới, nhắc lại câu, trả lời câu hỏi).',
-      lineChart([{ name: 'Trung bình lớp', color: COLORS.me, points: C.weekly.map(w => ({ x: w.week, y: w.score, label: 'Tuần ' + fmtDate(w.week) })) }])),
+    examPanel(),
+    sectionHead('⏱️', 'Thời gian học', 'Các em học đều đến đâu'),
+    h('div', { class: 'two' },
+      panel('Số học sinh học mỗi ngày', '14 ngày gần nhất.',
+        barChart(C.daily.map(d => ({ v: d.students, label: d.day.slice(8) + '/' + +d.day.slice(5, 7), tip: `${d.day.slice(8)}/${d.day.slice(5, 7)}: ${d.students} học sinh` })), { max: n })),
+      groupsMini()),
+    classTimePanel({ T, panel, sname, openStudent }),
   );
+}
+const sectionHead = (icon, title, sub) => h('div', { class: 'sec-head' }, h('span', { class: 'sec-ico' }, icon), h('h2', {}, title), sub ? h('span', { class: 'sec-sub' }, sub) : null);
+// Tóm tắt nhóm bằng thanh màu (cạnh biểu đồ ngày)
+function groupsMini() {
+  const C = T.cls, n = Math.max(1, C.rows.length);
+  return panel('Lớp chia theo nhóm', 'Số em trong mỗi nhóm.', h('div', { class: 'gmini' }, ...Object.keys(GROUPS).map(g => {
+    const k = C.rows.filter(x => x.group === g).length;
+    return h('div', { class: 'gmini-row' }, h('span', { class: 'gmini-l' }, GROUPS[g].icon + ' ' + GROUPS[g].name), h('div', { class: 'gmini-bar grp-bar-' + g }, h('i', { style: `width:${Math.round(k / n * 100)}%` })), h('b', {}, k));
+  })));
 }
 const fmtDate = t => { const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}`; };
 
@@ -581,9 +598,14 @@ async function downloadExcel() {
 
 function tabExport() {
   const sheets = buildSheets();
-  body(panel('Xuất báo cáo ra Excel', `File gồm ${sheets.length} trang tính, dùng được cho luận văn và phân tích thống kê:`,
-    h('ul', {}, ...sheets.map(([n, rows]) => h('li', {}, h('b', {}, n), ` (${rows.length} dòng)`))),
-    h('p', { class: 'hint' }, 'Điểm ghi bằng số từ 0 đến 100. "Điểm dùng" là điểm giáo viên chấm nếu có, nếu không thì là điểm máy chấm. Thời gian học được ước tính từ thời điểm các lượt làm (nghỉ quá 15 phút tính là buổi mới).'),
-    h('button', { class: 'big primary', onclick: downloadExcel }, '⬇️ Tải file Excel')),
+  const total = sheets.reduce((t, [, rows]) => t + rows.length, 0);
+  body(
+    h('div', { class: 'explain' },
+      h('div', { class: 'explain-i' }, h('span', {}, '📊'), h('div', {}, h('b', {}, 'Xuất Excel'), h('p', {}, 'Lấy toàn bộ số liệu của lớp ra một file Excel: để làm luận văn, phân tích thống kê, in báo cáo hoặc lưu trữ. Không làm thay đổi gì trên web.'))),
+      backend.mode === 'cloud' ? h('div', { class: 'explain-i' }, h('span', {}, '🧹'), h('div', {}, h('b', {}, 'Dọn dung lượng'), h('p', {}, 'Máy chủ miễn phí chỉ chứa được 1 GB ghi âm. Khi gần đầy, thầy cô tải ghi âm cũ về máy (hoặc chuyển sang Google Drive) rồi xóa khỏi máy chủ. Điểm và bài làm vẫn giữ nguyên.'))) : null),
+    panel('⬇️ Xuất báo cáo ra Excel', `File gồm ${sheets.length} trang tính, ${total} dòng số liệu:`,
+      h('div', { class: 'sheet-list' }, ...sheets.map(([n, rows]) => h('div', { class: 'sheet' + (rows.length ? '' : ' empty') }, h('b', {}, n), h('span', {}, `${rows.length} dòng`)))),
+      h('p', { class: 'hint' }, 'Điểm ghi bằng số từ 0 đến 100. "Điểm dùng" là điểm giáo viên chấm nếu có, nếu không thì là điểm máy chấm. Thời gian học được ước tính từ thời điểm các lượt làm (nghỉ quá 15 phút tính là buổi mới).'),
+      h('button', { class: 'big primary', onclick: downloadExcel }, '⬇️ Tải file Excel')),
     backend.mode === 'cloud' ? storagePanel({ T, panel, sname }) : null);
 }

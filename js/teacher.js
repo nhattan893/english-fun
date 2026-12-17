@@ -17,10 +17,11 @@ import { storagePanel } from './teacher-storage.js';
 import { tabFeedback, loadFeedback, unheardCount } from './teacher-feedback.js';
 import { heroBand, signals, todoPanel, weekPanel } from './teacher-home.js';
 import { loadTeachers, teachersLine, teachersPanel, scorerTag, noClassBox } from './teacher-team.js';
+import { loadRedemptions, tabStars, studentStarsPanel } from './teacher-stars.js';
 import { loadStudyTime, classLimitPanel, studentLimitCell, classTimePanel, studentTimePanel, timeSheet } from './teacher-time.js';
 
 const T = {
-  tab: 'overview', names: {}, team: [], teamOk: true, classId: null, classes: [], students: [], hidden: [], attempts: null, notes: [], notesOk: true, cls: null,
+  tab: 'overview', names: {}, team: [], teamOk: true, classId: null, classes: [], students: [], hidden: [], attempts: null, notes: [], notesOk: true, redeem: [], redeemOk: true, cls: null,
   sid: null, grade: 3, sort: { key: 'name', dir: 1 },
   f: { student: '', grade: '', unit: '', act: '', pending: false, review: false, sub: false },
 };
@@ -58,6 +59,7 @@ async function loadData() {
   await loadFeedback(T);
   await loadStudyTime(T);
   await loadTeachers(T);
+  await loadRedemptions(T);
   T.cls = analyzeClass(T.students, T.attempts);
   if (!T.sid || !T.students.some(s => s.id === T.sid)) T.sid = T.students[0] ? T.students[0].id : null;
 }
@@ -88,7 +90,7 @@ function renderTeacherLogin() {
     h('button', { class: 'linklike', onclick: () => { signupBox.hidden = !signupBox.hidden; } }, 'Tài khoản mới?'), signupBox));
 }
 
-const TABS = [['overview', '📊 Tổng quan lớp'], ['student', '👤 Hồ sơ học sinh'], ['records', '🎧 Chấm bài nói'], ['projects', '🎨 Dự án'], ['feedback', '📣 Phụ huynh'], ['students', '👥 Lớp & mã HS'], ['export', '⬇️ Xuất & dọn dữ liệu']];
+const TABS = [['overview', '📊 Tổng quan lớp'], ['student', '👤 Hồ sơ học sinh'], ['records', '🎧 Chấm bài nói'], ['projects', '🎨 Dự án'], ['feedback', '📣 Phụ huynh'], ['stars', '⭐ Đổi sao'], ['students', '👥 Lớp & mã HS'], ['export', '⬇️ Xuất & dọn dữ liệu']];
 function draw() {
   const classSel = h('select', { onchange: e => { T.classId = e.target.value; T.attempts = null; T.sid = null; renderTeacher(); } },
     ...T.classes.map(c => h('option', { value: c.id, selected: c.id === T.classId }, c.name)));
@@ -101,7 +103,7 @@ function draw() {
     !T.classes.length && !backend.isAdmin() ? noClassBox() : null,
     h('nav', { class: 'ttabs' }, ...TABS.map(([k, l]) => { const nb = tabBadge(k); return h('button', { class: 'ft ft-' + k + (T.tab === k ? ' on' : ''), 'data-tab': k, onclick: () => go(k) }, l, nb ? h('span', { class: 'tab-badge' }, nb) : null); })),
     h('section', { id: 'tbody' })));
-  ({ overview: tabOverview, student: tabStudent, students: tabStudents, records: tabRecords, projects: () => tabProjects({ T, body, panel, sname, openStudent, audioBtn }), feedback: () => tabFeedback({ T, body, panel, sname, audioBtn, redraw: draw }), export: tabExport })[T.tab]();
+  ({ overview: tabOverview, student: tabStudent, students: tabStudents, records: tabRecords, projects: () => tabProjects({ T, body, panel, sname, openStudent, audioBtn }), feedback: () => tabFeedback({ T, body, panel, sname, audioBtn, redraw: draw }), stars: () => tabStars({ T, body, panel, openStudent, redraw: draw }), export: tabExport })[T.tab]();
 }
 // Số nhỏ trên thẻ: việc đang chờ thầy cô
 function tabBadge(k) {
@@ -347,7 +349,7 @@ function tabStudent() {
 
   const skillTbl = skillBoard(r, C);
 
-  body(pick, head, kpis, sugg, charts, panel('Bảng điểm kỹ năng', 'Mỗi hàng là một kỹ năng. Thanh màu là điểm của em; vạch đen trên thanh là điểm trung bình của cả lớp, để thầy cô thấy em đang cao hơn hay thấp hơn các bạn.', skillTbl),
+  body(pick, head, kpis, studentStarsPanel({ T, panel, redraw: draw }, s), sugg, charts, panel('Bảng điểm kỹ năng', 'Mỗi hàng là một kỹ năng. Thanh màu là điểm của em; vạch đen trên thanh là điểm trung bình của cả lớp, để thầy cô thấy em đang cao hơn hay thấp hơn các bạn.', skillTbl),
     studentTimePanel({ T, panel }, s), unitStrips(x), examStudentPanel(x), pairsPanel(x), recentPanel(x), notesPanel(s));
 }
 

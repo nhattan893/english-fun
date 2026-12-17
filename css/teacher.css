@@ -185,3 +185,32 @@ button.sig:hover{transform:translateY(-2px);box-shadow:0 6px 16px #22304a1a}
   .hero{padding:16px;gap:10px}.hero-title{font-size:22px}.hero-r{min-width:0;width:100%}
   .sec-head h2{font-size:20px}
 }
+
+/* Tiêu đề to hơn để lướt nhanh (17/12, theo góp ý) */
+.tmain .panel h3{font-size:25px;line-height:1.25;margin-bottom:6px}
+.sec-head{margin-top:34px;padding-bottom:8px;border-bottom-width:3px}
+.sec-head h2{font-size:30px}
+.sec-ico{font-size:28px}
+.sec-sub{font-size:17px}
+.tmain .gtitle{font-size:20px}
+.tmain .phead h2{font-size:32px}
+.tmain h4{font-size:21px;margin:12px 0 6px}
+.explain-i b{font-size:21px}
+@media (max-width:600px){
+  .tmain .panel h3{font-size:22px}
+  .sec-head h2{font-size:25px}
+  .sec-ico{font-size:24px}
+  .tmain .gtitle{font-size:18px}
+}
+.hero-prog-l{flex-wrap:wrap;column-gap:6px}
+/* Nhãn của các ô số liệu to hơn (17/12, theo góp ý) */
+.sig-l{font-size:19px}
+.sig-n{font-size:15px}
+.tmain .kpi-l{font-size:17px;color:#3b4a66}
+.tmain .kpi-s{font-size:15px}
+.tmain .tbl th{font-size:16px}
+@media (max-width:480px){.sig-l{font-size:16px}.tmain .kpi-l{font-size:15px}}
+.todo-t b{font-size:19px}
+.wk-l{font-size:18px}
+.wk-big span{font-size:18px}
+.hero-title{font-size:30px}

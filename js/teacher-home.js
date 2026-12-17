@@ -70,7 +70,7 @@ export function signals({ T, openRecords, go }) {
     signal({ icon: '📚', label: 'em học hôm nay', value: `${today}/${n}`, tone: tToday,
       note: `${C.active7}/${n} em học trong 7 ngày qua` }),
     signal({ icon: '🎧', label: 'bài nói chờ chấm', value: String(toGrade), tone: tGrade,
-      note: review ? `trong đó ${review} bài máy chưa nhận ra` : 'bấm để chấm', onclick: () => openRecords(review ? { review: true } : { pending: true }) }),
+      note: review ? `trong đó ${review} bài chờ thầy cô nghe lại` : 'bấm để chấm', onclick: () => openRecords(review ? { review: true } : { pending: true }) }),
     signal({ icon: '🔔', label: 'em cần nhắc học', value: String(absent.length), tone: tAbsent,
       note: absent.length ? 'chưa học hơn 3 ngày' : 'cả lớp đều đang học', onclick: absent.length ? () => document.getElementById('todo')?.scrollIntoView({ behavior: 'smooth' }) : null }),
     signal({ icon: '📣', label: 'tin phụ huynh chưa nghe', value: String(unheard), tone: tFb,
@@ -85,7 +85,7 @@ export function todoPanel({ T, openRecords, openStudent, go }) {
   const item = (icon, title, sub, btn, onclick, tone) => items.push(h('div', { class: 'todo ' + (tone || '') },
     h('span', { class: 'todo-ico' }, icon), h('div', { class: 'todo-t' }, h('b', {}, title), sub ? h('div', { class: 'todo-s' }, sub) : null),
     h('button', { class: 'todo-btn', onclick }, btn)));
-  if (C.review) item('🎧', `Nghe lại ${C.review} bài máy chưa nhận ra`, 'Em đã nói 2 lần mà máy chưa nghe được. Các em đang chờ thầy cô.', 'Nghe ngay', () => openRecords({ review: true }), 'hot');
+  if (C.review) item('🎧', `Nghe lại ${C.review} bài máy chưa chắc`, 'Máy nghe chưa rõ (micro kém, em nói chưa rõ) hoặc em đã nói 2 lần mà máy chưa nhận ra. Các em đang chờ thầy cô.', 'Nghe ngay', () => openRecords({ review: true }), 'hot');
   if (unheard) item('📣', `Nghe ${unheard} tin của phụ huynh`, 'Ba mẹ gửi phản hồi bằng giọng nói.', 'Mở tin', () => go('feedback'), 'hot');
   if (absent.length) item('🔔', `Nhắc ${absent.length} em quay lại học`,
     h('span', {}, ...absent.slice(0, 6).map((x, i) => [i ? ', ' : '', h('a', { class: 'lnk', onclick: () => openStudent(x.student.id) }, x.student.name),

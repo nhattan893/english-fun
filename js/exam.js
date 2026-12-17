@@ -3,7 +3,7 @@
 import { EXAMS, getExam, SPEAK_PARTS, WRITE_PARTS, normWrite, cueOf, itemPrompt, itemAnswer, toTen } from '../content/exams.js';
 import { backend } from './backend.js';
 import { say, beep } from './speech.js';
-import { scoreAnswer, scoreRepeat, stars, reviewNote, needsReview } from './scorer.js';
+import { scoreAnswer, scoreRepeat, stars, reviewFor, machineUnsure } from './scorer.js';
 import { h, mount, starsEl, toast } from './ui.js';
 
 let X = null;   // { topbar, micButton, feedback, progress(), record, banners() } do app.js truyền vào
@@ -95,11 +95,13 @@ export function renderExamSpeak(grade, id) {
       tries++;
       const res = r.transcripts.length ? (it.kind === 'read' ? scoreRepeat(r.transcripts, it.text) : scoreAnswer(r.transcripts, it)) : null;
       const sc = res ? res.score : null;
-      out.replaceChildren(X.feedback(r, sc, null, res, tries));
+      const unsure = machineUnsure(res, r.transcripts, it.kind === 'read' ? it.text : it.model);
+      out.replaceChildren(X.feedback(r, sc, null, res, tries, unsure));
       const row = { grade, unit: ex.unit, activity: ACT.speak, item_index: i, prompt: itemPrompt(it), expected: itemAnswer(it),
         transcript: res ? res.transcript : (r.transcripts[0] || null), alternatives: r.transcripts.length ? r.transcripts : null,
         engine: r.engine || 'none', auto_score: sc, support_level: 0, duration_ms: r.durationMs };
-      if (needsReview(sc, tries)) row.teacher_note = reviewNote(tries);
+      const note = reviewFor(sc, tries, unsure);
+      if (note) row.teacher_note = note;
       X.record(row);
       next.classList.add('pulse');
       try { await backend.saveAttempt(row, r); } catch (e) { console.warn(e); toast('Chưa lưu được, em kiểm tra mạng nhé.'); }

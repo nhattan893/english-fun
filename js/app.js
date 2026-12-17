@@ -1,7 +1,7 @@
 import { GRADES, getUnit } from '../content/units.js';
 import { backend, summarize, flushOffline } from './backend.js';
 import { say, beep, stopSpeaking, loadVoicePack, startTake, canRecord, canSpeak, inAppBrowser, isIOSDevice, playBlob, sayModel } from './speech.js';
-import { scoreAnswer, scoreRepeat, scoreWord, stars, reviewNote, needsReview } from './scorer.js';
+import { scoreAnswer, scoreRepeat, scoreWord, stars, needsReview, machineUnsure, reviewFor, UNSURE_TAG } from './scorer.js';
 import { h, mount, starsEl, toast, shuffle } from './ui.js';
 import { renderTeacher } from './teacher.js';
 import { EXAM_GRADES } from '../content/exams.js';
@@ -200,7 +200,7 @@ function micButton(onDone, opts = {}) {
           ...shown.map(t => h('div', { class: 'take' + (t.chosen ? ' on' : '') },
             h('button', { class: 'mini', 'aria-label': 'Nghe lần ' + t.n, onclick: e => playMe(t, e.currentTarget) }, '▶️'),
             h('span', { class: 'n' }, 'Lần ' + t.n),
-            t.sc != null ? starsEl(stars(t.sc)) : h('span', { class: 'hint' }, '📨'),
+            t.unsure ? h('span', { class: 'hint', title: 'Thầy cô sẽ nghe lại' }, '🎧') : t.sc != null ? starsEl(stars(t.sc)) : h('span', { class: 'hint' }, '📨'),
             t.chosen ? h('span', { class: 'chosen' }, '✅ Bài nộp') : h('button', { class: 'small pick', onclick: () => choose(t) }, 'Nộp bản này')))));
   };
   const stop = async () => {
@@ -216,7 +216,7 @@ function micButton(onDone, opts = {}) {
       label.textContent = 'Nói lại';
       choose(tk, false);
       // backend báo khi đã lưu: có mã lượt nói và điểm máy chấm; bản mới nhất là bản nộp nếu bé chưa chọn bản khác
-      r.onSaved = row => { tk.id = row && row.id; tk.sc = row ? row.auto_score ?? null : null; if (tk.chosen) choose(tk); else draw(); };
+      r.onSaved = row => { tk.id = row && row.id; tk.sc = row ? row.auto_score ?? null : null; tk.unsure = !!(row && String(row.teacher_note || '').includes(UNSURE_TAG)); if (tk.chosen) choose(tk); else draw(); };
     }
     onDone(r);
   };
@@ -240,12 +240,21 @@ function micButton(onDone, opts = {}) {
 // Sau 2 lần máy chưa nhận ra: không để em bị kẹt. Bài nói đã lưu, thầy cô sẽ nghe lại và chấm.
 const reviewMsg = () => h('p', { class: 'review-msg' }, '🎧 Không sao đâu! Thầy cô sẽ nghe lại bài nói của em. Em đi tiếp nhé.');
 
-function feedback(result, sc, extra, res, tries = 0) {
+// Máy không chắc (câu nghe được gần giống câu mẫu theo âm, nhưng chưa đủ để chấm đạt): không báo "chưa đúng".
+// Em được khen vì đã nói, đi tiếp; thầy cô nghe lại và chấm. Điểm máy vẫn giữ nguyên trong dữ liệu.
+const unsureMsg = () => h('p', { class: 'review-msg' }, '🎧 Máy nghe chưa rõ lắm, nên thầy cô sẽ nghe lại bài nói của em. Em đi tiếp nhé!');
+const unsureFb = () => {
+  beep(true);
+  return h('div', { class: 'fb unsure' }, h('div', { class: 'big-emoji' }, '👂'), h('p', { class: 'msg' }, 'Em đã nói rồi, giỏi lắm!'), unsureMsg());
+};
+
+function feedback(result, sc, extra, res, tries = 0, unsure = false) {
   const heard = (res && res.transcript) || result.transcripts[0];
   if (sc == null) {
     return h('div', { class: 'fb pending' }, h('div', { class: 'big-emoji' }, '📨'),
       h('p', {}, 'Đã lưu bài nói của em! Thầy cô sẽ nghe và chấm nhé.'));
   }
+  if (unsure) return unsureFb();
   const n = stars(sc);
   const msg = n === 3 ? ['🎉', 'Tuyệt vời!'] : n === 2 && res && res.short ? ['👍', 'Đúng ý rồi! ' + (res.full ? `Em thử nói cả câu “${res.full}” để được 3 sao nhé.` : 'Em thử nói cả câu để được 3 sao nhé.')]
     : n === 2 ? ['👍', 'Giỏi lắm! Gần đúng rồi.'] : n === 1 ? ['💪', 'Cố lên! Em thử lại nhé.']
@@ -307,13 +316,15 @@ function renderSpeakAct(grade, u, act) {
         res = act === 'words' ? scoreWord(r.transcripts, it[0]) : act === 'repeat' ? scoreRepeat(r.transcripts, it) : scoreAnswer(r.transcripts, it);
       }
       const sc = res ? res.score : null;
+      const unsure = machineUnsure(res, r.transcripts, act === 'words' ? it[0] : act === 'repeat' ? it : it.model);
       const extra = act === 'answer' && sc != null && sc < 1 && support < 3
         ? h('button', { class: 'hint', onclick: () => { support = 3; say(it.model); toast(it.model, 3500); } }, '🔊 Nghe câu mẫu') : null;
-      out.replaceChildren(feedback(r, sc, extra, res, tries));
+      out.replaceChildren(feedback(r, sc, extra, res, tries, unsure));
       const row = { grade, unit: u.u, activity: act, item_index: i, prompt, expected,
         transcript: res ? res.transcript : (r.transcripts[0] || null), alternatives: r.transcripts.length ? r.transcripts : null,
         engine: r.engine || 'none', auto_score: sc, support_level: support, duration_ms: r.durationMs };
-      if (needsReview(sc, tries)) row.teacher_note = reviewNote(tries);
+      const note = reviewFor(sc, tries, unsure);
+      if (note) row.teacher_note = note;
       record(row);
       next.classList.add('pulse');
       try { await backend.saveAttempt(row, r); } catch (e) { console.warn(e); toast('Chưa lưu được, em kiểm tra mạng nhé.'); }

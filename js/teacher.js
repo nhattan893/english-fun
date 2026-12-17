@@ -349,7 +349,7 @@ function tabStudent() {
 
   const skillTbl = skillBoard(r, C);
 
-  body(pick, head, kpis, studentStarsPanel({ T, panel, redraw: draw }, s), sugg, charts, panel('Bảng điểm kỹ năng', 'Mỗi hàng là một kỹ năng. Thanh màu là điểm của em; vạch đen trên thanh là điểm trung bình của cả lớp, để thầy cô thấy em đang cao hơn hay thấp hơn các bạn.', skillTbl),
+  body(pick, head, kpis, studentStarsPanel({ T, panel, redraw: draw }, s), sugg, charts, panel('Bảng điểm kỹ năng của ' + (String(s.name || '').trim().split(/\s+/).pop() || 'em'), 'Mỗi hàng là một kỹ năng. Thanh màu là điểm của em; vạch đen trên thanh là điểm trung bình của cả lớp, để thầy cô thấy em đang cao hơn hay thấp hơn các bạn.', skillTbl),
     studentTimePanel({ T, panel }, s), unitStrips(x), examStudentPanel(x), pairsPanel(x), recentPanel(x), notesPanel(s));
 }
 

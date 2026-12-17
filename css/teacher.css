@@ -214,3 +214,4 @@ button.sig:hover{transform:translateY(-2px);box-shadow:0 6px 16px #22304a1a}
 .wk-l{font-size:18px}
 .wk-big span{font-size:18px}
 .hero-title{font-size:30px}
+@media (max-width:600px){.hero{flex-direction:column;align-items:stretch}.hero-title{font-size:24px}.hero-r{max-width:none}}

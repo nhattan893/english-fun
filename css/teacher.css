@@ -265,3 +265,36 @@ header.top.teacher .admin-badge { margin-left: auto; margin-right: 8px; }
   .tmain .team-row { gap: 10px; padding: 10px; }
   .tmain .team-row .admin-badge { font-size: .75em; padding: 2px 8px; }
 }
+
+/* Bảng điểm kỹ năng (hồ sơ học sinh) */
+.skb{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.skb-row{display:grid;grid-template-columns:minmax(220px,1.1fr) 2fr 90px 170px;gap:16px;align-items:center;padding:14px 16px;border-radius:16px;background:#f7f9fd;border:1px solid var(--line);border-left:8px solid #c9d4ee}
+.skb-good{border-left-color:var(--g)}.skb-mid{border-left-color:#f0a500}.skb-low{border-left-color:var(--r)}
+.skb-name{display:flex;gap:12px;align-items:center}
+.skb-ico{font-size:32px;flex:none;width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:14px;box-shadow:0 1px 3px #22304a1a}
+.skb-name b{display:block;font-size:22px;line-height:1.2}
+.skb-name small{display:block;font-size:15px;color:var(--mut);line-height:1.3;margin-top:2px}
+.skb-track{position:relative;height:22px;background:#e6ebf5;border-radius:12px}
+.skb-track i{position:absolute;left:0;top:0;bottom:0;border-radius:12px;background:#7fa2ff}
+.skb-good .skb-track i{background:linear-gradient(90deg,#5cc98a,#12a150)}
+.skb-mid .skb-track i{background:linear-gradient(90deg,#ffd75e,#f0a500)}
+.skb-low .skb-track i{background:linear-gradient(90deg,#f6a8a8,#d64040)}
+.skb-track em{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;background:#22304a;border-radius:3px}
+.skb-cls{font-size:15px;color:var(--mut);margin-top:6px}
+.skb-cls .up{color:#0b7a3b;font-weight:700}.skb-cls .down{color:#b42323;font-weight:700}
+.skb-v{font-size:32px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.skb-good .skb-v{color:#0b7a3b}.skb-mid .skb-v{color:#a86c00}.skb-low .skb-v{color:#b42323}
+.skb-lv .lv{font-size:16px;padding:5px 14px}
+@media (max-width:900px){
+  .skb-row{grid-template-columns:1fr auto;gap:8px 12px;padding:12px}
+  .skb-name{grid-column:1}.skb-v{grid-column:2;grid-row:1;font-size:28px}
+  .skb-bar{grid-column:1 / 3}.skb-lv{grid-column:1 / 3}
+  .skb-name b{font-size:20px}.skb-ico{font-size:26px;width:42px;height:42px}
+}
+.skb-legend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:16px}
+.skb-legend .lv{font-size:15px;padding:4px 12px}
+.skb-head{display:grid;grid-template-columns:minmax(220px,1.1fr) 2fr 90px 170px;gap:16px;padding:4px 16px 0 24px;font-size:15px;font-weight:800;color:#3b4a66}
+.skb-head span:nth-child(3){text-align:right}
+.skb-v small{display:none;font-size:13px;font-weight:700;color:var(--mut)}
+.skb-mark{display:inline-block;width:4px;height:14px;background:#22304a;border-radius:2px;margin-right:6px;vertical-align:-2px}
+@media (max-width:900px){.skb-head{display:none}.skb-v small{display:block;text-align:right}}

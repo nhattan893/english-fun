@@ -345,11 +345,30 @@ function tabStudent() {
         { name: 'Trung bình lớp', color: COLORS.cls, dashed: true, points: C.weekly.map(w => ({ x: w.week, y: w.score, label: 'Tuần ' + fmtDate(w.week) })) },
         { name: s.name, color: COLORS.me, points: r.weekly.map(w => ({ x: w.week, y: w.score, label: `Tuần ${fmtDate(w.week)} (${w.n} lượt)` })) }], { empty: 'Em chưa có bài nói nào được chấm.' })));
 
-  const skillTbl = h('table', { class: 'tbl rep' }, h('tr', {}, h('th', {}, 'Kỹ năng'), h('th', {}, 'Em'), h('th', {}, 'Lớp'), h('th', {}, 'Mức')),
-    ...SKILLS.map(k => h('tr', {}, h('td', {}, k.name, h('div', { class: 'hint' }, k.hint)), h('td', {}, meter(r.skills[k.key])), h('td', { class: 'num' }, pct(C.skills[k.key])), h('td', {}, r.skills[k.key] == null ? '—' : levelChip(levelOf(r.skills[k.key]))))));
+  const skillTbl = skillBoard(r, C);
 
-  body(pick, head, kpis, sugg, charts, panel('Bảng điểm kỹ năng', null, h('div', { class: 'scroll' }, skillTbl)),
+  body(pick, head, kpis, sugg, charts, panel('Bảng điểm kỹ năng', 'Mỗi hàng là một kỹ năng. Thanh màu là điểm của em; vạch đen trên thanh là điểm trung bình của cả lớp, để thầy cô thấy em đang cao hơn hay thấp hơn các bạn.', skillTbl),
     studentTimePanel({ T, panel }, s), unitStrips(x), examStudentPanel(x), pairsPanel(x), recentPanel(x), notesPanel(s));
+}
+
+// Bảng điểm kỹ năng: mỗi kỹ năng một hàng lớn (tên to, thanh điểm dày, vạch trung bình lớp, mức)
+const SKILL_ICON = { listen: '👂', vocab: '🔤', pattern: '🔁', speak: '🗣️', indep: '💪' };
+function skillBoard(r, C) {
+  const legend = h('div', { class: 'skb-legend' }, h('b', {}, 'Mức độ: '),
+    ...['good', 'mid', 'low'].map(l => h('span', { class: 'lv lv-' + l }, `${LEVELS[l].icon} ${LEVELS[l].name} (${l === 'good' ? 'từ 80%' : l === 'mid' ? '50–79%' : 'dưới 50%'})`)));
+  const headRow = h('div', { class: 'skb-head' }, h('span', {}, 'Kỹ năng'), h('span', {}, 'Điểm của em so với trung bình lớp'), h('span', {}, 'Điểm của em'), h('span', {}, 'Mức độ'));
+  return h('div', { class: 'skb' }, legend, headRow, ...SKILLS.map(k => {
+    const v = r.skills[k.key], c = C.skills[k.key], lv = v == null ? null : levelOf(v);
+    const d = v != null && c != null ? Math.round((v - c) * 100) : null;
+    return h('div', { class: 'skb-row skb-' + (lv || 'none') },
+      h('div', { class: 'skb-name' }, h('span', { class: 'skb-ico' }, SKILL_ICON[k.key] || '•'), h('div', {}, h('b', {}, k.name), h('small', {}, k.hint))),
+      h('div', { class: 'skb-bar' },
+        h('div', { class: 'skb-track' }, v != null ? h('i', { style: `width:${Math.max(2, Math.round(v * 100))}%` }) : null,
+          c != null ? h('em', { style: `left:${Math.round(c * 100)}%`, title: 'Trung bình lớp ' + pct(c) }) : null),
+        h('div', { class: 'skb-cls' }, h('i', { class: 'skb-mark' }), 'Trung bình lớp: ' + pct(c), d != null ? h('span', { class: d >= 0 ? 'up' : 'down' }, d >= 0 ? ` ▲ cao hơn ${d}` : ` ▼ thấp hơn ${-d}`) : null)),
+      h('div', { class: 'skb-v' }, h('small', {}, 'Điểm của em'), v == null ? '—' : pct(v)),
+      h('div', { class: 'skb-lv' }, v == null ? h('span', { class: 'lv lv-none' }, 'Chưa có') : levelChip(lv)));
+  }));
 }
 
 function unitStrips(x) {

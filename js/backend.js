@@ -97,11 +97,41 @@ class DemoBackend {
 
   // --- giáo viên ---
   teacher() { return ls.get('teacher', null); }
-  async teacherLogin() { const t = { id: 'demo-teacher', name: 'Giáo viên (dùng thử)' }; ls.set('teacher', t); return t; }
+  async teacherLogin() { const t = { id: 'demo-teacher', name: 'Giáo viên (dùng thử)', role: 'admin' }; ls.set('teacher', t); this._teachers(); return t; }
   async teacherSignup() { return this.teacherLogin(); }
   async teacherLogout() { ls.del('teacher'); }
-  async listClasses() { return ls.get('db_classes', []); }
-  async createClass(name) { const c = { id: uid(), name, created_at: new Date().toISOString() }; const all = ls.get('db_classes', []); all.push(c); ls.set('db_classes', all); return c; }
+  async refreshTeacher() { const t = this.teacher(); if (t && !t.role) { t.role = 'admin'; ls.set('teacher', t); } return t; }
+  // --- nhiều giáo viên phụ trách một lớp (chế độ dùng thử: danh sách GV nằm trên máy) ---
+  _teachers() {
+    const me = this.teacher(), all = ls.get('db_teachers', []);
+    if (me && !all.some(t => t.id === me.id)) { all.unshift({ id: me.id, name: me.name, email: 'admin@vi-du.vn', role: me.role || 'admin', created_at: new Date().toISOString() }); ls.set('db_teachers', all); }
+    return all;
+  }
+  _ct() {
+    const ct = ls.get('db_class_teachers', null); if (ct) return ct;
+    const me = this.teacher(), init = ls.get('db_classes', []).map(c => ({ class_id: c.id, teacher_id: me ? me.id : 'demo-teacher', added_at: c.created_at }));
+    ls.set('db_class_teachers', init); return init;
+  }
+  isAdmin() { const t = this.teacher(); return !!t && t.role === 'admin'; }
+  async listClasses() {
+    const all = ls.get('db_classes', []); if (this.isAdmin()) return all;
+    const me = this.teacher(), mine = new Set(this._ct().filter(x => x.teacher_id === (me && me.id)).map(x => x.class_id));
+    return all.filter(c => mine.has(c.id));
+  }
+  async createClass(name) {
+    const me = this.teacher(); if (!this.isAdmin()) throw new Error('not_admin');
+    const c = { id: uid(), name, teacher_id: me.id, created_at: new Date().toISOString() }; const all = ls.get('db_classes', []); all.push(c); ls.set('db_classes', all);
+    const ct = this._ct(); ct.push({ class_id: c.id, teacher_id: me.id, added_at: c.created_at }); ls.set('db_class_teachers', ct); return c;
+  }
+  async classTeachers(classId) {
+    const ts = this._teachers(), adm = this.isAdmin();
+    return this._ct().filter(x => x.class_id === classId).map(x => ts.find(t => t.id === x.teacher_id)).filter(Boolean).map(t => ({ ...t, email: adm ? t.email : null }));
+  }
+  async teacherNames() { return Object.fromEntries(this._teachers().map(t => [t.id, t.name])); }
+  async allTeachers() { if (!this.isAdmin()) throw new Error('not_admin'); return this._teachers(); }
+  async addClassTeacher(classId, teacherId) { const ct = this._ct(); if (!ct.some(x => x.class_id === classId && x.teacher_id === teacherId)) ct.push({ class_id: classId, teacher_id: teacherId, added_at: new Date().toISOString() }); ls.set('db_class_teachers', ct); }
+  async removeClassTeacher(classId, teacherId) { ls.set('db_class_teachers', this._ct().filter(x => !(x.class_id === classId && x.teacher_id === teacherId))); }
+  async inviteCode() { return 'MA-MOI-DUNG-THU'; }
   async listStudents(classId) {
     const sts = ls.get('db_students', []).filter(s => !classId || s.class_id === classId);
     if (!classId || classId === 'demo') return sts.concat(ls.get('db_attempts', []).some(a => a.student_id === 'demo-student') ? [{ id: 'demo-student', name: 'Bạn nhỏ (mã DEMO)', code: 'DEMO', class_id: 'demo' }] : []);
@@ -137,19 +167,19 @@ class DemoBackend {
   }
   async setProjectReview(id, alternatives, score, note) {
     const all = ls.get('db_attempts', []); const r = all.find(x => x.id === id);
-    if (r) { r.alternatives = alternatives; r.teacher_score = score; r.teacher_note = note; r.scored_at = new Date().toISOString(); }
+    if (r) { r.alternatives = alternatives; r.teacher_score = score; r.teacher_note = note; r.scored_at = new Date().toISOString(); r.scored_by = (this.teacher() || {}).id; }
     ls.set('db_attempts', all);
   }
   // --- dọn dung lượng (chế độ dùng thử: ghi âm nằm trên máy, không cần dọn) ---
   async listRecordings() { return []; }
   async setTeacherScore(id, score, note) {
     const all = ls.get('db_attempts', []); const r = all.find(x => x.id === id);
-    if (r) { r.teacher_score = score; r.teacher_note = note ?? r.teacher_note; r.scored_at = new Date().toISOString(); }
+    if (r) { r.teacher_score = score; r.teacher_note = note ?? r.teacher_note; r.scored_at = new Date().toISOString(); r.scored_by = (this.teacher() || {}).id; }
     ls.set('db_attempts', all);
   }
   // ghi chú / nhận xét của giáo viên cho từng học sinh
   async listNotes(studentIds) { return ls.get('db_notes', []).filter(n => !studentIds || studentIds.includes(n.student_id)).sort((a, b) => b.created_at.localeCompare(a.created_at)); }
-  async addNote(studentId, note) { const n = { id: uid(), student_id: studentId, note, created_at: new Date().toISOString() }; const all = ls.get('db_notes', []); all.push(n); ls.set('db_notes', all); return n; }
+  async addNote(studentId, note) { const n = { id: uid(), student_id: studentId, teacher_id: (this.teacher() || {}).id, note, created_at: new Date().toISOString() }; const all = ls.get('db_notes', []); all.push(n); ls.set('db_notes', all); return n; }
   async deleteNote(id) { ls.set('db_notes', ls.get('db_notes', []).filter(n => n.id !== id)); }
 
   // --- phản hồi giọng nói và phụ huynh xác nhận ---
@@ -302,6 +332,34 @@ class CloudBackend {
     return this.teacherLogin(email, password);
   }
   async teacherLogout() { ls.del('teacher'); await this.sb.auth.signOut(); }
+  // đọc lại vai trò (admin / GV) mỗi lần mở bảng giáo viên: admin vừa đổi thì thấy ngay
+  async refreshTeacher() {
+    const t = this.teacher(); if (!t) return null;
+    const { data, error } = await this.sb.from('teachers').select('*').eq('id', t.id).maybeSingle();
+    if (error || !data) return t;
+    ls.set('teacher', data); return data;
+  }
+  isAdmin() { const t = this.teacher(); return !!t && t.role === 'admin'; }
+  // --- nhiều giáo viên phụ trách một lớp (supabase/update-2026-12-nhieu-gv.sql) ---
+  async classTeachers(classId) {
+    const { data, error } = await this.sb.rpc('class_teacher_list', { p_class: classId });
+    if (error) throw gvErr(error); return data;
+  }
+  async teacherNames(ids) {
+    if (!ids.length) return {};
+    const { data, error } = await this.sb.from('teachers').select('id,name').in('id', ids);
+    if (error) return {}; return Object.fromEntries(data.map(t => [t.id, t.name]));
+  }
+  async allTeachers() { const { data, error } = await this.sb.rpc('admin_teachers'); if (error) throw gvErr(error); return data; }
+  async addClassTeacher(classId, teacherId) {
+    const { error } = await this.sb.from('class_teachers').upsert({ class_id: classId, teacher_id: teacherId }, { onConflict: 'class_id,teacher_id', ignoreDuplicates: true });
+    if (error) throw gvErr(error);
+  }
+  async removeClassTeacher(classId, teacherId) {
+    const { error } = await this.sb.from('class_teachers').delete().eq('class_id', classId).eq('teacher_id', teacherId);
+    if (error) throw gvErr(error);
+  }
+  async inviteCode() { const { data, error } = await this.sb.rpc('admin_invite_code'); if (error) throw gvErr(error); return data; }
   async listClasses() { const { data, error } = await this.sb.from('classes').select('*').order('created_at'); if (error) throw error; return data; }
   async createClass(name) { const t = this.teacher(); const { data, error } = await this.sb.from('classes').insert({ name, teacher_id: t.id }).select().single(); if (error) throw error; return data; }
   async listStudents(classId) {
@@ -474,6 +532,7 @@ class CloudBackend {
 
 // bảng mới chưa được tạo trên máy chủ => báo cần chạy SQL
 const limitErr = e => (/study_|limit_|rest_min|schema cache|relation|function/i.test(e.message || '') ? new Error('need_sql_time') : e);
+const gvErr = e => (/class_teacher|admin_teachers|admin_invite|schema cache|relation|function/i.test(e.message || '') ? new Error('need_sql_gv') : e);
 const sqlErr = e => (/parent_requests|feedback|relation|schema cache/i.test(e.message || '') ? new Error('need_sql') : e);
 
 // Gửi thêm một bản ghi âm bài nói sang Google Drive của giáo viên (thư mục Bài nói > Lớp > tên HS > Unit).

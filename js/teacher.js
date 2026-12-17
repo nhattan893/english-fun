@@ -16,10 +16,11 @@ import { answerKey } from './answer-key.js';
 import { storagePanel } from './teacher-storage.js';
 import { tabFeedback, loadFeedback, unheardCount } from './teacher-feedback.js';
 import { heroBand, signals, todoPanel, weekPanel } from './teacher-home.js';
+import { loadTeachers, teachersLine, teachersPanel, scorerTag, noClassBox } from './teacher-team.js';
 import { loadStudyTime, classLimitPanel, studentLimitCell, classTimePanel, studentTimePanel, timeSheet } from './teacher-time.js';
 
 const T = {
-  tab: 'overview', classId: null, classes: [], students: [], hidden: [], attempts: null, notes: [], notesOk: true, cls: null,
+  tab: 'overview', names: {}, team: [], teamOk: true, classId: null, classes: [], students: [], hidden: [], attempts: null, notes: [], notesOk: true, cls: null,
   sid: null, grade: 3, sort: { key: 'name', dir: 1 },
   f: { student: '', grade: '', unit: '', act: '', pending: false, review: false, sub: false },
 };
@@ -27,6 +28,7 @@ const T = {
 function bar() {
   const t = backend.teacher();
   return h('header', { class: 'top teacher' }, h('a', { class: 'back', href: '#/' }, '←'), h('div', { class: 'title' }, 'Bảng giáo viên'),
+    t && backend.isAdmin() ? h('span', { class: 'admin-badge', title: 'Tài khoản quản trị: thấy mọi lớp, tạo lớp, gán giáo viên' }, '⭐ Quản trị') : null,
     t ? h('button', { class: 'who', onclick: async () => { await backend.teacherLogout(); renderTeacher(); } }, 'Đăng xuất') : null);
 }
 
@@ -34,6 +36,7 @@ export async function renderTeacher() {
   if (!backend.teacher()) return renderTeacherLogin();
   mount(bar(), h('main', { class: 'tmain' }, h('p', {}, 'Đang tải dữ liệu lớp...')));
   try {
+    await backend.refreshTeacher();
     T.classes = await backend.listClasses();
     if (!T.classId && T.classes.length) T.classId = T.classes[0].id;
     T.students = T.classId ? await backend.listStudents(T.classId) : [];
@@ -54,6 +57,7 @@ async function loadData() {
   catch (e) { T.notes = []; T.notesOk = e.message !== 'need_sql'; if (T.notesOk) console.warn(e); }
   await loadFeedback(T);
   await loadStudyTime(T);
+  await loadTeachers(T);
   T.cls = analyzeClass(T.students, T.attempts);
   if (!T.sid || !T.students.some(s => s.id === T.sid)) T.sid = T.students[0] ? T.students[0].id : null;
 }
@@ -91,8 +95,10 @@ function draw() {
   mount(bar(), h('main', { class: 'tmain tab-' + T.tab },
     backend.mode === 'demo' ? h('div', { class: 'demo' }, 'Chế độ dùng thử') : null,
     h('div', { class: 'trow' }, T.classes.length ? h('label', {}, 'Lớp: ', classSel) : h('span', {}, 'Chưa có lớp nào.'),
-      h('button', { onclick: async () => { const n = prompt('Tên lớp mới (ví dụ: Lớp thử nghiệm 2026):'); if (n && n.trim()) { const c = await backend.createClass(n.trim()); T.classId = c.id; renderTeacher(); } } }, '+ Tạo lớp'),
+      !backend.isAdmin() ? null : h('button', { onclick: async () => { const n = prompt('Tên lớp mới (ví dụ: Lớp thử nghiệm 2026):'); if (n && n.trim()) { const c = await backend.createClass(n.trim()); T.classId = c.id; renderTeacher(); } } }, '+ Tạo lớp'),
       h('button', { class: 'small', title: 'Tải lại số liệu mới nhất', onclick: () => renderTeacher() }, '↻ Cập nhật')),
+    teachersLine(T, () => go('students')),
+    !T.classes.length && !backend.isAdmin() ? noClassBox() : null,
     h('nav', { class: 'ttabs' }, ...TABS.map(([k, l]) => { const nb = tabBadge(k); return h('button', { class: 'ft ft-' + k + (T.tab === k ? ' on' : ''), 'data-tab': k, onclick: () => go(k) }, l, nb ? h('span', { class: 'tab-badge' }, nb) : null); })),
     h('section', { id: 'tbody' })));
   ({ overview: tabOverview, student: tabStudent, students: tabStudents, records: tabRecords, projects: () => tabProjects({ T, body, panel, sname, openStudent, audioBtn }), feedback: () => tabFeedback({ T, body, panel, sname, audioBtn, redraw: draw }), export: tabExport })[T.tab]();
@@ -402,7 +408,8 @@ function notesPanel(s) {
       catch (e) { if (e.message === 'need_sql') { T.notesOk = false; draw(); } else toast(e.message, 5000); }
     } }, 'Lưu ghi chú')),
     ...list.map(n => h('div', { class: 'note' }, h('div', { class: 'hint' }, new Date(n.created_at).toLocaleString('vi-VN'),
-      h('button', { class: 'linklike', onclick: async () => { if (!confirm('Xóa ghi chú này?')) return; await backend.deleteNote(n.id); T.notes = T.notes.filter(y => y.id !== n.id); draw(); } }, 'xóa')), h('div', {}, n.note))));
+      n.teacher_id && T.names[n.teacher_id] ? ' · ' + T.names[n.teacher_id] : '',
+      n.teacher_id && n.teacher_id !== (backend.teacher() || {}).id && !backend.isAdmin() ? null : h('button', { class: 'linklike', onclick: async () => { if (!confirm('Xóa ghi chú này?')) return; await backend.deleteNote(n.id); T.notes = T.notes.filter(y => y.id !== n.id); draw(); } }, 'xóa')), h('div', {}, n.note))));
 }
 
 // =================================================================
@@ -437,7 +444,11 @@ function tabRecords() {
 function card(a) {
   const scoreBtns = h('div', { class: 'score-btns' }, ...[[0, '✗ 0'], [0.5, '½'], [1, '✓ 1']].map(([v, l]) =>
     h('button', { class: 'small' + (a.teacher_score === v ? ' on' : ''), onclick: async e => {
-      try { await backend.setTeacherScore(a.id, v); a.teacher_score = v; [...e.target.parentNode.children].forEach(b => b.classList.remove('on')); e.target.classList.add('on'); T.cls = analyzeClass(T.students, T.attempts); }
+      try {
+        await backend.setTeacherScore(a.id, v); a.teacher_score = v; a.scored_by = (backend.teacher() || {}).id;
+        [...e.target.parentNode.children].forEach(b => b.classList.remove('on')); e.target.classList.add('on'); T.cls = analyzeClass(T.students, T.attempts);
+        const tag = e.target.closest('.trow').querySelector('.scorer'); if (tag) tag.replaceWith(scorerTag(T, a));
+      }
       catch (err) { toast(err.message); }
     } }, l)));
   const d = new Date(a.created_at);
@@ -457,7 +468,7 @@ function card(a) {
     h('div', {}, 'Máy chấm: ', h('b', {}, pct(a.auto_score)), a.activity === 'answer' ? ` · Gợi ý dùng: mức ${a.support_level || 0}` : '',
       sc != null ? h('span', { class: 'hint' }, sc >= PASS ? ' · Đạt' : ' · Chưa đạt') : null),
     !noAudio(a) && !written ? audioBtn(a, '▶ Nghe bài nói') : null,
-    !noAudio(a) ? h('div', { class: 'trow' }, 'Giáo viên chấm: ', scoreBtns) : null);
+    !noAudio(a) ? h('div', { class: 'trow' }, 'Giáo viên chấm: ', scoreBtns, scorerTag(T, a)) : null);
 }
 
 // Ô "Đáp án để so": em đang làm gì, ai hỏi, tranh em thấy, các câu được chấp nhận và các ý máy tìm.
@@ -495,13 +506,15 @@ async function changeGrade(ids, grade) {
 }
 
 function tabStudents() {
-  if (!T.classId) return body(h('p', {}, 'Bấm "+ Tạo lớp" để bắt đầu.'));
+  if (!T.classId) return body(backend.isAdmin() ? h('p', {}, 'Bấm "+ Tạo lớp" để bắt đầu.') : noClassBox());
   const ta = h('textarea', { rows: 5, placeholder: 'Mỗi dòng một tên học sinh\nNguyễn Văn An\nTrần Thị Bình' });
   const real = T.students.filter(s => s.id !== 'demo-student');
   const unassigned = real.filter(s => !s.grade);
   const gradeOpts = cur => [['', 'Chưa chọn'], ...GRADES.map(g => [String(g.grade), 'Lớp ' + g.grade])].map(([v, l]) => h('option', { value: v, selected: String(cur || '') === v }, l));
   const newGrade = h('select', {}, h('option', { value: '' }, '— Chọn khối —'), ...GRADES.map(g => h('option', { value: g.grade }, 'Lớp ' + g.grade)));
   body(
+    teachersPanel({ T, panel, redraw: draw }),
+    h('h3', {}, 'Học sinh của lớp'),
     h('div', { class: 'hint' }, 'Mỗi học sinh chỉ thấy và học được bài của khối giáo viên chọn ở cột "Học chương trình". Đổi khối thì lần mở web tiếp theo học sinh sẽ thấy ngay bài của khối mới; bài làm cũ vẫn giữ.'),
     unassigned.length ? h('div', { class: 'warnbox' }, `⚠️ ${unassigned.length} em chưa được chọn khối (đang thấy tất cả các lớp): `, unassigned.map(s => s.name).join(', '), '.') : null,
     real.length ? h('div', { class: 'trow' }, h('span', {}, 'Chuyển cả lớp sang: '),
@@ -577,13 +590,13 @@ function buildSheets() {
   const subIds = submitted(T.attempts || []).ids;
   sheets.push(['Lượt làm bài (thô)', (T.attempts || []).slice().reverse().map(a => ({ 'Thời điểm': D(a.created_at), 'Ngày': dayKey(a.created_at), 'Họ tên': sname(a.student_id), 'Mã': code(a.student_id),
     'Lớp': a.grade, 'Unit': isExamUnit(a.unit) ? examLabel(a.unit) : a.unit, 'Hoạt động': ACT_NAMES[a.activity] || a.activity, 'Mục số': a.item_index, 'Đề': a.prompt || '', 'Đáp án / câu mẫu': a.expected || '', 'Câu được chấp nhận': keyText(a),
-    'Máy nghe được': a.transcript || '', 'Bộ nhận dạng': a.engine || '', 'Máy chấm (%)': P(a.auto_score), 'GV chấm (%)': P(a.teacher_score), 'Điểm dùng (%)': P(scoreOf(a)), 'Cần GV nghe lại': needsTeacher(a) ? 'Có' : '', 'Bản em nộp': subIds.has(a.id) ? 'Có' : '',
+    'Máy nghe được': a.transcript || '', 'Bộ nhận dạng': a.engine || '', 'Máy chấm (%)': P(a.auto_score), 'GV chấm (%)': P(a.teacher_score), 'GV đã chấm': a.scored_by ? T.names[a.scored_by] || '' : '', 'Điểm dùng (%)': P(scoreOf(a)), 'Cần GV nghe lại': needsTeacher(a) ? 'Có' : '', 'Bản em nộp': subIds.has(a.id) ? 'Có' : '',
     'Mức gợi ý': a.support_level ?? '', 'Độ dài ghi âm (giây)': a.duration_ms ? +(a.duration_ms / 1000).toFixed(1) : '', 'Thiết bị': a.device || '', 'File ghi âm': a.audio_path || '' }))]);
   const proj = projectSheet(T.attempts || [], sname, code);
   if (proj.length) sheets.push(['Dự án cuối unit', proj]);
   const tsheet = timeSheet(T, sname);
   if (tsheet.length) sheets.push(['Thời gian học mỗi ngày', tsheet]);
-  sheets.push(['Ghi chú giáo viên', T.notes.map(n => ({ 'Thời điểm': D(n.created_at), 'Họ tên': sname(n.student_id), 'Ghi chú': n.note }))]);
+  sheets.push(['Ghi chú giáo viên', T.notes.map(n => ({ 'Thời điểm': D(n.created_at), 'Họ tên': sname(n.student_id), 'Giáo viên': T.names[n.teacher_id] || '', 'Ghi chú': n.note }))]);
   return sheets;
 }
 
@@ -602,10 +615,10 @@ function tabExport() {
   body(
     h('div', { class: 'explain' },
       h('div', { class: 'explain-i' }, h('span', {}, '📊'), h('div', {}, h('b', {}, 'Xuất Excel'), h('p', {}, 'Lấy toàn bộ số liệu của lớp ra một file Excel: để làm luận văn, phân tích thống kê, in báo cáo hoặc lưu trữ. Không làm thay đổi gì trên web.'))),
-      backend.mode === 'cloud' ? h('div', { class: 'explain-i' }, h('span', {}, '🧹'), h('div', {}, h('b', {}, 'Dọn dung lượng'), h('p', {}, 'Máy chủ miễn phí chỉ chứa được 1 GB ghi âm. Khi gần đầy, thầy cô tải ghi âm cũ về máy (hoặc chuyển sang Google Drive) rồi xóa khỏi máy chủ. Điểm và bài làm vẫn giữ nguyên.'))) : null),
+      backend.mode === 'cloud' && backend.isAdmin() ? h('div', { class: 'explain-i' }, h('span', {}, '🧹'), h('div', {}, h('b', {}, 'Dọn dung lượng'), h('p', {}, 'Máy chủ miễn phí chỉ chứa được 1 GB ghi âm. Khi gần đầy, thầy cô tải ghi âm cũ về máy (hoặc chuyển sang Google Drive) rồi xóa khỏi máy chủ. Điểm và bài làm vẫn giữ nguyên.'))) : null),
     panel('⬇️ Xuất báo cáo ra Excel', `File gồm ${sheets.length} trang tính, ${total} dòng số liệu:`,
       h('div', { class: 'sheet-list' }, ...sheets.map(([n, rows]) => h('div', { class: 'sheet' + (rows.length ? '' : ' empty') }, h('b', {}, n), h('span', {}, `${rows.length} dòng`)))),
       h('p', { class: 'hint' }, 'Điểm ghi bằng số từ 0 đến 100. "Điểm dùng" là điểm giáo viên chấm nếu có, nếu không thì là điểm máy chấm. Thời gian học được ước tính từ thời điểm các lượt làm (nghỉ quá 15 phút tính là buổi mới).'),
       h('button', { class: 'big primary', onclick: downloadExcel }, '⬇️ Tải file Excel')),
-    backend.mode === 'cloud' ? storagePanel({ T, panel, sname }) : null);
+    backend.mode === 'cloud' && backend.isAdmin() ? storagePanel({ T, panel, sname }) : null);
 }

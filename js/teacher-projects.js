@@ -5,6 +5,7 @@ import { h, toast } from './ui.js';
 import { getProject, rubricOf, rubricWriteOf, PRAISE } from '../content/projects.js';
 import { mediaUrl } from './project.js';
 import { driveOn, driveView, fmtMB } from './media.js';
+import { scorerName } from './teacher-team.js';
 
 // ctx: { T, body, panel, sname, openStudent, audioBtn }
 export function tabProjects(ctx) {
@@ -81,7 +82,8 @@ function projCard(ctx, a) {
   if (rv.praise && !PRAISE.includes(rv.praise)) praise.append(h('option', { value: rv.praise, selected: true }, rv.praise));
   const comment = h('textarea', { rows: 2, placeholder: isW ? 'Lời nhắn thêm cho em (không bắt buộc), ví dụ: Chữ em đẹp lắm! Lần sau em nhớ đặt dấu chấm cuối câu nhé.' : 'Lời nhắn thêm cho em (không bắt buộc), ví dụ: Em nói to và rõ lắm! Lần sau em kể thêm về em gái nhé.' });
   comment.value = rv.comment || '';
-  const status = h('span', { class: 'hint' }, a.teacher_score != null ? '✓ Đã gửi nhận xét' : '');
+  const who = () => { const n = scorerName(ctx.T, a); return n ? ' · ' + n + ' đã chấm' : ''; };
+  const status = h('span', { class: 'hint' }, a.teacher_score != null ? '✓ Đã gửi nhận xét' + who() : '');
   const save = h('button', { class: 'primary', onclick: async () => {
     if (crit.some(([k]) => !marks[k])) return toast('Thầy cô chấm đủ các tiêu chí nhé.');
     const avg = crit.reduce((s, [k]) => s + marks[k], 0) / crit.length;
@@ -91,7 +93,7 @@ function projCard(ctx, a) {
     const note = [praise.value, comment.value.trim()].filter(Boolean).join(' — ');
     try {
       await backend.setProjectReview(a.id, alt, score, note);
-      a.alternatives = alt; a.teacher_score = score; a.teacher_note = note;
+      a.alternatives = alt; a.teacher_score = score; a.teacher_note = note; a.scored_by = (backend.teacher() || {}).id;
       status.textContent = '✓ Đã gửi nhận xét cho em'; toast('Đã gửi lời khen cho ' + sname(a.student_id));
     } catch (e) { toast('Chưa lưu được: ' + e.message, 5000); }
   } }, a.teacher_score != null ? 'Cập nhật nhận xét' : 'Gửi nhận xét cho em');

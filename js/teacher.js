@@ -466,7 +466,8 @@ function card(a) {
     written ? h('div', {}, 'Em viết: ', h('b', {}, a.transcript || '(bỏ trống)')) :
     !noAudio(a) ? h('div', {}, 'Máy nghe: ', h('b', {}, a.transcript || '(không nghe được)'), a.engine && a.engine !== 'none' ? h('span', { class: 'hint' }, ' [' + a.engine + ']') : null) : h('div', {}, 'Đã chọn: ', h('b', {}, a.transcript)),
     h('div', {}, 'Máy chấm: ', h('b', {}, pct(a.auto_score)), a.activity === 'answer' ? ` · Gợi ý dùng: mức ${a.support_level || 0}` : '',
-      sc != null ? h('span', { class: 'hint' }, sc >= PASS ? ' · Đạt' : ' · Chưa đạt') : null),
+      needsTeacher(a) ? h('span', { class: 'hint' }, ' · Chờ thầy cô nghe lại') : sc != null ? h('span', { class: 'hint' }, sc >= PASS ? ' · Đạt' : ' · Chưa đạt') : null),
+    needsTeacher(a) && a.teacher_note ? h('div', { class: 'hint' }, a.teacher_note) : null,
     !noAudio(a) && !written ? audioBtn(a, '▶ Nghe bài nói') : null,
     !noAudio(a) ? h('div', { class: 'trow' }, 'Giáo viên chấm: ', scoreBtns, scorerTag(T, a)) : null);
 }

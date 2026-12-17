@@ -329,6 +329,76 @@ export const REVIEW_NOTE = '🎧 GV nghe lại';
 export const needsReview = (sc, tries) => sc != null && sc < 0.6 && tries >= 2;
 export const reviewNote = tries => `${REVIEW_NOTE}: em đã thử ${tries} lần, máy chưa nhận ra`;
 
+// ---------- Máy KHÔNG CHẮC: nghe ra câu gần giống câu mẫu theo âm, nhưng chưa đủ để chấm đạt ----------
+// Ví dụ: câu mẫu "It's a kitten", máy nghe "If a king can". Trẻ nói chưa rõ / micro kém nên máy nghe ra từ lạ.
+// Khi đó KHÔNG đổi điểm máy (auto_score giữ nguyên, bộ chấm không nới), chỉ đổi cách đối xử với em:
+// không báo "chưa đúng", em được khen cố gắng và đi tiếp; bài chuyển sang "🎧 GV nghe lại", điểm cuối là điểm thầy cô chấm.
+// Điều kiện chặt (mọi điều kiện đều phải đúng):
+//  - máy chấm chưa đạt (< 0,6) và không phải đọc lại câu hỏi / nói "I don't know" / trả lời ngược ý Có-Không;
+//  - số từ máy nghe gần bằng câu mẫu (em có nói cả câu, không phải một tiếng);
+//  - MỖI từ chính của câu mẫu đều có một chỗ trong lời nói giống theo âm (cùng âm đầu, mã âm giống >= 0,66);
+//  - chỗ giống đó không phải là một từ khác CÓ trong sách (kite thay cho kitten = em nói từ khác, không phải máy nghe nhầm);
+//  - từ chính ngắn (cat, Mai, lake) phải nghe đúng, không đoán theo âm; câu có số đếm thì số phải nói đúng.
+let BOOK = null;
+function bookWords() {   // các từ có trong sách (kite, kitten, playing, badminton...), trừ từ nhỏ (a, the, is, can...)
+  if (BOOK) return BOOK;
+  BOOK = new Set([...vocab()].filter(w => !STOP.has(w) && !FILL.has(w) && !AUX_SET.has(w)));
+  return BOOK;
+}
+const UNSURE_MIN = 0.66;
+const EDGE = new Set([...STOP, ...FILL]);
+const WH = new Set(['what', 'when', 'where', 'who', 'whose', 'which', 'why', 'how']);
+function keyWords(target) {
+  const ws = normalize(target).split(' ').filter(Boolean).map(stem);
+  return { all: ws, keys: [...new Set(ws.filter(w => !STOP.has(w) && !FILL.has(w) && w.length >= 3))] };
+}
+function soundsLikeOne(tr, target) {
+  const { all, keys } = keyWords(target);
+  if (!keys.length || keys.some(w => NUM_WORDS.has(w))) return false;
+  const tn = normalize(target), hn = normalize(tr);
+  const hw = hn.split(' ').filter(Boolean).map(stem);
+  if (!hw.length || hw.length < Math.ceil(all.length / 2) || hw.length > (all.length === 1 ? 3 : Math.floor(all.length * 1.5) + 1)) return false;
+  if (hw.some(w => NUM_WORDS.has(w))) return false;
+  // Có / Không ngược nhau là em nói ý khác, không phải máy nghe nhầm
+  if ((YES_RE.test(tn) && NEG_RE.test(hn)) || (NEG_RE.test(tn) && YES_RE.test(hn))) return false;
+  const tset = new Set(all);
+  let sum = 0, loose = 0;
+  for (const k of keys) {
+    const kp = phon(k);
+    const short = kp.length < 3;     // từ chính ngắn (cat, Mai, lake): phải nghe đúng, không đoán theo âm
+    let best = 0, exact = false;
+    for (let len = 1; len <= 3 && !exact; len++) for (let i = 0; i + len <= hw.length; i++) {
+      const win = hw.slice(i, i + len);
+      if (len === 1 && (win[0] === k || HOMO[win[0]] === k)) { best = 1; exact = true; break; }
+      if (short) continue;
+      if (EDGE.has(win[0]) || EDGE.has(win[len - 1])) continue;   // từ nhỏ (a, yes, I...) không tính là âm giống, chỉ được nằm giữa: croc-a-dial
+      if (win.some(w => tset.has(w) || bookWords().has(w) || WH.has(w) || (VN_SYL.has(w) && !VN_EN.has(w)))) continue;   // chỉ so với âm lạ: không phải từ của câu mẫu, từ khác của sách (kite thay cho kitten), từ để hỏi, tên riêng tiếng Việt
+      const wp = phon(win.join(''));
+      if (!wp || wp[0] !== kp[0]) continue;
+      if (kp[0] === 'a' && wp[1] !== kp[1]) continue;                 // từ bắt đầu bằng nguyên âm: phụ âm đầu tiên cũng phải giống
+      best = Math.max(best, 1 - lev(kp, wp) / Math.max(kp.length, wp.length));
+    }
+    if (best < UNSURE_MIN) return false;
+    if (!exact) loose++;
+    sum += best;
+  }
+  // phải có ít nhất một từ chính máy nghe thành từ lạ gần giống: nếu mọi từ chính đều nghe đúng mà vẫn chưa đạt,
+  // thì chỗ sai nằm ở ý khác (Hi / Bye, Yes / No...), không phải do máy nghe kém
+  return loose > 0 && sum / keys.length >= UNSURE_MIN;
+}
+// transcripts: các cách máy nghe; targets: câu mẫu (một câu hoặc danh sách câu được chấp nhận); res: kết quả bộ chấm
+export function machineUnsure(res, transcripts, targets) {
+  if (!res || res.score == null || res.score >= 0.6 || res.rejected) return false;
+  const list = (Array.isArray(transcripts) ? transcripts : [transcripts]).filter(Boolean);
+  const tg = (Array.isArray(targets) ? targets : [targets]).filter(Boolean);
+  if (!list.length || !tg.length || list.some(t => NO_IDEA.test(normalize(t)))) return false;
+  return list.some(tr => tg.some(t => soundsLikeOne(tr, t)));
+}
+export const UNSURE_TAG = 'máy nghe chưa chắc';
+export const unsureNote = () => `${REVIEW_NOTE}: ${UNSURE_TAG} (câu máy nghe được gần giống câu mẫu theo âm)`;
+// Ghi chú cho thầy cô (hoặc null): máy không chắc, hoặc em đã thử 2 lần mà máy chưa nhận ra
+export const reviewFor = (sc, tries, unsure) => (unsure ? unsureNote() : needsReview(sc, tries) ? reviewNote(tries) : null);
+
 // 0..1 -> số sao 0..3
 export function stars(score) {
   if (score >= 0.99) return 3;

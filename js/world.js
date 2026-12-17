@@ -166,10 +166,10 @@ function mapSVG(grade, world, st, justOpened) {
       + `<g transform="translate(40 -36)"><rect x="-15" y="-15" width="30" height="30" rx="6" transform="rotate(45)" fill="${ring}" stroke="#fff" stroke-width="3.5"/><text y="6.5" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">${x.u.u}</text></g>`
       + (cls === 'lock' ? svgImg('🔒', -15, -6, 30) : '')
       + `</g>`
-      + `<rect x="${lx}" y="${55}" width="${lw}" height="${x.done ? lh + 16 : lh}" rx="12" fill="#4B4F5C"/>`
-      + `<rect x="${lx}" y="${52}" width="${lw}" height="${x.done ? lh + 16 : lh}" rx="12" fill="#fff" stroke="#4B4F5C" stroke-width="2.5"/>`
+      + `<rect x="${lx}" y="${55}" width="${lw}" height="${x.sc ? lh + 16 : lh}" rx="12" fill="#4B4F5C"/>`
+      + `<rect x="${lx}" y="${52}" width="${lw}" height="${x.sc ? lh + 16 : lh}" rx="12" fill="#fff" stroke="#4B4F5C" stroke-width="2.5"/>`
       + lines.map((t, k) => `<text x="${lx + lw / 2}" y="${77 + k * 20}" text-anchor="middle" font-size="17" font-weight="800" fill="${cls === 'lock' ? '#98a0b3' : '#22304a'}">${escX(t)}</text>`).join('')
-      + (x.done ? `<text x="${lx + lw / 2}" y="${97 + (lines.length - 1) * 20}" text-anchor="middle" font-size="17" letter-spacing="2">${[1, 2, 3].map(k => `<tspan fill="${k <= ctx.stars(x.sc) ? '#FFC531' : '#d6dbe6'}">★</tspan>`).join('')}</text>` : '')
+      + (x.sc ? `<text x="${lx + lw / 2}" y="${97 + (lines.length - 1) * 20}" text-anchor="middle" font-size="17" letter-spacing="2">${[1, 2, 3].map(k => `<tspan fill="${k <= ctx.stars(x.sc) ? '#FFC531' : '#d6dbe6'}">★</tspan>`).join('')}</text>` : '')
       + `</g>`;
   });
   // nhân vật đứng cạnh điểm đang học

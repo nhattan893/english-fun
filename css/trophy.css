@@ -134,6 +134,7 @@ body:has(.trophy-page) .top{background:#2a1670}
 .ts-title{font-size:22px;font-weight:900;line-height:1.15}
 .ts-tier{color:#b87400;font-weight:800}
 .ts-total{text-align:center;font-size:20px;font-weight:900;margin:6px 0}
+.ts-note{text-align:center;color:#6b7280;font-size:13px;margin:0 0 6px}
 .ts-list{list-style:none;padding:0;margin:0 0 12px}
 .ts-list li{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid #eef1f8}
 .ts-ico{font-size:22px;width:28px;text-align:center}.ts-ico img.emo{width:26px;height:26px}

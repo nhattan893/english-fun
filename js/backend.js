@@ -35,17 +35,26 @@ async function idbPut(key, blob) { const db = await idb(); return new Promise((r
 async function idbDel(key) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('a', 'readwrite'); t.objectStore('a').delete(key); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
 async function idbGet(key) { const db = await idb(); return new Promise((res, rej) => { const r = db.transaction('a').objectStore('a').get(key); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 
-// Tổng hợp tiến độ từ danh sách lượt làm
+// Tổng hợp tiến độ từ danh sách lượt làm.
+// Sao mỗi câu: máy chấm trước (lấy lần tốt nhất). Khi thầy cô chấm một lần làm, điểm thầy cô thay cho các lần làm trước đó;
+// những lần em làm lại SAU lần được chấm vẫn được máy tính thêm (em luyện tiếp thì sao vẫn tăng được).
 export function summarize(attempts) {
   const p = {};
-  for (const a of attempts) {
+  const list = attempts.slice().sort((x, y) => String(x.created_at || '').localeCompare(String(y.created_at || '')));
+  for (const a of list) {
     const k = `${a.grade}-${a.unit}`;
     p[k] = p[k] || {};
-    const act = (p[k][a.activity] = p[k][a.activity] || { items: {}, count: 0 });
+    const act = (p[k][a.activity] = p[k][a.activity] || { items: {}, count: 0, byTeacher: {} });
     act.count++;
-    const sc = a.teacher_score ?? a.auto_score;
-    const prev = act.items[a.item_index];
-    if (prev === undefined || (sc ?? 0.5) > prev) act.items[a.item_index] = sc ?? 0.5;
+    const i = a.item_index, prev = act.items[i];
+    if (a.teacher_score != null) {
+      // nhiều lần cùng được thầy cô chấm: lấy điểm thầy cô cao nhất
+      act.items[i] = act.byTeacher[i] ? Math.max(prev, a.teacher_score) : a.teacher_score;
+      act.byTeacher[i] = true;
+    } else {
+      const sc = a.auto_score ?? 0.5;
+      if (prev === undefined || sc > prev) act.items[i] = sc;
+    }
   }
   return p;
 }
@@ -182,6 +191,12 @@ class DemoBackend {
   async addNote(studentId, note) { const n = { id: uid(), student_id: studentId, teacher_id: (this.teacher() || {}).id, note, created_at: new Date().toISOString() }; const all = ls.get('db_notes', []); all.push(n); ls.set('db_notes', all); return n; }
   async deleteNote(id) { ls.set('db_notes', ls.get('db_notes', []).filter(n => n.id !== id)); }
 
+  // --- sao đã quy đổi ra quà (giáo viên chỉ nhập số sao; ngày tự ghi) ---
+  async listRedemptions(studentIds) { return ls.get('db_redeem', []).filter(r => !studentIds || studentIds.includes(r.student_id)).sort((a, b) => b.created_at.localeCompare(a.created_at)); }
+  async addRedemption(studentId, stars) { const r = { id: uid(), student_id: studentId, stars, teacher_id: (this.teacher() || {}).id, created_at: new Date().toISOString() }; const all = ls.get('db_redeem', []); all.push(r); ls.set('db_redeem', all); return r; }
+  async deleteRedemption(id) { ls.set('db_redeem', ls.get('db_redeem', []).filter(r => r.id !== id)); }
+  async myRedemptions() { const st = this.currentStudent(); return this.listRedemptions([st.id]); }
+
   // --- phản hồi giọng nói và phụ huynh xác nhận ---
   _classOf(sid) { const st = ls.get('db_students', []).find(s => s.id === sid); return st ? st.class_id : null; }
   async myRequests() {
@@ -296,7 +311,7 @@ class CloudBackend {
     // máy chủ trả tối đa 1.000 dòng mỗi lần: lấy từng trang cho đủ
     const out = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await this.sb.from('attempts').select('grade,unit,activity,item_index,auto_score,teacher_score')
+      const { data, error } = await this.sb.from('attempts').select('grade,unit,activity,item_index,auto_score,teacher_score,teacher_note,created_at')
         .eq('student_id', st.id).order('created_at').range(from, from + 999);
       if (error) throw error;
       out.push(...data); if (data.length < 1000) break;
@@ -464,6 +479,22 @@ class CloudBackend {
     return data;
   }
   async deleteNote(id) { const { error } = await this.sb.from('student_notes').delete().eq('id', id); if (error) throw error; }
+
+  // --- sao đã quy đổi ra quà (bảng star_redemptions: supabase/update-2026-12-doi-sao.sql) ---
+  async listRedemptions(studentIds) {
+    let q = this.sb.from('star_redemptions').select('*').order('created_at', { ascending: false });
+    if (studentIds) q = q.in('student_id', studentIds);
+    const { data, error } = await q;
+    if (error) { if (/star_redemptions|relation|schema cache/i.test(error.message)) throw new Error('need_sql'); throw error; }
+    return data;
+  }
+  async addRedemption(studentId, stars) {
+    const { data, error } = await this.sb.from('star_redemptions').insert({ student_id: studentId, stars }).select().single();
+    if (error) { if (/star_redemptions|relation|schema cache/i.test(error.message)) throw new Error('need_sql'); throw error; }
+    return data;
+  }
+  async deleteRedemption(id) { const { error } = await this.sb.from('star_redemptions').delete().eq('id', id); if (error) throw error; }
+  async myRedemptions() { const st = this.currentStudent(); return this.listRedemptions([st.id]); }
 
   // --- phản hồi giọng nói và phụ huynh xác nhận (bảng parent_requests, feedback: supabase/update-2026-12-phan-hoi.sql) ---
   async myRequests() {

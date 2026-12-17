@@ -18,15 +18,12 @@ import { syncFeedbackFab, bannerSlot } from './feedback.js';
 import { renderDriveCheck } from './drive-check.js';
 import { startTimeLimit, stopTimeLimit, blocked as timeBlocked, renderRest } from './time-limit.js';
 import { initWorld, worldHome, renderAvatarMaker, avatarMini, stopHeader } from './world.js';
-
-const ACTS = [
-  { key: 'words',  icon: '🔤', name: 'Từ mới',            en: 'Words' },
-  { key: 'choose', icon: '👂', name: 'Nghe và chọn hình', en: 'Listen and choose' },
-  { key: 'repeat', icon: '🗣️', name: 'Nghe và nhắc lại',  en: 'Listen and repeat' },
-  { key: 'answer', icon: '💬', name: 'Trả lời câu hỏi',   en: 'Answer the questions' },
-];
+import { ACTS, chooseWords, itemsOf, actScore as actScoreBase, unitScore as unitScoreBase } from './stars.js';
+import { initTrophy, renderTrophy, trophyLink } from './trophy.js';
+import { starBook } from './stars.js';
 
 let progress = {};
+let myRows = [];          // các lượt làm của em (để tính sao dự án, bài chờ chấm)
 const state = { grade: Number(localStorage.getItem('eng_grade')) || 3, list: localStorage.getItem('eng_view') === 'list' };
 
 // Khối lớp học sinh được học: do giáo viên chỉ định (1 đến 5). Chưa chỉ định thì học được tất cả.
@@ -37,32 +34,9 @@ function allowedGrades() {
 }
 const canOpen = grade => allowedGrades().includes(grade);
 
-// ---------- Tiến độ ----------
-function itemsOf(unit, act, grade) {
-  if (STORY_ACTS.some(a => a.key === act) || act.startsWith('use_')) return storyItemCount(getStory(grade, unit.u), act);
-  if (act === 'words') return unit.w.length;
-  if (act === 'choose') return chooseWords(unit).length;
-  if (act === 'repeat') return unit.s.length;
-  return unit.q.length;
-}
-function actScore(grade, unit, act) {
-  const p = progress[`${grade}-${unit.u}`]; const a = p && p[act];
-  if (!a) return null;
-  const n = itemsOf(unit, act, grade); let sum = 0;
-  for (let i = 0; i < n; i++) sum += a.items[i] ?? 0;
-  return n ? sum / n : 0;
-}
-// Điểm unit: lấy con đường tốt hơn giữa "Học theo câu chuyện" (nếu unit có truyện) và "Luyện tập"
-function pathScore(grade, unit, acts) {
-  const s = acts.map(a => actScore(grade, unit, a.key));
-  if (s.every(x => x == null)) return null;
-  return s.reduce((t, x) => t + (x ?? 0), 0) / acts.length;
-}
-function unitScore(grade, unit) {
-  const a = pathScore(grade, unit, ACTS);
-  const b = getStory(grade, unit.u) ? pathScore(grade, unit, STORY_ACTS) : null;
-  return a == null ? b : b == null ? a : Math.max(a, b);
-}
+// ---------- Tiến độ (cách tính sao dùng chung: js/stars.js) ----------
+const actScore = (grade, unit, act) => actScoreBase(progress, grade, unit, act);
+const unitScore = (grade, unit) => unitScoreBase(progress, grade, unit);
 function record(a) {
   const k = `${a.grade}-${a.unit}`;
   progress[k] = progress[k] || {};
@@ -77,6 +51,7 @@ function topbar(back) {
   return h('header', { class: 'top' },
     back ? h('a', { class: 'back', href: back }, '←') : h('span', { class: 'logo' }, '🦉'),
     h('div', { class: 'title' }, 'English Fun'),
+    st ? trophyLink(starBook(progress, myRows).total) : null,
     st ? h('a', { class: 'me-link', href: '#/avatar', title: 'Nhân vật của em' }, avatarMini()) : null,
     st ? h('button', { class: 'who', onclick: async () => { if (confirm('Đăng xuất?')) { stopTimeLimit(); await backend.logout(); location.hash = '#/'; route(); } } }, st.name) : null);
 }
@@ -342,10 +317,6 @@ function renderSpeakAct(grade, u, act) {
 }
 
 // ---------- Nghe và chọn hình ----------
-function chooseWords(u) {
-  const seen = new Set();
-  return u.w.map((w, idx) => ({ w, idx })).filter(x => { const k = x.w[2] || x.w[0]; if (seen.has(k)) return false; seen.add(k); return true; });
-}
 function renderChoose(grade, u) {
   const pool = chooseWords(u);
   const rounds = shuffle(pool);
@@ -398,7 +369,7 @@ function renderDone(grade, u, act) {
 
 // ---------- Điều hướng ----------
 async function loadProgress() {
-  try { progress = summarize(await backend.myAttempts()); } catch (e) { console.warn(e); }
+  try { myRows = await backend.myAttempts(); progress = summarize(myRows); } catch (e) { console.warn(e); }
 }
 
 let allLoaded = false; const triedLoad = new Set();   // tải hỏng (mất mạng) thì vẫn mở trang, chỉ thiếu truyện
@@ -416,6 +387,7 @@ function route() {
   const rest = timeBlocked();                                   // hết giờ học: màn hình nghỉ
   if (rest) { stopSpeaking(); return renderRest(rest, topbar, route); }
   if (parts[0] === 'avatar') return renderAvatarMaker();
+  if (parts[0] === 'thanh-tich') return renderTrophy();
   if ((parts[0] === 'exams' || parts[0] === 'exam') && !(canOpen(+parts[1]) && EXAM_GRADES.includes(+parts[1]))) {
     history.replaceState(null, '', '#/'); return renderHome();
   }
@@ -452,6 +424,7 @@ initUse({ topbar, micButton, record, progress: () => progress, storyCount: (grad
 initProject({ topbar, record });
 initProjectWrite({ topbar, record });
 initWorld({ topbar, unitScore, stars, student: () => backend.currentStudent() });
+initTrophy({ topbar, book: () => starBook(progress, myRows), refresh: rows => { myRows = rows; progress = summarize(rows); } });
 initExam({ topbar, micButton, feedback, record, progress: () => progress, banners: () => [demoBanner(), inAppBanner()].filter(Boolean) });
 window.addEventListener('hashchange', route);
 window.addEventListener('online', () => { if (backend.currentStudent()) flushOffline(backend).catch(console.warn); });

@@ -55,6 +55,7 @@ export function syncFeedbackFab() {
     document.body.append(fab);
   }
   fab.hidden = !show;
+  if (!show) closeSheet();
   document.body.classList.toggle('with-fab', show);
   if (show) { refresh(); updateBadge(); }
 }
@@ -73,6 +74,8 @@ export function pendingBanner() {
 
 // ---------- Khung trượt từ dưới lên ----------
 function closeSheet() { if (sheet) { stopRec && stopRec(); sheet.remove(); sheet = null; document.body.classList.remove('sheet-open'); } }
+// Rời trang (bấm "quay lại" trên điện thoại, hết giờ học, đăng xuất...) thì đóng khung, không để nó che trang mới
+window.addEventListener('hashchange', closeSheet);
 function openSheet(view) {
   closeSheet();
   const inner = h('div', { class: 'fb-inner' });
@@ -186,7 +189,7 @@ export function voiceRecorder({ lang = 'vi-VN', enabled = true, onChange, maxMs 
     result = r;
     const audio = h('audio', { controls: true, src: URL.createObjectURL(r.blob) });
     out.replaceChildren(h('div', { class: 'hint' }, `Đã ghi ${fmtTime(r.durationMs)}. Nghe lại trước khi gửi:`), audio,
-      r.transcripts[0] ? h('p', { class: 'fb-tx' }, 'Máy chép lại: “' + r.transcripts[0] + '”') : null);
+      ...(r.transcripts[0] ? [h('p', { class: 'fb-tx' }, 'Máy chép lại: “' + r.transcripts[0] + '”')] : []));
     onChange && onChange(r);
   };
   btn.addEventListener('click', async () => {

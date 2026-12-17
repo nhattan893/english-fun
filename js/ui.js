@@ -13,6 +13,15 @@ export function h(tag, attrs = {}, ...kids) {
   return el;
 }
 export const $ = s => document.querySelector(s);
+// Chặn chung: append/replaceChildren... của trình duyệt in chữ "null" lên màn hình nếu lỡ truyền null/false.
+// (lỗi 16/12: bấm "Gợi ý 1/2" hiện chữ "null"). Bỏ qua các giá trị rỗng giống như h().
+for (const P of [Element.prototype, DocumentFragment.prototype]) {
+  for (const m of ['append', 'prepend', 'replaceChildren', 'before', 'after', 'replaceWith']) {
+    const f = P[m]; if (typeof f !== 'function' || f.__nn) continue;
+    const g = function (...a) { return f.apply(this, a.filter(x => x != null && x !== false)); };
+    g.__nn = true; P[m] = g;
+  }
+}
 export function mount(...nodes) { const app = $('#app'); app.replaceChildren(...nodes.filter(n => n != null && n !== false)); artify(app); window.scrollTo(0, 0); }
 
 // ---------- Hình minh họa ----------

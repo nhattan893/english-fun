@@ -88,12 +88,12 @@ const TABS = [['overview', '📊 Tổng quan lớp'], ['student', '👤 Hồ sơ
 function draw() {
   const classSel = h('select', { onchange: e => { T.classId = e.target.value; T.attempts = null; T.sid = null; renderTeacher(); } },
     ...T.classes.map(c => h('option', { value: c.id, selected: c.id === T.classId }, c.name)));
-  mount(bar(), h('main', { class: 'tmain' },
+  mount(bar(), h('main', { class: 'tmain tab-' + T.tab },
     backend.mode === 'demo' ? h('div', { class: 'demo' }, 'Chế độ dùng thử') : null,
     h('div', { class: 'trow' }, T.classes.length ? h('label', {}, 'Lớp: ', classSel) : h('span', {}, 'Chưa có lớp nào.'),
       h('button', { onclick: async () => { const n = prompt('Tên lớp mới (ví dụ: Lớp thử nghiệm 2026):'); if (n && n.trim()) { const c = await backend.createClass(n.trim()); T.classId = c.id; renderTeacher(); } } }, '+ Tạo lớp'),
       h('button', { class: 'small', title: 'Tải lại số liệu mới nhất', onclick: () => renderTeacher() }, '↻ Cập nhật')),
-    h('nav', { class: 'ttabs' }, ...TABS.map(([k, l]) => { const nb = tabBadge(k); return h('button', { class: T.tab === k ? 'on' : '', 'data-tab': k, onclick: () => go(k) }, l, nb ? h('span', { class: 'tab-badge' }, nb) : null); })),
+    h('nav', { class: 'ttabs' }, ...TABS.map(([k, l]) => { const nb = tabBadge(k); return h('button', { class: 'ft ft-' + k + (T.tab === k ? ' on' : ''), 'data-tab': k, onclick: () => go(k) }, l, nb ? h('span', { class: 'tab-badge' }, nb) : null); })),
     h('section', { id: 'tbody' })));
   ({ overview: tabOverview, student: tabStudent, students: tabStudents, records: tabRecords, projects: () => tabProjects({ T, body, panel, sname, openStudent, audioBtn }), feedback: () => tabFeedback({ T, body, panel, sname, audioBtn, redraw: draw }), export: tabExport })[T.tab]();
 }

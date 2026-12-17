@@ -215,3 +215,31 @@ button.sig:hover{transform:translateY(-2px);box-shadow:0 6px 16px #22304a1a}
 .wk-big span{font-size:18px}
 .hero-title{font-size:30px}
 @media (max-width:600px){.hero{flex-direction:column;align-items:stretch}.hero-title{font-size:24px}.hero-r{max-width:none}}
+
+/* ===== Thẻ kiểu "tập hồ sơ": mỗi thẻ một màu, thẻ đang mở nối liền với phần nội dung ===== */
+.ft-overview,.tab-overview{--tc:#3f6ee8;--tl:#eef3ff}
+.ft-student,.tab-student{--tc:#7c4dde;--tl:#f4effe}
+.ft-records,.tab-records{--tc:#e8590c;--tl:#fff3ea}
+.ft-projects,.tab-projects{--tc:#d6336c;--tl:#fdeff4}
+.ft-feedback,.tab-feedback{--tc:#0ca678;--tl:#e8f8f2}
+.ft-students,.tab-students{--tc:#5c940d;--tl:#f1f8e6}
+.ft-export,.tab-export{--tc:#556070;--tl:#f1f3f6}
+.tmain .ttabs{gap:4px;align-items:flex-end;padding:10px 0 0;margin:6px 0 0;border-bottom:6px solid var(--tc);background:var(--bg)}
+.tmain .ttabs button.ft{background:var(--tl);color:var(--tc);border:2px solid var(--tc);border-bottom:0;border-radius:16px 16px 0 0;padding:9px 18px 8px;font-weight:800;position:relative;box-shadow:none}
+.tmain .ttabs button.ft::before{content:"";position:absolute;left:12px;right:12px;top:-2px;height:5px;border-radius:0 0 4px 4px;background:var(--tc);opacity:.85}
+.tmain .ttabs button.ft:hover{filter:brightness(.97);padding-bottom:10px}
+.tmain .ttabs button.ft.on{background:var(--tc);color:#fff;padding:13px 22px 10px;font-size:18px}
+.tmain .ttabs button.ft.on::before{display:none}
+.tmain .ttabs button.ft.on .tab-badge{background:#fff;color:var(--tc)}
+#tbody{background:var(--tl);border-radius:0 0 22px 22px;padding:4px 14px 16px;margin:0 0 20px;border:2px solid color-mix(in srgb,var(--tc) 25%,transparent);border-top:0}
+#tbody>.panel:first-child,#tbody>.hero:first-child,#tbody>.explain:first-child{margin-top:14px}
+@media (max-width:760px){
+  .tmain .ttabs{margin:6px -10px 0;padding:10px 10px 0}
+  .tmain .ttabs button.ft{padding:8px 13px 7px}
+  .tmain .ttabs button.ft.on{padding:11px 16px 9px;font-size:16px}
+  #tbody{margin:0 -10px 20px;border-radius:0;border-left:0;border-right:0;padding:4px 10px 16px}
+}
+.tmain .ttabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.tmain .ttabs::-webkit-scrollbar{display:none}
+.tmain .ttabs button.ft{font-size:16px;padding:8px 13px 7px;flex:none}
+.tmain .ttabs button.ft.on{font-size:17px;padding:12px 17px 9px}

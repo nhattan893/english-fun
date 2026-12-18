@@ -3,7 +3,8 @@ import { backend, summarize, flushOffline } from './backend.js';
 import { say, beep, stopSpeaking, loadVoicePack, startTake, canRecord, canSpeak, inAppBrowser, isIOSDevice, playBlob, sayModel } from './speech.js';
 import { scoreAnswer, scoreRepeat, scoreWord, stars, needsReview, machineUnsure, reviewFor, UNSURE_TAG } from './scorer.js';
 import { h, mount, starsEl, toast, shuffle } from './ui.js';
-import { renderTeacher } from './teacher.js';
+// Trang giáo viên (nhiều file, ~200 KB) chỉ tải khi mở #/teacher: học sinh không phải tải phần này
+const renderTeacher = () => import('./teacher.js').then(m => m.renderTeacher()).catch(e => { console.error(e); toast('Không tải được trang giáo viên. Kiểm tra mạng rồi tải lại trang nhé.', 4000); });
 import { EXAM_GRADES } from '../content/exams.js';
 import { initExam, renderExamList, renderExamSpeak, renderExamWrite } from './exam.js';
 import { getStory, STORY_ACTS, actsOf, storyItemCount, loadStories, storiesReady, loadAllStories } from '../content/stories.js';
@@ -401,7 +402,7 @@ function route() {
     toast('Bài này không thuộc lớp của em. Em học bài Lớp ' + allowedGrades()[0] + ' nhé!', 3500);
     history.replaceState(null, '', '#/'); return renderHome();
   }
-  if (parts[0] === 'unit' || parts[0] === 'act') loadVoicePack(`${+parts[1]}-${+parts[2]}`);   // giọng đọc tạo sẵn của unit (nếu có)
+  if ((parts[0] === 'unit' || parts[0] === 'act') && getUnit(+parts[1], +parts[2])) loadVoicePack(`${+parts[1]}-${+parts[2]}`);   // giọng đọc tạo sẵn của unit (nếu có)
   if (parts[0] === 'unit') return renderUnit(+parts[1], +parts[2]);
   if (parts[0] === 'act') {
     const grade = +parts[1], u = getUnit(grade, +parts[2]);

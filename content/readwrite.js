@@ -69,7 +69,69 @@ export const READWRITE = {
   },
 };
 
-export const getRW = (grade, unit) => READWRITE[`${grade}-${unit}`] || null;
+// ---------- Các unit khác: soạn gọn theo lớp (content/readwrite-g3.js ... g5.js), tải cùng truyện của lớp đó ----------
+// Lớp 1-2 không cần soạn: tự lấy từ vựng có hình (nhìn chữ, chọn hình) và câu ngắn của unit (đọc theo).
+import { GRADES } from './units.js';
+const unitOf = (g, n) => ((GRADES.find(x => x.grade === +g) || { units: [] }).units.find(u => u.u === +n)) || null;
+const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// từ viết hoa toàn bộ (IT, PE) so đúng chữ hoa, để "It's" không bị hiểu là môn IT
+const hasWord = (text, w) => new RegExp('(^|[^A-Za-z])' + esc(w) + "(s|es)?(?![A-Za-z])", /^[A-Z]{2,}$/.test(w) ? '' : 'i').test(text);
+// hình dùng được làm tranh: một hình emoji hoặc tranh vẽ (không phải chữ như "T2", không phải nhiều hình "🐟🐟🐟")
+const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('en', { granularity: 'grapheme' }) : null;
+const onePic = p => !!p && (p.startsWith('art:') || (!/[A-Za-z0-9:.,₫]/.test(p) && (!seg || [...seg.segment(p)].length === 1)));
+const COMPACT = {};
+export function registerRW(obj) { Object.assign(COMPACT, obj || {}); for (const k of Object.keys(obj || {})) delete CACHE[k]; }
+const CACHE = {};
+
+// Mở rộng bản viết gọn của một unit lớp 3-5
+function expand(c, u) {
+  const vocab = u.w.slice().sort((a, b) => b[0].length - a[0].length);
+  const picOf = word => { const w = u.w.find(x => x[0].toLowerCase() === String(word).toLowerCase()); return w && w[2] ? w[2] : '📝'; };
+  const picIn = text => { const w = vocab.find(x => x[2] && hasWord(text, x[0])); return w ? w[2] : null; };
+  const rw = {};
+  let pics = [...new Set(vocab.filter(w => onePic(w[2]) && hasWord(c.p.join(' '), w[0])).map(w => w[2]))];
+  if (c.p) rw.passage = { title: c.t, pics: pics.slice(0, 5),
+    text: c.p, tf: c.tf.map(([s, a, i]) => ({ s, a: !!a, why: c.p[i] })) };
+  if (c.m) rw.match = c.m.map(([s, w]) => ({ s, pic: picOf(w) }));
+  // chép từ: 5 từ vựng của unit (chỉ chữ cái; ưu tiên từ ngắn, thiếu thì lấy cụm từ đến 20 chữ cái)
+  const okW = w => /^[A-Za-z][A-Za-z' -]*$/.test(w[0]);
+  const short = u.w.filter(w => okW(w) && w[0].split(' ').length <= 2 && w[0].length <= 14);
+  const longer = u.w.filter(w => okW(w) && !short.includes(w) && w[0].length <= 20).sort((a, b) => a[0].length - b[0].length);
+  rw.copy = [...short, ...longer].slice(0, 5).map(w => ({ w: w[0], vi: w[1], pic: w[2] || '🔤' }));
+  if (c.b) rw.blank = c.b.map(t => {
+    const m = /^(.*?)\[(.+?)\](.*)$/.exec(t);
+    const a = m[2];
+    const al = a.toLowerCase();
+    const w = vocab.find(x => x[2] && (al === x[0].toLowerCase() || al === x[0].toLowerCase() + 's' || al === x[0].toLowerCase() + 'es'));
+    return { pic: (w && w[2]) || picIn(t.replace(/[[\]]/g, '')) || '✏️', before: m[1].trim(), a, after: m[3].trim() ? (/^[.?!,']/.test(m[3].trim()) ? m[3].trim() : ' ' + m[3].trim()) : '' };
+  });
+  // từ cho sẵn thêm: 2 từ khác của unit, không trùng / không chứa đáp án
+  if (c.b) { const ans = rw.blank.map(b => b.a.toLowerCase()); rw.bank = u.w.map(w => w[0]).filter(w => !ans.some(a => w.toLowerCase().split(' ').includes(a) || a.split(' ').includes(w.toLowerCase())) && w.split(' ').length <= 2 && /^[A-Za-z' -]+$/.test(w)).slice(0, 2); }
+  if (c.o) rw.order = c.o;
+  if (c.f) rw.free = { title: 'Viết về em', en: 'Write about you', vi: c.f[0], frames: c.f[1], model: c.f[2],
+    words: u.w.map(w => w[0]).filter(w => /^[A-Za-z' -]+$/.test(w)).slice(0, 8) };
+  return rw;
+}
+// Lớp 1-2: tự dựng từ nội dung unit
+function kidAuto(u) {
+  const look = u.w.filter(w => w[2]).slice(0, 4).map(w => w[0]);
+  const words = u.w.filter(w => w[2] && /^[A-Za-z]+$/.test(w[0])).slice(0, 2).map(w => w[0]);
+  const sents = [...new Set(u.s.flatMap(s => s.match(/[^.?!]+[.?!]+/g) || [s]).map(s => s.trim()))]
+    .filter(s => !s.endsWith('?') && s.split(' ').length <= 6 && s.split(' ').length >= 2);
+  const pick = sents.filter(s => u.w.some(w => hasWord(s, w[0]))).concat(sents).filter((s, i, a) => a.indexOf(s) === i).slice(0, 3);
+  return { look: look.length >= 2 ? look : null, along: [...words, ...pick] };
+}
+export const getRW = (grade, unit) => {
+  const k = `${grade}-${unit}`;
+  if (READWRITE[k]) return READWRITE[k];
+  if (k in CACHE) return CACHE[k];
+  const u = unitOf(grade, unit);
+  let rw = null;
+  if (u && +grade <= 2) rw = kidAuto(u);
+  else if (u && COMPACT[k]) rw = expand(COMPACT[k], u);
+  if (rw) CACHE[k] = rw;
+  return rw;
+};
 export const isKidRW = grade => +grade <= 2;
 
 // Các hoạt động (khóa "activity" lưu trong bảng attempts). part = phần được 1 sao.
@@ -134,8 +196,8 @@ export function rwItemText(grade, unit, act, i) {
   } catch { /* nội dung đã sửa */ }
   return '';
 }
-export const blankText = b => `${b.before} ___${b.after || ''}`.replace(/ ([.?!,])/g, '$1');
-export const blankAnswer = b => `${b.before} ${b.a}${b.after || ''}`.replace(/ ([.?!,])/g, '$1');
+export const blankText = b => `${b.before} ___${b.after || ''}`.replace(/ ([.?!,])/g, '$1').trim();
+export const blankAnswer = b => `${b.before} ${b.a}${b.after || ''}`.replace(/ ([.?!,])/g, '$1').trim();
 // Đáp án mẫu (cho bảng giáo viên)
 export function rwAnswer(grade, unit, act, i) {
   const rw = getRW(grade, unit); if (!rw) return '';

@@ -22,6 +22,7 @@
 const S_WALL = { Ben: { x: 104, w: 196, top: 160, tip: [90, 166] }, Lucy: { x: 104, w: 196, top: 160, tip: [312, 172] } };
 
 import { CAST } from './cast.js';
+import { registerRW } from './readwrite.js';
 import { PROJECTS } from './projects.js';
 
 export const STORIES = {
@@ -214,10 +215,12 @@ export const getStory = (grade, unit) => STORIES[`${grade}-${unit}`] || null;
 // ---------- Truyện của các unit khác: mỗi lớp một file, chỉ tải khi cần (đỡ nặng cho điện thoại) ----------
 // content/stories-g3.js ... mỗi file xuất STORIES (truyện) và PROJECTS (dự án cuối unit) của lớp đó.
 // Truyện mới viết gọn: cast: ['mai', 'ben'] (mã nhân vật trong content/cast.js), khung có art (xem js/story-layout.js).
+// Lớp 3-5 tải kèm phần Đọc và viết của lớp (content/readwrite-g3.js ...), đăng ký vào content/readwrite.js
+const withRW = (stories, rw) => Promise.all([stories, rw]).then(([m, r]) => { registerRW(r.READWRITE); return m; });
 const LOADERS = {
   1: () => import('./stories-g1.js'), 2: () => import('./stories-g2.js'),
-  3: () => import('./stories-g3.js'),
-  4: () => import('./stories-g4.js'), 5: () => import('./stories-g5.js'),
+  3: () => withRW(import('./stories-g3.js'), import('./readwrite-g3.js')),
+  4: () => withRW(import('./stories-g4.js'), import('./readwrite-g4.js')), 5: () => withRW(import('./stories-g5.js'), import('./readwrite-g5.js')),
 };
 const loaded = {}, ready = new Set();
 export const storyGrades = Object.keys(LOADERS).map(Number);

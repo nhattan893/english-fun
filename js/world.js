@@ -21,10 +21,10 @@ export function avatarMini(cls = 'me-mini') {
 
 // ---------- Trạng thái các điểm dừng ----------
 export function worldState(grade, units) {
-  const list = units.map(u => ({ u, sc: ctx.unitScore(grade, u) }));
+  const list = units.map(u => ({ u, sc: ctx.unitScore(grade, u), us: ctx.unitStars(grade, u) }));
   list.forEach((x, i) => {
     x.done = x.sc != null && x.sc >= DONE;
-    x.open = i === 0 || list[i - 1].done || x.sc != null;
+    x.open = i === 0 || list[i - 1].done || x.us.started;
   });
   let cur = list.findIndex(x => x.open && !x.done);
   if (cur < 0) cur = list.length - 1;
@@ -166,10 +166,10 @@ function mapSVG(grade, world, st, justOpened) {
       + `<g transform="translate(40 -36)"><rect x="-15" y="-15" width="30" height="30" rx="6" transform="rotate(45)" fill="${ring}" stroke="#fff" stroke-width="3.5"/><text y="6.5" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">${x.u.u}</text></g>`
       + (cls === 'lock' ? svgImg('🔒', -15, -6, 30) : '')
       + `</g>`
-      + `<rect x="${lx}" y="${55}" width="${lw}" height="${x.sc ? lh + 16 : lh}" rx="12" fill="#4B4F5C"/>`
-      + `<rect x="${lx}" y="${52}" width="${lw}" height="${x.sc ? lh + 16 : lh}" rx="12" fill="#fff" stroke="#4B4F5C" stroke-width="2.5"/>`
+      + `<rect x="${lx}" y="${55}" width="${lw}" height="${x.us.started ? lh + 16 : lh}" rx="12" fill="#4B4F5C"/>`
+      + `<rect x="${lx}" y="${52}" width="${lw}" height="${x.us.started ? lh + 16 : lh}" rx="12" fill="#fff" stroke="#4B4F5C" stroke-width="2.5"/>`
       + lines.map((t, k) => `<text x="${lx + lw / 2}" y="${77 + k * 20}" text-anchor="middle" font-size="17" font-weight="800" fill="${cls === 'lock' ? '#98a0b3' : '#22304a'}">${escX(t)}</text>`).join('')
-      + (x.sc ? `<text x="${lx + lw / 2}" y="${97 + (lines.length - 1) * 20}" text-anchor="middle" font-size="17" letter-spacing="2">${[1, 2, 3].map(k => `<tspan fill="${k <= ctx.stars(x.sc) ? '#FFC531' : '#d6dbe6'}">★</tspan>`).join('')}</text>` : '')
+      + (x.us.started ? `<text x="${lx + lw / 2}" y="${97 + (lines.length - 1) * 20}" text-anchor="middle" font-size="16" letter-spacing="1">${[1, 2, 3, 4, 5].map(k => `<tspan fill="${k <= x.us.total ? '#FFC531' : '#d6dbe6'}">★</tspan>`).join('')}</text>` : '')
       + `</g>`;
   });
   // nhân vật đứng cạnh điểm đang học
@@ -234,8 +234,8 @@ export function worldHome(grade, units, { banners = [], tabs = null, below = [] 
         h('div', { class: 'ss-num' }, `Điểm dừng ${n} · Unit ${n}`),
         h('div', { class: 'ss-place' }, x.u.t),
         stop.say ? h('p', { class: 'ss-say' }, stop.say) : null,
-        x.sc != null ? starsEl(ctx.stars(x.sc)) : null),
-      x.open ? h('a', { class: 'big primary ss-go', href: `#/unit/${grade}/${n}` }, x.sc != null ? 'Học tiếp ➜' : 'Vào học ➜')
+        x.us.started ? starsEl(x.us.total, 5) : null),
+      x.open ? h('a', { class: 'big primary ss-go', href: `#/unit/${grade}/${n}` }, x.us.started ? 'Học tiếp ➜' : 'Vào học ➜')
         : h('p', { class: 'ss-lock' }, `🔒 Em học xong "${prev}" (đạt 2 sao) thì đường tới đây sẽ mở nhé!`)));
     sheet.classList.add('on');
   };

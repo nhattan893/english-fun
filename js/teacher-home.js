@@ -91,6 +91,7 @@ export function todoPanel({ T, openRecords, openStudent, go }) {
     h('span', {}, ...absent.slice(0, 6).map((x, i) => [i ? ', ' : '', h('a', { class: 'lnk', onclick: () => openStudent(x.student.id) }, x.student.name),
       h('span', { class: 'muted' }, ` (${fmtDays(x.r.daysSince)})`)]), absent.length > 6 ? ` và ${absent.length - 6} em khác` : ''),
     'Xem hồ sơ', () => openStudent(absent[0].student.id));
+  if (C.reading) item('📝', `Đọc ${C.reading} bài viết của em`, 'Các em viết vài câu về mình. Máy chỉ đếm câu, thầy cô đọc và chấm.', 'Đọc bài', () => openRecords({ reading: true }), 'hot');
   if (pendingOnly) item('✍️', `Chấm ${pendingOnly} bài nói`, 'Máy đã chấm sẵn. Thầy cô nghe và sửa điểm khi cần.', 'Chấm bài', () => openRecords({ pending: true }));
   if (C.projectsPending) item('🎨', `Xem ${C.projectsPending} bài dự án`, 'Gửi lời khen cho các em.', 'Xem dự án', () => go('projects'));
   return h('div', { class: 'panel todo-panel', id: 'todo' }, h('h3', {}, '✅ Việc cần làm'),

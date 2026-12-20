@@ -199,12 +199,12 @@ export function renderExamWrite(grade, id) {
 // Một ô nhập trong suốt phủ lên các ô chữ (bàn phím điện thoại hoạt động bình thường); chữ gõ vào hiện lần lượt trong từng ô.
 // Ô đầu hiện mờ chữ cái đầu làm gợi ý, gõ đè lên được.
 const lettersOf = w => w.replace(/[^A-Za-z]/g, '');
-function withSpaces(answer, typed) {
+export function withSpaces(answer, typed) {
   const t = lettersOf(String(typed || '')); let k = 0, out = '';
   for (const ch of answer) { if (ch === ' ') { out += ' '; continue; } if (k < t.length) out += t[k++]; }
   return out.trim();
 }
-function letterBoxes(it, value, onChange) {
+export function letterBoxes(it, value, onChange) {
   const total = lettersOf(it.answer).length;
   const inp = h('input', { class: 'lb-input', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: total, inputmode: 'text', 'aria-label': 'Viết từ tiếng Anh' });
   inp.value = lettersOf(value || '').slice(0, total);

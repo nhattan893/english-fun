@@ -7,7 +7,7 @@ import { h, mount, toast, esc } from './ui.js';
 import { radar, lineChart, barChart, COLORS, enableTips } from './charts.js';
 import { makeXlsx } from './xlsx.js';
 import {
-  analyzeClass, suggestions, SKILLS, LEVELS, GROUPS, ACT_NAMES, CLICK_ACTS, noAudio, needsTeacher, submitted, PASS, levelOf, scoreOf, itemText,
+  analyzeClass, suggestions, SKILLS, LEVELS, GROUPS, ACT_NAMES, CLICK_ACTS, noAudio, needsTeacher, needsReading, isWritten, submitted, PASS, levelOf, scoreOf, itemText,
   pct, fmtDays, fmtMin, dayKey, EXAMS, EXAM_GRADES,
 } from './analytics.js';
 import { isExamUnit, examLabel, examOfUnit } from '../content/exams.js';
@@ -23,7 +23,7 @@ import { loadStudyTime, classLimitPanel, studentLimitCell, classTimePanel, stude
 const T = {
   tab: 'overview', names: {}, team: [], teamOk: true, classId: null, classes: [], students: [], hidden: [], attempts: null, notes: [], notesOk: true, redeem: [], redeemOk: true, cls: null,
   sid: null, grade: 3, sort: { key: 'name', dir: 1 },
-  f: { student: '', grade: '', unit: '', act: '', pending: false, review: false, sub: false },
+  f: { student: '', grade: '', unit: '', act: '', pending: false, review: false, reading: false, sub: false },
 };
 
 function bar() {
@@ -90,7 +90,7 @@ function renderTeacherLogin() {
     h('button', { class: 'linklike', onclick: () => { signupBox.hidden = !signupBox.hidden; } }, 'Tài khoản mới?'), signupBox));
 }
 
-const TABS = [['overview', '📊 Tổng quan lớp'], ['student', '👤 Hồ sơ học sinh'], ['records', '🎧 Chấm bài nói'], ['projects', '🎨 Dự án'], ['feedback', '📣 Phụ huynh'], ['stars', '⭐ Đổi sao'], ['students', '👥 Lớp & mã HS'], ['export', '⬇️ Xuất & dọn dữ liệu']];
+const TABS = [['overview', '📊 Tổng quan lớp'], ['student', '👤 Hồ sơ học sinh'], ['records', '🎧 Chấm bài nói, viết'], ['projects', '🎨 Dự án'], ['feedback', '📣 Phụ huynh'], ['stars', '⭐ Đổi sao'], ['students', '👥 Lớp & mã HS'], ['export', '⬇️ Xuất & dọn dữ liệu']];
 function draw() {
   const classSel = h('select', { onchange: e => { T.classId = e.target.value; T.attempts = null; T.sid = null; renderTeacher(); } },
     ...T.classes.map(c => h('option', { value: c.id, selected: c.id === T.classId }, c.name)));
@@ -114,7 +114,7 @@ function tabBadge(k) {
 }
 function go(tab, patch) { if (patch) Object.assign(T, patch); T.tab = tab; draw(); window.scrollTo(0, 0); }
 const openStudent = id => go('student', { sid: id });
-const openRecords = f => { T.f = { student: '', grade: '', unit: '', act: '', pending: false, review: false, sub: false, ...f }; go('records'); };
+const openRecords = f => { T.f = { student: '', grade: '', unit: '', act: '', pending: false, review: false, reading: false, sub: false, ...f }; go('records'); };
 const body = (...n) => document.getElementById('tbody').replaceChildren(...n.filter(x => x != null));
 const sname = id => (T.students.find(s => s.id === id) || {}).name || '?';
 const rowOf = id => T.cls.rows.find(x => x.student.id === id);
@@ -442,12 +442,13 @@ function tabRecords() {
   const sel = (key, opts) => h('select', { onchange: e => { f[key] = e.target.value; list(); } }, ...opts.map(([v, l]) => h('option', { value: v, selected: String(f[key]) === String(v) }, l)));
   const pend = h('input', { type: 'checkbox', checked: f.pending, onchange: e => { f.pending = e.target.checked; list(); } });
   const rev = h('input', { type: 'checkbox', checked: f.review, onchange: e => { f.review = e.target.checked; list(); } });
+  const rd = h('input', { type: 'checkbox', checked: f.reading, onchange: e => { f.reading = e.target.checked; list(); } });
   const subBox = h('input', { type: 'checkbox', checked: f.sub, onchange: e => { f.sub = e.target.checked; list(); } });
   const out = h('div', {});
   const list = () => {
     T.sub = submitted(all);
     const rows = all.filter(a => a.activity !== 'project' && a.activity !== 'project_write' && (!f.student || a.student_id === f.student) && (!f.grade || a.grade === +f.grade) && (!f.unit || a.unit === +f.unit)
-      && (!f.act || a.activity === f.act) && (!f.pending || (a.teacher_score == null && !noAudio(a) && a.activity !== 'exam_write')) && (!f.review || needsTeacher(a))
+      && (!f.act || a.activity === f.act) && (!f.pending || (a.teacher_score == null && (!noAudio(a) || a.activity === 'write_free') && a.activity !== 'exam_write')) && (!f.review || needsTeacher(a)) && (!f.reading || needsReading(a))
       && (!f.sub || noAudio(a) || !a.audio_path || T.sub.ids.has(a.id)));
     out.replaceChildren(h('p', { class: 'hint' }, `${rows.length} lượt${rows.length > 200 ? ' (hiện 200 lượt mới nhất)' : ''}`), ...rows.slice(0, 200).map(card));
   };
@@ -457,7 +458,7 @@ function tabRecords() {
     sel('unit', [['', 'Mọi unit'], ...Array.from({ length: f.grade ? unitCount(+f.grade) : Math.max(...GRADES.map(g => g.units.length)) }, (_, i) => [String(i + 1), 'Unit ' + (i + 1)]),
       ...(!f.grade || EXAM_GRADES.includes(+f.grade) ? EXAMS.map(e => [String(100 + e.id), 'Đề ôn ' + e.name]) : [])]),
     sel('act', [['', 'Mọi hoạt động'], ...Object.entries(ACT_NAMES).filter(([k]) => !k.startsWith('project'))]),
-    h('label', {}, pend, ' Chỉ bài chưa chấm'), h('label', {}, rev, ' Chỉ bài cần GV nghe lại 🎧'),
+    h('label', {}, pend, ' Chỉ bài chưa chấm'), h('label', {}, rev, ' Chỉ bài cần GV nghe lại 🎧'), h('label', {}, rd, ' Chỉ bài viết chờ GV đọc 📝'),
     h('label', { title: 'Em nói một câu nhiều lần thì chỉ hiện bản em chọn nộp (em chưa chọn thì bản mới nhất). Các lần nói khác vẫn được lưu.' }, subBox, ' Chỉ bản em chọn nộp ✅')), out);
   list();
 }
@@ -474,23 +475,24 @@ function card(a) {
     } }, l)));
   const d = new Date(a.created_at);
   const sc = scoreOf(a);
-  const written = a.activity === 'exam_write', isEx = isExamUnit(a.unit);
+  const written = isWritten(a), isEx = isExamUnit(a.unit);
   const key = written ? null : answerKey(a);
   return h('div', { class: 'rec' },
     h('div', { class: 'rec-head' }, h('a', { class: 'lnk', onclick: () => openStudent(a.student_id) }, h('b', {}, sname(a.student_id))), ` · Lớp ${a.grade} ${isEx ? examLabel(a.unit) : 'U' + a.unit} · ${ACT_NAMES[a.activity] || a.activity}`,
       needsTeacher(a) ? h('span', { class: 'badge-review', title: a.teacher_note }, '🎧 GV nghe lại') : null,
+      needsReading(a) ? h('span', { class: 'badge-review', title: a.teacher_note }, '📝 Chờ GV đọc') : null,
       T.sub && T.sub.multi.has(a.id) ? (T.sub.ids.has(a.id) ? h('span', { class: 'badge-sub', title: 'Em nói câu này nhiều lần và chọn bản này để nộp (em chưa chọn thì là bản mới nhất)' }, '✅ Bản em nộp')
         : h('span', { class: 'badge-try', title: 'Một lần em nói thử. Em đã chọn bản khác để nộp.' }, 'lần nói thử')) : null,
       h('span', { class: 'time' }, d.toLocaleString('vi-VN'))),
-    h('div', {}, 'Đề: ', h('i', {}, a.prompt || ''), (written || (!key && (a.activity === 'answer' || isEx))) && a.expected ? h('span', { class: 'hint' }, (written ? ' · Đáp án: ' : ' · Mẫu: ') + a.expected) : null),
+    h('div', {}, 'Đề: ', h('i', {}, a.prompt || ''), (written || (!key && (a.activity === 'answer' || isEx))) && a.expected ? h('span', { class: 'hint' }, (a.activity === 'write_free' ? ' · Bài mẫu: ' : written ? ' · Đáp án: ' : ' · Mẫu: ') + a.expected) : null),
     key ? keyBox(key, noAudio(a)) : null,
-    written ? h('div', {}, 'Em viết: ', h('b', {}, a.transcript || '(bỏ trống)')) :
+    written ? h('div', { class: a.activity === 'write_free' ? 'free-text' : '' }, 'Em viết: ', h('b', {}, a.transcript || '(bỏ trống)')) :
     !noAudio(a) ? h('div', {}, 'Máy nghe: ', h('b', {}, a.transcript || '(không nghe được)'), a.engine && a.engine !== 'none' ? h('span', { class: 'hint' }, ' [' + a.engine + ']') : null) : h('div', {}, 'Đã chọn: ', h('b', {}, a.transcript)),
     h('div', {}, 'Máy chấm: ', h('b', {}, pct(a.auto_score)), a.activity === 'answer' ? ` · Gợi ý dùng: mức ${a.support_level || 0}` : '',
       needsTeacher(a) ? h('span', { class: 'hint' }, ' · Chờ thầy cô nghe lại') : sc != null ? h('span', { class: 'hint' }, sc >= PASS ? ' · Đạt' : ' · Chưa đạt') : null),
     needsTeacher(a) && a.teacher_note ? h('div', { class: 'hint' }, a.teacher_note) : null,
     !noAudio(a) && !written ? audioBtn(a, '▶ Nghe bài nói') : null,
-    !noAudio(a) ? h('div', { class: 'trow' }, 'Giáo viên chấm: ', scoreBtns, scorerTag(T, a)) : null);
+    !noAudio(a) || written ? h('div', { class: 'trow' }, 'Giáo viên chấm: ', scoreBtns, scorerTag(T, a)) : null);
 }
 
 // Ô "Đáp án để so": em đang làm gì, ai hỏi, tranh em thấy, các câu được chấp nhận và các ý máy tìm.

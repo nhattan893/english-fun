@@ -19,7 +19,9 @@ import { syncFeedbackFab, bannerSlot } from './feedback.js';
 import { renderDriveCheck } from './drive-check.js';
 import { startTimeLimit, stopTimeLimit, blocked as timeBlocked, renderRest } from './time-limit.js';
 import { initWorld, worldHome, renderAvatarMaker, avatarMini, stopHeader } from './world.js';
-import { ACTS, chooseWords, itemsOf, actScore as actScoreBase, unitScore as unitScoreBase } from './stars.js';
+import { ACTS, chooseWords, itemsOf, actScore as actScoreBase, unitScore as unitScoreBase, unitStars as unitStarsBase, UNIT_MAX } from './stars.js';
+import { isRWAct, rwActsOf } from '../content/readwrite.js';
+import { initRW, rwSection, renderRW } from './readwrite.js';
 import { initTrophy, renderTrophy, trophyLink } from './trophy.js';
 import { starBook } from './stars.js';
 
@@ -38,6 +40,7 @@ const canOpen = grade => allowedGrades().includes(grade);
 // ---------- Tiến độ (cách tính sao dùng chung: js/stars.js) ----------
 const actScore = (grade, unit, act) => actScoreBase(progress, grade, unit, act);
 const unitScore = (grade, unit) => unitScoreBase(progress, grade, unit);
+const unitStars = (grade, unit) => unitStarsBase(progress, grade, unit);
 function record(a) {
   const k = `${a.grade}-${a.unit}`;
   progress[k] = progress[k] || {};
@@ -100,12 +103,12 @@ function renderHome() {
     : h('div', { class: 'tabs' }, ...GRADES.map(x =>
     h('button', { class: x.grade === state.grade ? 'on' : '', onclick: () => { state.grade = x.grade; localStorage.setItem('eng_grade', x.grade); loadStories(x.grade).then(renderHome); } }, 'Lớp ' + x.grade)));
   const grid = h('div', { class: 'units' }, ...g.units.map(u => {
-    const sc = unitScore(g.grade, u);
-    return h('a', { class: 'unit' + (sc != null ? ' started' : ''), href: `#/unit/${g.grade}/${u.u}` },
+    const us = unitStars(g.grade, u);
+    return h('a', { class: 'unit' + (us.started ? ' started' : ''), href: `#/unit/${g.grade}/${u.u}` },
       h('div', { class: 'num' }, 'Unit ' + u.u, getStory(g.grade, u.u) ? h('span', { class: 'story-tag' }, '📖 Truyện') : null),
       h('div', { class: 'pic' }, (u.w.find(w => w[2]) || ['', '', '📘'])[2]),
       h('div', { class: 'name' }, u.t),
-      sc != null ? starsEl(stars(sc)) : h('span', { class: 'new' }, 'Chưa học'));
+      us.started ? starsEl(us.total, UNIT_MAX) : h('span', { class: 'new' }, 'Chưa học'));
   }));
   const world = getWorld(g.grade);
   const viewBtn = world ? h('button', { class: 'view-toggle', onclick: () => { state.list = !state.list; localStorage.setItem('eng_view', state.list ? 'list' : 'map'); renderHome(); } },
@@ -124,6 +127,7 @@ function renderUnit(grade, n) {
   mount(topbar('#/'), h('main', {},
     h('div', { class: 'unit-head' }, h('div', { class: 'num' }, `Lớp ${grade} · Unit ${u.u}`), h('h1', {}, u.t)),
     stopHeader(grade, u),
+    unitStarBar(grade, u),
     // Khởi động đứng đầu: học từ và mẫu câu trước, rồi mới vào truyện (người dùng chọn 15/12).
     st ? h('div', { class: 'path-head warmup' }, h('div', { class: 'path-pic' }, '🔤'), h('div', {}, h('b', {}, 'Khởi động: Học từ và mẫu câu'), h('div', { class: 'hint' }, 'Làm trước để hiểu truyện dễ hơn'))) : null,
     h('div', { class: 'acts' + (st ? ' compact' : '') }, ...ACTS.map((a, i) => {
@@ -135,7 +139,17 @@ function renderUnit(grade, n) {
     })),
     st ? storySection(grade, u, st, actScore) : null,
     st ? useSection(grade, u, st, actScore) : null,
+    rwSection(grade, u, actScore),
     pj ? projectCard(grade, u, pj, projectDone(grade, u)) : null));
+}
+// Dải "Sao của unit": 5 sao = 3 sao nghe-nói + 1 sao đọc + 1 sao viết (lớp 1-2: nhận mặt chữ, đọc theo)
+function unitStarBar(grade, u) {
+  const us = unitStars(grade, u);
+  if (!us.parts.length) return null;
+  const chip = (icon, name, got, max) => h('span', { class: 'usb-chip' + (got >= max ? ' full' : '') }, icon + ' ' + name + ' ', starsEl(got, max));
+  return h('div', { class: 'unit-starbar' },
+    h('div', { class: 'usb-total' }, h('b', {}, 'Sao của unit: '), starsEl(us.total, UNIT_MAX)),
+    h('div', { class: 'usb-parts' }, chip('🎧', 'Nghe-nói', us.base, 3), ...us.parts.map(p => chip(p.icon, p.name, p.star, 1))));
 }
 const projectDone = (grade, u) => { const p = progress[`${grade}-${u.u}`] || {}; return { speak: !!p.project, write: !!p.project_write }; };
 
@@ -408,6 +422,7 @@ function route() {
     const grade = +parts[1], u = getUnit(grade, +parts[2]);
     if (!u) return renderHome();
     if (parts[3] === 'choose') return renderChoose(grade, u);
+    if (isRWAct(parts[3])) return rwActsOf(grade, u.u).some(a => a.key === parts[3]) ? renderRW(grade, u, parts[3]) : renderUnit(grade, u.u);
     if (parts[3] === 'project_write') { const pj = getProject(grade, u.u); return pj && pj.writing ? renderProjectWrite(grade, u, pj) : renderUnit(grade, u.u); }
     if (parts[3] === 'project') { const pj = getProject(grade, u.u); return pj ? renderProject(grade, u, pj) : renderUnit(grade, u.u); }
     const st = getStory(grade, u.u);
@@ -424,7 +439,8 @@ initStory({ topbar, micButton, feedback, record, progress: () => progress, story
 initUse({ topbar, micButton, record, progress: () => progress, storyCount: (grade, u, act) => itemsOf(u, act, grade) });
 initProject({ topbar, record });
 initProjectWrite({ topbar, record });
-initWorld({ topbar, unitScore, stars, student: () => backend.currentStudent() });
+initRW({ topbar, micButton, record, progress: () => progress, itemsOf: (grade, u, act) => itemsOf(u, act, grade) });
+initWorld({ topbar, unitScore, unitStars, stars, student: () => backend.currentStudent() });
 initTrophy({ topbar, book: () => starBook(progress, myRows), refresh: rows => { myRows = rows; progress = summarize(rows); } });
 initExam({ topbar, micButton, feedback, record, progress: () => progress, banners: () => [demoBanner(), inAppBanner()].filter(Boolean) });
 window.addEventListener('hashchange', route);

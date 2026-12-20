@@ -127,7 +127,7 @@ export async function renderTrophy() {
   const plaque = (cls, ico, label, value, sub) => h('div', { class: 'tr-plaque ' + cls },
     h('div', { class: 'pl-ico' }, ico), h('div', { class: 'pl-v' }, plural(value)), h('div', { class: 'pl-l' }, label), sub ? h('div', { class: 'pl-s' }, sub) : null);
   const plaques = h('section', { class: 'tr-plaques' },
-    plaque('pl-earn', '⭐', 'Sao em đã đạt', book.total, 'mỗi unit tối đa 3 sao'),
+    plaque('pl-earn', '⭐', 'Sao em đã đạt', book.total, 'mỗi unit tối đa 5 sao'),
     plaque('pl-used', '🎁', 'Sao đã đổi quà', used, red.length ? `${red.length} lần đổi quà` : 'chưa đổi lần nào'),
     plaque('pl-left', '💰', 'Sao còn lại để đổi', left, left ? 'Mang đến lớp đổi quà nhé!' : 'Học thêm để có sao nhé!'));
 
@@ -158,7 +158,10 @@ export async function renderTrophy() {
       h('button', { class: 'ss-x', onclick: () => sheet.classList.remove('on'), 'aria-label': 'Đóng' }, '✕'),
       h('div', { class: 'ts-medal', 'data-noart': '', html: medalSVG(u.medal, u.unit) }),
       h('div', { class: 'ts-head' }, h('div', { class: 'ts-num' }, `Lớp ${u.grade} · Unit ${u.unit}`), h('div', { class: 'ts-title' }, u.title), h('div', { class: 'ts-tier' }, t.name)),
-      h('div', { class: 'ts-total' }, `⭐ Unit này: ${u.stars}/3 sao`),
+      h('div', { class: 'ts-total' }, `⭐ Unit này: ${u.stars}/5 sao`),
+      h('ul', { class: 'ts-list ts-sum' },
+        h('li', {}, h('span', { class: 'ts-ico' }, '🎧'), h('span', { class: 'ts-n' }, 'Nghe-nói'), h('span', { class: 'ts-st' }, ...[1, 2, 3].map(k => h('span', { class: k <= u.base ? 'on' : 'off' }, '★')))),
+        ...u.parts.map(p => h('li', {}, h('span', { class: 'ts-ico' }, p.icon), h('span', { class: 'ts-n' }, p.name), h('span', { class: 'ts-st' }, h('span', { class: p.star ? 'on' : 'off' }, '★'))))),
       h('p', { class: 'ts-note' }, 'Các phần em đã làm (sao từng phần giúp em xem mình giỏi phần nào, không cộng thêm):'),
       h('ul', { class: 'ts-list' }, ...u.sections.map(s => h('li', {}, h('span', { class: 'ts-ico' }, s.icon), h('span', { class: 'ts-n' }, s.name),
         s.pending ? h('span', { class: 'ts-wait' }, '⏳ chờ chấm') : h('span', { class: 'ts-st' }, ...[1, 2, 3].map(k => h('span', { class: k <= s.stars ? 'on' : 'off' }, '★')))))),
@@ -166,10 +169,10 @@ export async function renderTrophy() {
     sheet.classList.add('on');
   };
   const wall = h('section', { class: 'tr-section' }, h('h2', { class: 'tr-h' }, h('span', {}, '🎖️ Bức tường huy chương')),
-    book.units.length ? h('p', { class: 'tr-hint' }, 'Mỗi unit em học là một huy chương: 🥉 đồng 1 sao, 🥈 bạc 2 sao, 🥇 vàng 3 sao. Số sao giống trên bản đồ, và đó là số sao em nhận được. Bấm vào để xem chi tiết.') : null,
+    book.units.length ? h('p', { class: 'tr-hint' }, 'Mỗi unit em học là một huy chương: 🥉 đồng 1-2 sao, 🥈 bạc 3-4 sao, 🥇 vàng 5 sao (3 sao nghe-nói, 1 sao đọc, 1 sao viết). Số sao giống trên bản đồ, và đó là số sao em nhận được. Bấm vào để xem chi tiết.') : null,
     book.units.length ? h('div', { class: 'tr-wall' }, ...book.units.map(u => h('button', { class: 'tr-medal t' + u.medal, onclick: () => openUnit(u) },
       h('div', { class: 'md-pic', 'data-noart': '', html: medalSVG(u.medal, u.unit) }),
-      h('div', { class: 'md-t' }, u.title), h('div', { class: 'md-s' }, `⭐ ${u.stars}/3`))))
+      h('div', { class: 'md-t' }, u.title), h('div', { class: 'md-s' }, `⭐ ${u.stars}/5`))))
       : h('div', { class: 'tr-empty' }, h('div', { class: 'big-emoji' }, '🎯'), h('p', {}, 'Bức tường đang chờ huy chương đầu tiên của em. Vào học một unit nhé!'),
         h('a', { class: 'big primary', href: '#/' }, 'Vào học ➜')));
 

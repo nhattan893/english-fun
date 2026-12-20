@@ -5,6 +5,7 @@ import { GRADES } from '../../content/units.js';
 import { STORIES, loadStories, useLines } from '../../content/stories.js';
 import { PROJECTS, PRAISE } from '../../content/projects.js';
 import { CAST } from '../../content/cast.js';
+import { rwLines } from '../../content/readwrite.js';
 
 const args = process.argv.slice(2);
 await Promise.all([...new Set(args.map(a => +a.split('-')[0]))].map(loadStories));
@@ -51,6 +52,7 @@ for (const key of keys) {
     useLines(st).forEach(([role, text]) => add(role, text));   // phần "Dùng tiếng Anh" (st.use)
     st.words.forEach(w => { add('teacher', w.w); add(roleOf(st, (st.panels[w.panel].lines.find(l => l[1] === w.s) || [''])[0]), w.s); add('teacher', w.s); });
   }
+  rwLines(g, n).forEach(t => add('teacher', t));   // phần đọc - viết (content/readwrite.js)
   const pj = PROJECTS[key];
   if (pj && pj.writing) {
     const W = pj.writing; add('teacher', W.task.en); W.guide.forEach(x => add('teacher', x.en)); W.bank.forEach(x => add('teacher', x));

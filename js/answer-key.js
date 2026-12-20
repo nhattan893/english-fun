@@ -9,6 +9,7 @@ import { GRADES } from '../content/units.js';
 import { getStory, gapFacts } from '../content/stories.js';
 import { CAST } from '../content/cast.js';
 import { getExam, isExamUnit, EXAM_UNIT_BASE } from '../content/exams.js';
+import { getRW, rwAnswer, isRWAct } from '../content/readwrite.js';
 import { scoreAnswer, ynPolarity, normalize, repeatIdeas, stars } from './scorer.js';
 
 const unitOf = (g, n) => ((GRADES.find(x => x.grade === +g) || { units: [] }).units.find(u => u.u === +n)) || null;
@@ -94,6 +95,15 @@ function fallback(a) {
 function build(a) {
   const g = +a.grade, n = +a.unit, i = +a.item_index, act = a.activity;
   if (isExamUnit(n)) return examKey(g, n, i, act);
+  if (isRWAct(act)) {   // phần đọc - viết (content/readwrite.js)
+    const rw = getRW(g, n); if (!rw) return null;
+    const ans = rwAnswer(g, n, act, i);
+    if (act === 'read_tf') return { ctx: `Em đọc đoạn văn “${rw.passage.title}” rồi chọn Đúng/Sai. Câu trong đoạn văn: “${rw.passage.tf[i].why}”`, pics: [], models: model3(ans), ideas: [], tip: '', click: true };
+    if (act === 'read_match') return { ctx: 'Em đọc câu rồi chạm vào tranh đúng.', pics: rw.match[i] ? [rw.match[i].pic] : [], models: model3(ans), ideas: [], tip: '', click: true };
+    if (act === 'kid_look') { const w = u && u.w.find(x => x[0] === ans); return { ctx: 'Em nhìn chữ rồi chạm vào hình đúng.', pics: w && w[2] ? [w[2]] : [], models: model3(ans), ideas: [], tip: '', click: true }; }
+    if (act === 'kid_along') return { ctx: 'Em nghe cô đọc rồi đọc to theo chữ trên màn hình.', pics: [], models: model3(ans), ideas: readableIdeas(repeatIdeas(ans)), tip: '' };
+    return null;
+  }
   const u = unitOf(g, n);
   const st = getStory(g, n);
   if (act === 'words' && u && u.w[i]) {

@@ -206,7 +206,7 @@ export function withSpaces(answer, typed) {
 }
 export function letterBoxes(it, value, onChange) {
   const total = lettersOf(it.answer).length;
-  const inp = h('input', { class: 'lb-input', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: total, inputmode: 'text', 'aria-label': 'Viết từ tiếng Anh' });
+  const inp = h('input', { class: 'lb-input', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: total * 2, inputmode: 'text', 'aria-label': 'Viết từ tiếng Anh' });
   inp.value = lettersOf(value || '').slice(0, total);
   const groups = h('div', { class: 'lb-groups' });
   const paint = () => {

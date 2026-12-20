@@ -14,5 +14,5 @@ Cả 5 lớp bám tên unit, từ vựng, mẫu câu của sách (Lesson 1, 2 t�
 - `js/time-limit.js`, `js/teacher-time.js`: phần trên ở trang học sinh (nhắc còn 5 phút, màn hình nghỉ) và ở Bảng GV (đặt giới hạn, xem phút học mỗi ngày)
 - `supabase/update-2026-12-sua-loi.sql`: giới hạn nhập sai mã học sinh (chạy một lần)
 - `supabase/schema.sql`: tạo bảng, quyền truy cập và kho ghi âm (chạy trong Supabase > SQL Editor)
-- `content/readwrite.js`, `js/readwrite.js`: phần Đọc và viết của unit (bản mẫu Lớp 3 Unit 11, Lớp 1 Unit 2). Lớp 3-5: đọc đoạn văn chọn Đúng/Sai, nối câu với tranh; chép từ, điền từ, sắp xếp câu, viết 2-3 câu về em (GV đọc và chấm). Lớp 1-2: nhìn chữ chọn hình, đọc theo. Mỗi unit tối đa 5 sao: 3 nghe-nói + 1 đọc + 1 viết (js/stars.js)
+- `content/readwrite.js`, `js/readwrite.js`: phần Đọc và viết của mọi unit. Lớp 3-5 soạn gọn trong `content/readwrite-g3.js`, `-g4.js`, `-g5.js` (tải cùng truyện của lớp); lớp 1-2 tự dựng từ từ vựng và câu mẫu của unit. Lớp 3-5: đọc đoạn văn chọn Đúng/Sai, nối câu với tranh; chép từ, điền từ, sắp xếp câu, viết 2-3 câu về em (GV đọc và chấm). Lớp 1-2: nhìn chữ chọn hình, đọc theo. Mỗi unit tối đa 5 sao: 3 nghe-nói + 1 đọc + 1 viết (js/stars.js)
 - `js/scorer.js`: chấm theo nội dung và đủ ý (không chấm phát âm)

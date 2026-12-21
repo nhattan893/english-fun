@@ -269,7 +269,7 @@ const TABS = [
   { k: 'hair',   name: 'Tóc',   icon: '💇' },
   { k: 'face',   name: 'Mắt, miệng', icon: '👀' },
   { k: 'top',    name: 'Áo',    icon: '👕' },
-  { k: 'bottom', name: 'Quần, váy', icon: '👖' },
+  { k: 'bottom', name: 'Quần, giày', icon: '👖' },
   { k: 'acc',    name: 'Phụ kiện', icon: '🎀' },
 ];
 export function renderAvatarMaker() {
@@ -299,7 +299,7 @@ export function renderAvatarMaker() {
     else if (tab === 'face') body = [swatches('eyeC', EYE_COLORS, 'Màu mắt'), h('div', { class: 'av-sub' }, 'Đôi mắt'), optGrid('eyes', true), h('div', { class: 'av-sub' }, 'Miệng'), optGrid('mouth', true)];
     else if (tab === 'top') body = [swatches('topC', CLOTH_COLORS, 'Màu áo'), h('div', { class: 'av-sub' }, 'Kiểu áo'), optGrid('top')];
     else if (tab === 'bottom') body = [cfg.top === 'dress' ? h('p', { class: 'hint-txt' }, 'Em đang mặc váy liền. Chọn kiểu áo khác để thay quần, váy nhé.') : null,
-      swatches('botC', CLOTH_COLORS, 'Màu quần, váy'), optGrid('bottom'), swatches('shoeC', CLOTH_COLORS, 'Màu giày')];
+      swatches('botC', CLOTH_COLORS, cfg.gender === 'girl' ? 'Màu quần, váy' : 'Màu quần'), h('div', { class: 'av-sub' }, cfg.gender === 'girl' ? 'Kiểu quần, váy' : 'Kiểu quần'), optGrid('bottom'), swatches('shoeC', CLOTH_COLORS, 'Màu giày')];
     else body = [optGrid('acc', true)];
     panel.replaceChildren(...body.filter(Boolean));
   };
